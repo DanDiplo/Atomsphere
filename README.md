@@ -1,0 +1,101 @@
+# Atomsphere
+
+Atomsphere generates ambient MIDI in REAPER and exports performances from the standalone CLI.
+
+## Key, scale and factory presets
+
+Use the two selectors under **Tonal Centre / Scale** to set the root and scale independently. Choose the entry marked **(preset)** in either selector to follow the factory preset again. An explicit choice carries across factory presets. Projects and **Save Universe** store both choices.
+
+The factory list includes Dorian Drift (D Dorian), Lydian Glass (C Lydian), Minor Stillness (A natural minor), Afterglow (E-flat major), Estuary (G Mixolydian), Nightfall (F-sharp natural minor), High Cloud (B-flat Lydian) and Umbra (E Phrygian). **Genesis** makes variations inside the selected tonality.
+
+## Optional ambient Bass
+
+Open [Atomsphere-Bass.rpp](templates/reaper/Atomsphere-Bass.rpp), select **Orbital 7**, and turn on **Enabled**. The template has a separate Bass instrument track. Its MIDI-only send maps **7 → 1**, so a single-channel synth can receive the part. For an existing project, choose **Bass** in any spare Orbital and add an equivalent send for its output channel.
+
+Bass plays a monophonic line between MIDI notes 28 and 43, with sustained chord roots, occasional alternate chord tones, offbeat replies, and rests. Try a sine or softly filtered triangle patch with a soft attack and a short release. Density, octave, and velocity trim apply as on other Orbitals.
+
+## Journey mode
+
+Enable **Journey mode**, set a duration, and play from the start of the REAPER project. The default is **15 minutes**. Foundation and Drone begin quietly, the other parts emerge into the middle, and the texture thins towards the end. At the duration limit Atomsphere releases its held notes and stops sending MIDI while REAPER continues playing.
+
+The current preset supplies the harmony. The **Genesis seed** also drives the Journey's note selection. Use **Lock variation** to keep an Orbital's normal density and velocity through the piece. Locked parts still stop at the Journey end. The performance view shows the current phase and progress. Seeking follows the host's project time. The mode and duration are saved in the project and in Universe files.
+
+This first Journey uses one preset throughout. The saved-Universe transition described in the specification is a separate follow-on.
+
+## M5 performance view
+
+The editor opens on the performance view. It shows the current chord, host tempo, sounding Orbitals and the last 16 seconds of emitted MIDI note attacks. The numbered timeline lanes match the slots on the left. Select an Orbital to access its enable, solo and lock controls, or turn on **Orbital settings** to edit its MIDI routing, variation and CC modulation.
+
+**Save Universe** creates a named `.atomsphere` file with the current preset, macros, Genesis seed and Orbital settings. **Open Universe** applies that file to the current instance. Capture history belongs to the current session and can be saved separately as MIDI. Use **Reduced motion** for a timeline that advances in one-second steps.
+
+## M4 modulation, Genesis and capture
+
+Open [Atomsphere-M4.rpp](templates/reaper/Atomsphere-M4.rpp) in your usual REAPER installation after rescanning the updated VST3.
+
+- Select an Orbital and enable **CC modulation**. New setups default to CC1 (mod wheel) and a triangle waveform. Choose Triangle, Sine, Rising saw, Falling saw or Square, then set the Low, High and cycle length in beats. The receiving instrument uses its own CC mapping. If two active slots share the same output channel and CC number, the lower-numbered slot supplies the modulation.
+- Enter a **Genesis seed** and press **Genesis** for reproducible variations within the selected preset. **Roll seed** picks a new seed for the next Genesis. Genesis preserves MIDI routing and locked slots. An enabled, locked slot also protects the global macros.
+- Click an Orbital to select it, or double-click to open its settings. Hover over a dial to see what it changes. Open **Help** beside the MIDI capture controls for a quick guide.
+- Play the project normally, then choose a capture window and press **Save MIDI capture**. Capture keeps up to 5, 10, 30 or 60 minutes of recent playback, subject to the buffer's capacity. The Type 1 file contains notes, controllers, tempo, meter and separate named Orbital tracks. Stopped time is omitted. Loops and seeks are captured in the order heard. Capture history is session-local, so export it before closing the project. The plug-in settings are saved with the project.
+
+The isolated REAPER verification profile uses Dummy Audio and its own configuration directory. REAPER may show Evaluation in this test instance because it reads the licence from the separate resource directory. For normal playback, open the project from your regular REAPER shortcut.
+
+## M3 Orbitals in REAPER
+
+Build the VST3 with `.\scripts\build-windows.ps1`. Add `build/windows-x64/Atomsphere_artefacts/Release/VST3` to REAPER's VST scan paths, rescan, then open [Atomsphere-M3.rpp](templates/reaper/Atomsphere-M3.rpp) and press **Play**. The project uses six separate ReaSynth instances. Each can be replaced with another instrument.
+
+| Layer | Source MIDI channel | Part |
+| --- | ---: | --- |
+| Foundation | 1 | Sustained chord voicings with held common tones |
+| Drone | 2 | Low pedal tones and occasional octave reinforcement |
+| Particles | 3 | Sparse high notes that favour the current harmony |
+| Motif | 4 | Recurring four-note phrases that adapt and vary |
+| Pulse | 5 | Sparse rhythmic accents with shifting subdivisions |
+| Ethereal | 6 | Slowly arriving high notes and occasional dyads |
+
+Select an Orbital in the editor to set its generator, MIDI channel, enable, solo, density, octave and velocity trim. Slots 7 and 8 start disabled. A generator may be used in more than one slot. **Regenerate** cycles the selected slot through three seeded variations of its part, and **Lock variation** holds the selected variant in the editor. Variations share the same harmony. When you change a slot's output, update the source-channel filter for its REAPER send. The template remaps each source channel to channel 1 on its receiver.
+
+The three included presets each supply a score that repeats after 512 four-beat bars. **Energy** changes decorative activity, **Space** leaves longer gaps, and **Evolution** changes selected motif and particle pitches.
+
+The [six-Orbital Dorian Drift MIDI example](examples/Atomsphere-Dorian-Drift-Six-Orbitals.mid) contains eight minutes at 64 BPM. Import it as separate tracks with the file tempo, or set the project to 64 BPM first. The CLI's `ensemble` command exports the default six-slot layout.
+
+## M1 harmonic engine
+
+Import [Atomsphere-Foundation-D-Dorian.mid](examples/Atomsphere-Foundation-D-Dorian.mid) into REAPER and put a sustained pad on the **Foundation** track. The example is five minutes long at **64 BPM**, with four voices and gently staggered entrances. Import the MIDI tempo map if REAPER offers it, or set the project to 64 BPM before importing.
+
+The standalone C++ core and CLI build without JUCE or a DAW. In PowerShell, run:
+
+```powershell
+.\scripts\build-windows.ps1 -CoreOnly
+
+$atomsphere = '.\build\windows-x64-core\Release\atomsphere_cli.exe'
+& $atomsphere generate --key D --scale dorian --bpm 64 --minutes 5 --seed 71 --output foundation.mid
+& $atomsphere simulate --all-scales --seeds 156 --minutes 60 --report simulation.csv
+```
+
+Run `& $atomsphere --help` for the available scales, chord durations, voice count, pitch range, Gravity and Tension. The standalone preset also builds a CTest suite. With Visual Studio's CMake tools on PATH, run `ctest --preset windows-x64-core-release` from the project directory. [M1 validation report](docs/m1-validation.md)
+
+## Build the VST3 on Windows
+
+Use Visual Studio 2026 with the x64 MSVC desktop tools, a Windows 11 SDK and CMake 4.2 or newer. Run from the project directory in PowerShell.
+
+```powershell
+.\scripts\build-windows.ps1
+```
+
+The build fetches JUCE 9.0.7 and checks its SHA-256 hash. For an offline build, pass `-JuceArchive <path-to-the-9.0.7-tar.gz>` with the same archive. The VST3 bundle is at `build/windows-x64/Atomsphere_artefacts/Release/VST3/Atomsphere.vst3`.
+
+JUCE 9 modules are available under AGPLv3 or the JUCE licence. The bundled Steinberg VST3 SDK is under MIT. [JUCE 9.0.7 licence](https://github.com/juce-framework/JUCE/blob/9.0.7/LICENSE.md) · [Bundled VST3 SDK licence](https://github.com/juce-framework/JUCE/blob/9.0.7/modules/juce_audio_processors_headless/format_types/VST3_SDK/LICENSE.txt)
+
+## Verify in REAPER
+
+```powershell
+.\scripts\verify-reaper.ps1
+```
+
+The script starts a separate REAPER instance with a profile under `build/reaper`. It records the six default Orbitals and optional Bass at 120 and 60 BPM, checks shared-note cleanup, and verifies a generator change and reassignment to MIDI channel 16. It checks CC11 and CC74 routing, restores saved slot state, checks the Journey ending and compares two offline renders. Use `-UpdateTemplate` to refresh the Bass project after a passing run.
+
+The core tests check the three presets and each of their three 512-bar variations for scale and pitch range, balanced notes, voice limits, motif recurrence, and shared harmony across variations.
+
+The earlier [M0 routing project](templates/reaper/Atomsphere-M0.rpp) and [M2 three-layer project](templates/reaper/Atomsphere-M2.rpp) document the previous test setups. Use the six-route M3 project with the current VST3.
+
+The [product specification](docs/spec.md) describes the remaining milestones.

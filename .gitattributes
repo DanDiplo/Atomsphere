@@ -1,0 +1,9 @@
+* text=auto eol=lf
+
+*.rpp text eol=crlf
+*.mid binary
+*.png binary
+*.ttf binary
+
+*.md whitespace=-blank-at-eol
+assets/fonts/*-OFL.txt -text whitespace=cr-at-eol,-blank-at-eol

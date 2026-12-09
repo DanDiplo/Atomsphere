@@ -1,0 +1,46 @@
+{
+  "version": 6,
+  "configurePresets": [
+    {
+      "name": "windows-x64",
+      "displayName": "Visual Studio 2026 x64",
+      "generator": "Visual Studio 18 2026",
+      "architecture": "x64",
+      "toolset": "host=x64",
+      "binaryDir": "${sourceDir}/build/windows-x64",
+      "cacheVariables": {
+        "CMAKE_TRY_COMPILE_CONFIGURATION": "Release"
+      }
+    },
+    {
+      "name": "windows-x64-core",
+      "inherits": "windows-x64",
+      "displayName": "Visual Studio 2026 x64, standalone engine",
+      "binaryDir": "${sourceDir}/build/windows-x64-core",
+      "cacheVariables": {
+        "ATOMSPHERE_BUILD_VST3": "OFF"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "windows-x64-release",
+      "configurePreset": "windows-x64",
+      "configuration": "Release",
+      "targets": ["Atomsphere_VST3"]
+    },
+    {
+      "name": "windows-x64-core-release",
+      "configurePreset": "windows-x64-core",
+      "configuration": "Release"
+    }
+  ],
+  "testPresets": [
+    {
+      "name": "windows-x64-core-release",
+      "configurePreset": "windows-x64-core",
+      "configuration": "Release",
+      "output": { "outputOnFailure": true }
+    }
+  ]
+}

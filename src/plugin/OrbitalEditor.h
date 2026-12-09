@@ -1,0 +1,68 @@
+#pragma once
+
+#include "plugin/AtomsphereLookAndFeel.h"
+#include "plugin/PerformanceView.h"
+
+namespace atomsphere::plugin
+{
+class TakeRecorder;
+
+class OrbitalEditor final : public juce::AudioProcessorEditor, private juce::Timer
+{
+public:
+    OrbitalEditor(juce::AudioProcessor&, juce::AudioProcessorValueTreeState&, const std::atomic<unsigned>&,
+                  const TakeRecorder&, const PerformanceStatus&);
+    ~OrbitalEditor() override;
+    void resized() override;
+    void paint(juce::Graphics&) override;
+
+private:
+    void bindSlot(std::size_t slot);
+    void timerCallback() override;
+    void genesis();
+    void saveCapture();
+    void showHelp();
+    void universeFile(bool save);
+    void showDetails(bool visible);
+    void layoutControls(juce::Rectangle<int>);
+
+    using ButtonAttachment = juce::AudioProcessorValueTreeState::ButtonAttachment;
+    using SliderAttachment = juce::AudioProcessorValueTreeState::SliderAttachment;
+    using ComboAttachment = juce::AudioProcessorValueTreeState::ComboBoxAttachment;
+
+    juce::AudioProcessorValueTreeState& state;
+    const std::atomic<unsigned>& activity;
+    const TakeRecorder& recorder;
+    const PerformanceStatus& performance;
+    AtomsphereLookAndFeel look;
+    PerformanceView performanceView;
+    std::size_t currentSlot = 0;
+    juce::Label title, selected, orbitalsLabel, tonalLabel, harmonyLabel, harmonyValue,
+                tempoLabel, tempoValue, typeLabel, channelLabel, variationLabel, seedLabel, captureStatus, journeyStatus;
+    juce::ComboBox preset, rootPicker, scalePicker, type, channel, variation, captureWindow, ccShape;
+    juce::Slider seed, journeyMinutes;
+    juce::ToggleButton generate { "Generate notes" }, cc { "Test CC1" };
+    juce::ToggleButton enabled { "Enabled" }, solo { "Solo" }, locked { "Lock variation" };
+    juce::TextButton regenerate { "Regenerate" };
+    juce::TextButton genesisButton { "Genesis" }, rollSeed { "Roll seed" }, captureButton { "Save MIDI capture" };
+    juce::TextButton saveUniverse { "Save Universe" }, openUniverse { "Open Universe" }, helpButton { "Help" };
+    juce::ToggleButton details { "Orbital settings" }, reducedMotion { "Reduced motion" };
+    juce::ToggleButton journey { "Journey mode" };
+    juce::ToggleButton ccEnabled { "CC modulation" };
+    std::array<OrbitalRow, orbitalSlots> slots;
+    std::array<juce::Label, 3> macroLabels, settingLabels;
+    std::array<juce::Slider, 3> macroSliders, settingSliders;
+    std::array<juce::Label, 4> ccLabels;
+    std::array<juce::Slider, 4> ccSliders;
+    std::unique_ptr<ComboAttachment> presetAttachment, typeAttachment, channelAttachment, variationAttachment, captureAttachment;
+    std::unique_ptr<ComboAttachment> rootAttachment, scaleAttachment, ccShapeAttachment;
+    std::unique_ptr<ButtonAttachment> generateAttachment, ccAttachment, enabledAttachment, soloAttachment, lockAttachment,
+                                      ccEnabledAttachment, motionAttachment, journeyAttachment;
+    std::unique_ptr<SliderAttachment> seedAttachment, journeyMinutesAttachment;
+    std::array<std::unique_ptr<SliderAttachment>, 3> macroAttachments, settingAttachments;
+    std::array<std::unique_ptr<SliderAttachment>, 4> ccSliderAttachments;
+    std::unique_ptr<juce::FileChooser> chooser;
+    juce::Rectangle<int> contextPanel, controlsPanel, footerPanel;
+    juce::TooltipWindow tooltips { this };
+};
+}

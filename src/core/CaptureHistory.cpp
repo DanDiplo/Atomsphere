@@ -1,0 +1,88 @@
+#include "core/CaptureHistory.h"
+
+#include <algorithm>
+#include <stdexcept>
+
+namespace atomsphere
+{
+static_assert(std::atomic<std::uint64_t>::is_always_lock_free);
+static_assert(std::atomic<std::uint32_t>::is_always_lock_free);
+
+struct CaptureHistory::Entry
+{
+    std::atomic<std::uint64_t> sequence { 0 };
+    std::atomic<std::int64_t> tick { 0 };
+    std::atomic<std::int64_t> micros { 0 };
+    std::atomic<std::uint32_t> message { 0 };
+};
+
+CaptureHistory::CaptureHistory(std::size_t size)
+    : capacity(std::max<std::size_t>(1, size)), entries(std::make_unique<Entry[]>(capacity))
+{
+}
+
+CaptureHistory::~CaptureHistory() = default;
+
+void CaptureHistory::push(CaptureEvent event) noexcept
+{
+    auto& entry = entries[written % capacity];
+    const auto complete = 2 * (written + 1);
+    // Sequentially consistent stamps bracket the atomic payload, including on wraparound.
+    entry.sequence.store(complete - 1);
+    entry.tick.store(event.tick);
+    entry.micros.store(event.micros);
+    entry.message.store(event.message);
+    entry.sequence.store(complete);
+    ++written;
+}
+
+void CaptureHistory::publish(std::int64_t tick, std::int64_t micros) noexcept
+{
+    publication.fetch_add(1);
+    publishedCount.store(written);
+    endTick.store(tick);
+    endMicros.store(micros);
+    publication.fetch_add(1);
+}
+
+CaptureSnapshot CaptureHistory::snapshot(std::size_t maximumEvents) const
+{
+    for (int attempt = 0; attempt < 8; ++attempt)
+    {
+        const auto before = publication.load();
+        if ((before & 1u) != 0)
+            continue;
+        const auto count = publishedCount.load();
+        CaptureSnapshot result;
+        result.endTick = endTick.load();
+        result.endMicros = endMicros.load();
+        if (before != publication.load())
+            continue;
+
+        const auto first = count - std::min<std::uint64_t>(count, std::min(capacity, maximumEvents));
+        result.truncated = first != 0;
+        result.events.reserve(static_cast<std::size_t>(count - first));
+        for (auto i = first; i < count; ++i)
+        {
+            const auto& entry = entries[i % capacity];
+            const auto expected = 2 * (i + 1);
+            if (entry.sequence.load() != expected)
+            {
+                result.events.clear();
+                result.truncated = true;
+                continue;
+            }
+            const CaptureEvent event { entry.tick.load(), entry.micros.load(), entry.message.load() };
+            if (entry.sequence.load() == expected)
+                result.events.push_back(event);
+            else
+            {
+                result.events.clear();
+                result.truncated = true;
+            }
+        }
+        return result;
+    }
+    throw std::runtime_error("Capture was updating. Try saving again.");
+}
+}

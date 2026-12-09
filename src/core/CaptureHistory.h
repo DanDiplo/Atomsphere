@@ -1,0 +1,61 @@
+#pragma once
+
+#include <atomic>
+#include <cstddef>
+#include <cstdint>
+#include <memory>
+#include <vector>
+
+namespace atomsphere
+{
+inline constexpr std::uint8_t captureTempo = 0xff;
+inline constexpr std::uint8_t captureMeter = 0xfe;
+inline constexpr std::uint8_t captureReset = 0xfd;
+
+struct CaptureEvent
+{
+    std::int64_t tick = 0;
+    std::int64_t micros = 0;
+    std::uint32_t message = 0;
+
+    std::uint8_t status() const { return static_cast<std::uint8_t>(message); }
+    std::uint8_t data1() const { return static_cast<std::uint8_t>(message >> 8); }
+    std::uint8_t data2() const { return static_cast<std::uint8_t>(message >> 16); }
+    std::uint8_t slot() const { return static_cast<std::uint8_t>(message >> 24); }
+    std::uint32_t tempo() const { return message >> 8; }
+};
+
+constexpr std::uint32_t captureMessage(unsigned status, unsigned data1 = 0, unsigned data2 = 0, unsigned slot = 0)
+{
+    return status | (data1 << 8) | (data2 << 16) | (slot << 24);
+}
+
+struct CaptureSnapshot
+{
+    std::vector<CaptureEvent> events;
+    std::int64_t endTick = 0;
+    std::int64_t endMicros = 0;
+    bool truncated = false;
+};
+
+// Single producer on the audio thread. A reader copies a published prefix off the audio thread.
+class CaptureHistory
+{
+public:
+    explicit CaptureHistory(std::size_t capacity = 262'144);
+    ~CaptureHistory();
+    void push(CaptureEvent event) noexcept;
+    void publish(std::int64_t tick, std::int64_t micros) noexcept;
+    CaptureSnapshot snapshot(std::size_t maximumEvents = static_cast<std::size_t>(-1)) const;
+
+private:
+    struct Entry;
+    const std::size_t capacity;
+    std::unique_ptr<Entry[]> entries;
+    std::uint64_t written = 0;
+    std::atomic<std::uint64_t> publication { 0 };
+    std::atomic<std::uint64_t> publishedCount { 0 };
+    std::atomic<std::int64_t> endTick { 0 };
+    std::atomic<std::int64_t> endMicros { 0 };
+};
+}

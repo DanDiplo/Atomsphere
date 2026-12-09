@@ -1,0 +1,34 @@
+# CMake and generated binaries
+/build/
+/out/
+/cmake-build-*/
+/CMakeCache.txt
+/CMakeFiles/
+/cmake_install.cmake
+/CTestTestfile.cmake
+/Testing/
+/compile_commands.json
+*.vst3
+*.dll
+*.exe
+*.lib
+*.obj
+*.pdb
+
+# Local IDE and tool settings
+/.vs/
+/.vscode/
+/.idea/
+/CMakeUserPresets.json
+*.suo
+*.user
+
+# REAPER caches and backups
+*.[rR][pP][pP]-[bB][aA][kK]
+*.[rR][pP][pP]-[uU][nN][dD][oO]
+*.[rR][eE][aA][pP][eE][aA][kK][sS]
+
+# OS metadata
+.DS_Store
+Thumbs.db
+Desktop.ini

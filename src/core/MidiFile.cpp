@@ -1,0 +1,295 @@
+#include "core/MidiFile.h"
+
+#include <algorithm>
+#include <stdexcept>
+
+namespace atomsphere
+{
+namespace
+{
+using Bytes = std::vector<std::uint8_t>;
+
+void bigEndian(Bytes& bytes, std::uint32_t value, int width)
+{
+    for (int shift = (width - 1) * 8; shift >= 0; shift -= 8)
+        bytes.push_back(static_cast<std::uint8_t>(value >> shift));
+}
+
+void delta(Bytes& bytes, int ticks)
+{
+    if (ticks < 0 || ticks > 0x0fff'ffff)
+        throw std::invalid_argument("Invalid MIDI delta time.");
+
+    for (int shift = 21; shift > 0; shift -= 7)
+        if (ticks >> shift)
+            bytes.push_back(static_cast<std::uint8_t>(0x80 | ((ticks >> shift) & 0x7f)));
+    bytes.push_back(static_cast<std::uint8_t>(ticks & 0x7f));
+}
+
+void chunk(Bytes& bytes, std::string_view tag, const Bytes& data)
+{
+    bytes.insert(bytes.end(), tag.begin(), tag.end());
+    bigEndian(bytes, static_cast<std::uint32_t>(data.size()), 4);
+    bytes.insert(bytes.end(), data.begin(), data.end());
+}
+
+void trackName(Bytes& track, std::string_view name)
+{
+    track.insert(track.end(), { 0, 0xff, 0x03 });
+    delta(track, static_cast<int>(name.size()));
+    track.insert(track.end(), name.begin(), name.end());
+}
+
+void endTrack(Bytes& track, int remainingTicks)
+{
+    delta(track, remainingTicks);
+    track.insert(track.end(), { 0xff, 0x2f, 0 });
+}
+
+Bytes fileHeader(int tracks)
+{
+    Bytes file;
+    Bytes header;
+    bigEndian(header, 1, 2);
+    bigEndian(header, tracks, 2);
+    bigEndian(header, ticksPerBeat, 2);
+    chunk(file, "MThd", header);
+    return file;
+}
+
+void tempoEvent(Bytes& track, unsigned tempo)
+{
+    track.insert(track.end(), { 0xff, 0x51, 3 });
+    bigEndian(track, tempo, 3);
+}
+
+void meterEvent(Bytes& track, std::uint8_t numerator, std::uint8_t denominatorExponent)
+{
+    track.insert(track.end(), { 0xff, 0x58, 4, numerator, denominatorExponent, 24, 8 });
+}
+
+Bytes midiHeader(int totalTicks, int bpm, int tracks)
+{
+    if (bpm < 20 || bpm > 240)
+        throw std::invalid_argument("Use 20 to 240 BPM for MIDI export.");
+    if (totalTicks <= 0 || totalTicks > maxBars * ticksPerBar)
+        throw std::invalid_argument("The composition length is outside the supported MIDI export range.");
+
+    auto file = fileHeader(tracks);
+    Bytes conductor;
+    trackName(conductor, "Atomsphere");
+    delta(conductor, 0);
+    tempoEvent(conductor, static_cast<unsigned>((60'000'000 + bpm / 2) / bpm));
+    delta(conductor, 0);
+    meterEvent(conductor, beatsPerBar, 2);
+    endTrack(conductor, totalTicks);
+    chunk(file, "MTrk", conductor);
+    return file;
+}
+
+void addTrack(Bytes& file, const std::vector<MidiEvent>& events, int totalTicks, std::string_view name, int channel)
+{
+    Bytes performance;
+    trackName(performance, name);
+    int lastTick = 0;
+    std::array<bool, 128> active{};
+    for (const auto event : events)
+    {
+        if (event.tick < lastTick || event.tick > totalTicks || event.pitch < 0 || event.pitch > 127
+            || event.velocity < 0 || event.velocity > 127)
+            throw std::invalid_argument("Invalid MIDI note event.");
+
+        const bool noteOn = event.velocity > 0;
+        if (active[event.pitch] == noteOn)
+            throw std::invalid_argument("MIDI note events overlap or have an unmatched release.");
+        active[event.pitch] = noteOn;
+        delta(performance, event.tick - lastTick);
+        performance.insert(performance.end(), {
+            static_cast<std::uint8_t>((noteOn ? 0x90 : 0x80) | (channel - 1)),
+            static_cast<std::uint8_t>(event.pitch), static_cast<std::uint8_t>(event.velocity)
+        });
+        lastTick = event.tick;
+    }
+    for (const bool isActive : active)
+        if (isActive)
+            throw std::invalid_argument("MIDI export found a note without a release.");
+    endTrack(performance, totalTicks - lastTick);
+    chunk(file, "MTrk", performance);
+}
+}
+
+std::vector<std::uint8_t> encodeMidi(const Composition& composition, int bpm)
+{
+    auto file = midiHeader(composition.totalTicks, bpm, 2);
+    addTrack(file, composition.events, composition.totalTicks, "Foundation", 1);
+    return file;
+}
+
+std::vector<std::uint8_t> encodeEnsembleMidi(const EnsembleScore& score, const PerformanceControls& controls, int bpm)
+{
+    auto file = midiHeader(score.totalTicks, bpm, 1 + static_cast<int>(defaultLayerCount));
+    for (std::size_t index = 0; index < defaultLayerCount; ++index)
+    {
+        const auto& layer = score.layers[index];
+        const auto& route = layerRoutes[index];
+        std::vector<MidiEvent> events;
+        events.reserve(layer.boundaries.size());
+        for (const auto boundary : layer.boundaries)
+        {
+            const auto& note = layer.notes[boundary.note];
+            if (const auto pitch = performancePitch(note, controls); pitch >= 0)
+                events.push_back({ boundary.tick, pitch, boundary.onset ? note.velocity : 0 });
+        }
+        addTrack(file, events, score.totalTicks, route.name, route.channel);
+    }
+    return file;
+}
+
+std::vector<std::uint8_t> encodeCapturedMidi(const CaptureSnapshot& snapshot, int minutes)
+{
+    if (minutes < 1 || minutes > 60)
+        throw std::invalid_argument("Select a capture length of up to 60 minutes.");
+    if (snapshot.events.empty())
+        throw std::invalid_argument("Play Atomsphere to capture a performance.");
+
+    const auto minimumTime = std::max<std::int64_t>(snapshot.events.front().micros, snapshot.endMicros - minutes * 60'000'000LL);
+    unsigned tempo = 500'000;
+    auto meter = captureMessage(captureMeter, 4, 2);
+    auto anchor = snapshot.events.front();
+    for (const auto& event : snapshot.events)
+    {
+        if (event.micros > minimumTime)
+            break;
+        if (event.status() == captureTempo && event.tempo() != 0)
+            tempo = event.tempo();
+        if (event.status() == captureMeter)
+            meter = event.message;
+        anchor = event;
+    }
+    const auto firstTick = std::min(snapshot.endTick, anchor.tick + (minimumTime - anchor.micros) * ticksPerBeat / tempo);
+    const auto length = snapshot.endTick - firstTick;
+    if (length < 0 || length >= 0x0fff'ffff)
+        throw std::invalid_argument("The captured passage exceeds the MIDI timing range.");
+    const auto total = std::max(1, static_cast<int>(length));
+
+    struct TrackEvent { int tick; std::uint32_t message; };
+    struct Note { std::int64_t start = 0; int velocity = 0; std::size_t slot = 0; };
+    std::array<std::vector<TrackEvent>, orbitalSlots> tracks;
+    std::array<std::array<Note, 128>, 16> active{};
+    std::array<std::array<std::uint32_t, 120>, 16> priorControllers{};
+    Bytes conductor;
+    trackName(conductor, "Atomsphere capture");
+    delta(conductor, 0);
+    tempoEvent(conductor, tempo);
+    delta(conductor, 0);
+    meterEvent(conductor, CaptureEvent { 0, 0, meter }.data1(), CaptureEvent { 0, 0, meter }.data2());
+    int lastConductor = 0;
+
+    const auto closeNote = [&](int channel, int pitch, std::int64_t end)
+    {
+        auto& note = active[channel][pitch];
+        const auto start = std::max(firstTick, note.start);
+        if (note.velocity > 0 && end > start)
+        {
+            tracks[note.slot].push_back({ static_cast<int>(start - firstTick),
+                captureMessage(0x90 | channel, pitch, note.velocity) });
+            tracks[note.slot].push_back({ static_cast<int>(end - firstTick),
+                captureMessage(0x80 | channel, pitch, 0) });
+        }
+        note.velocity = 0;
+    };
+    const auto closeAll = [&](std::int64_t end)
+    {
+        for (int channel = 0; channel < 16; ++channel)
+            for (int pitch = 0; pitch < 128; ++pitch)
+                closeNote(channel, pitch, end);
+    };
+    bool initialControllersAdded = false;
+    for (const auto& event : snapshot.events)
+    {
+        const auto status = event.status();
+        const int channel = status & 15;
+        const auto tick = std::min(event.tick, snapshot.endTick);
+        if (tick >= firstTick && !initialControllersAdded)
+        {
+            for (const auto& controllers : priorControllers)
+                for (const auto message : controllers)
+                    if (message != 0)
+                        tracks[CaptureEvent { 0, 0, message }.slot()].push_back({ 0, message });
+            initialControllersAdded = true;
+        }
+
+        if (status == captureTempo || status == captureMeter)
+        {
+            if (tick < firstTick)
+                continue;
+            const int at = static_cast<int>(tick - firstTick);
+            if (status == captureTempo && event.tempo() > 0 && event.tempo() != tempo)
+            {
+                delta(conductor, at - lastConductor);
+                tempoEvent(conductor, event.tempo());
+                tempo = event.tempo();
+                lastConductor = at;
+            }
+            else if (status == captureMeter && meter != event.message)
+            {
+                delta(conductor, at - lastConductor);
+                meterEvent(conductor, event.data1(), event.data2());
+                meter = event.message;
+                lastConductor = at;
+            }
+        }
+        else if (status == captureReset)
+        {
+            closeAll(tick);
+        }
+        else if (event.slot() < orbitalSlots && event.data1() < 128 && event.data2() < 128)
+        {
+            if ((status & 0xf0) == 0x80 || (status & 0xf0) == 0x90)
+            {
+                closeNote(channel, event.data1(), tick);
+                if ((status & 0xf0) == 0x90 && event.data2() > 0)
+                    active[channel][event.data1()] = { tick, event.data2(), event.slot() };
+            }
+            else if ((status & 0xf0) == 0xb0 && event.data1() < 120)
+            {
+                if (tick < firstTick)
+                    priorControllers[channel][event.data1()] = event.message;
+                else
+                    tracks[event.slot()].push_back({ static_cast<int>(tick - firstTick), event.message });
+            }
+        }
+    }
+    closeAll(snapshot.endTick);
+
+    const auto used = std::ranges::count_if(tracks, [](const auto& track) { return !track.empty(); });
+    if (used == 0)
+        throw std::invalid_argument("There are no MIDI notes or controllers in this capture window.");
+    endTrack(conductor, total - lastConductor);
+    auto file = fileHeader(static_cast<int>(1 + used));
+    chunk(file, "MTrk", conductor);
+    for (std::size_t slot = 0; slot < tracks.size(); ++slot)
+    {
+        auto& notes = tracks[slot];
+        if (notes.empty())
+            continue;
+        std::ranges::stable_sort(notes, [](const auto& a, const auto& b) {
+            if (a.tick != b.tick) return a.tick < b.tick;
+            return (a.message & 0xf0) != 0x90 && (b.message & 0xf0) == 0x90;
+        });
+        Bytes track;
+        trackName(track, "Orbital " + std::to_string(slot + 1));
+        int lastTick = 0;
+        for (const auto& item : notes)
+        {
+            delta(track, item.tick - lastTick);
+            const CaptureEvent event { 0, 0, item.message };
+            track.insert(track.end(), { event.status(), event.data1(), event.data2() });
+            lastTick = item.tick;
+        }
+        endTrack(track, total - lastTick);
+        chunk(file, "MTrk", track);
+    }
+    return file;
+}
+}
