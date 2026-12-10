@@ -6,12 +6,13 @@
 namespace atomsphere::plugin
 {
 class TakeRecorder;
+class DrumTemplateStore;
 
 class OrbitalEditor final : public juce::AudioProcessorEditor, private juce::Timer
 {
 public:
     OrbitalEditor(juce::AudioProcessor&, juce::AudioProcessorValueTreeState&, const std::atomic<unsigned>&,
-                  const TakeRecorder&, const PerformanceStatus&);
+                  const TakeRecorder&, const PerformanceStatus&, DrumTemplateStore&);
     ~OrbitalEditor() override;
     void resized() override;
     void paint(juce::Graphics&) override;
@@ -24,7 +25,13 @@ private:
     void showHelp();
     void universeFile(bool save);
     void showDetails(bool visible);
+    void refreshVariationControls();
     void layoutControls(juce::Rectangle<int>);
+    void selectRhythmPreset();
+    void editDrumKit();
+    void showDrumTemplateMenu();
+    void importDrumTemplate(std::size_t slot);
+    void setDrumGroove(std::size_t slot, int groove);
 
     using ButtonAttachment = juce::AudioProcessorValueTreeState::ButtonAttachment;
     using SliderAttachment = juce::AudioProcessorValueTreeState::SliderAttachment;
@@ -34,16 +41,19 @@ private:
     const std::atomic<unsigned>& activity;
     const TakeRecorder& recorder;
     const PerformanceStatus& performance;
+    DrumTemplateStore& drumTemplates;
     AtomsphereLookAndFeel look;
     PerformanceView performanceView;
     std::size_t currentSlot = 0;
     juce::Label title, selected, orbitalsLabel, tonalLabel, harmonyLabel, harmonyValue,
-                tempoLabel, tempoValue, typeLabel, channelLabel, variationLabel, seedLabel, captureStatus, journeyStatus;
-    juce::ComboBox preset, rootPicker, scalePicker, type, channel, variation, captureWindow, ccShape;
+                tempoLabel, tempoValue, typeLabel, channelLabel, variationLabel, seedLabel, captureStatus, journeyStatus, templateName;
+    juce::ComboBox preset, rootPicker, scalePicker, type, channel, variation, drumGroove, captureWindow, ccShape;
     juce::Slider seed, journeyMinutes;
     juce::ToggleButton generate { "Generate notes" }, cc { "Test CC1" };
     juce::ToggleButton enabled { "Enabled" }, solo { "Solo" }, locked { "Lock variation" };
     juce::TextButton regenerate { "Regenerate" };
+    juce::TextButton rhythmPreset { "Rhythm presets" }, drumKit { "Kit mapping" };
+    juce::TextButton drumTemplateButton { "MIDI template" };
     juce::TextButton genesisButton { "Genesis" }, rollSeed { "Roll seed" }, captureButton { "Save MIDI capture" };
     juce::TextButton saveUniverse { "Save Universe" }, openUniverse { "Open Universe" }, helpButton { "Help" };
     juce::ToggleButton details { "Orbital settings" }, reducedMotion { "Reduced motion" };
@@ -63,6 +73,7 @@ private:
     std::array<std::unique_ptr<SliderAttachment>, 4> ccSliderAttachments;
     std::unique_ptr<juce::FileChooser> chooser;
     juce::Rectangle<int> contextPanel, controlsPanel, footerPanel;
+    bool showingBassStyles = false;
     juce::TooltipWindow tooltips { this };
 };
 }

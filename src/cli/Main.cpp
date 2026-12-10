@@ -1,5 +1,7 @@
 #include "core/Harmony.h"
 #include "core/MidiFile.h"
+#include "core/Journey.h"
+#include "core/DrumTemplate.h"
 
 #include <algorithm>
 #include <charconv>
@@ -7,6 +9,8 @@
 #include <fstream>
 #include <iomanip>
 #include <iostream>
+#include <map>
+#include <optional>
 #include <stdexcept>
 
 namespace
@@ -30,6 +34,9 @@ void printUsage()
         << "  atomsphere_cli generate --output example.mid [--report chords.csv] [options]\n"
         << "  atomsphere_cli ensemble --output ensemble.mid [--preset <id>]\n"
         << "      [--bars 128] [--bpm 64] [--energy 55] [--space 25] [--evolution 50]\n"
+        << "      [--rhythm submerged|after-hours|emergence] [--drums \"Four on the Floor\"]\n"
+        << "      [--drum-template loop.mid]\n"
+        << "      [--journey] [--report rhythm.csv] [--seed N]\n"
         << "  atomsphere_cli simulate --report metrics.csv [--seeds 100] [--all-scales] [options]\n\n"
         << "  --key D             Root name (C through B, # or b accepted)\n"
         << "  --scale dorian      One of:";
@@ -168,6 +175,21 @@ void writeMidi(const std::filesystem::path& path, const std::vector<std::uint8_t
     output.close();
 }
 
+DrumTemplate loadDrumTemplate(const std::filesystem::path& path)
+{
+    std::ifstream input(path, std::ios::binary | std::ios::ate);
+    if (!input)
+        throw std::runtime_error("Could not open " + path.string() + " for reading.");
+    const auto size = input.tellg();
+    if (size <= 0 || size > static_cast<std::streamoff>(maximumDrumMidiBytes))
+        throw std::invalid_argument("Choose a MIDI loop file no larger than 256 KB.");
+    std::vector<std::uint8_t> bytes(static_cast<std::size_t>(size));
+    input.seekg(0);
+    if (!input.read(reinterpret_cast<char*>(bytes.data()), static_cast<std::streamsize>(bytes.size())))
+        throw std::runtime_error("Could not read " + path.string() + '.');
+    return readDrumTemplate(bytes);
+}
+
 void generate(const Options& options)
 {
     if (options.output.empty())
@@ -201,6 +223,105 @@ void generate(const Options& options)
               << settings.bpm << " BPM, " << composition.chords.size() << " chord spans)\n";
 }
 
+void reportRhythm(const std::filesystem::path& path, const EnsembleScore& score, const PerformanceControls& controls,
+                  int bpm, EnsembleExport options)
+{
+    const auto bass = renderEnsembleLayer(score, Layer::bass, controls, bpm, options);
+    const auto drums = renderEnsembleLayer(score, Layer::drums, controls, bpm, options);
+    auto report = openOutput(path);
+    report << "start_bar,bars,bass_notes,bass_roots,bass_fifths,bass_octaves,bass_non_chord,bass_pickups,"
+              "bass_offbeat,bass_ms_mean,kicks,exact_pairs,pocket_pairs,bass_only,kick_only,"
+              "silent_rhythm_bars,bass_repeated_bars,drum_repeated_bars,bass_pitch_counts,drum_voice_counts,"
+              "bass_interval_counts,bass_duration_ticks_counts,drum_velocity_counts\n";
+    const auto counts = [](const auto& histogram)
+    {
+        std::string result;
+        for (const auto& [value, count] : histogram)
+            result += (result.empty() ? "" : " ") + std::to_string(value) + ":" + std::to_string(count);
+        return result;
+    };
+    for (int start = 0; start < score.totalTicks; start += 8 * ticksPerBar)
+    {
+        const int end = std::min(score.totalTicks, start + 8 * ticksPerBar);
+        const int bars = (end - start) / ticksPerBar;
+        const auto window = [&](const auto& notes)
+        {
+            return std::ranges::subrange(std::ranges::lower_bound(notes, start, {}, &MidiEvent::tick),
+                                         std::ranges::lower_bound(notes, end, {}, &MidiEvent::tick));
+        };
+        std::array<std::vector<int>, 8> bassBars, drumBars;
+        std::map<int, int> bassPitches, drumPitches, intervals, durations, drumVelocities;
+        std::vector<int> bassOnsets, kickOnsets;
+        int roots = 0, fifths = 0, octaves = 0, nonChord = 0, pickups = 0, offbeats = 0, totalDuration = 0;
+        int previousPitch = -1;
+        for (auto event = window(bass).begin(); event != bass.end() && event->tick < end; ++event)
+        {
+            if (event->velocity == 0)
+                continue;
+            bassOnsets.push_back(event->tick);
+            const auto bar = event->tick / ticksPerBar;
+            const auto chord = std::prev(std::ranges::upper_bound(score.chords, bar, {}, &ChordSpan::startBar));
+            const auto following = std::next(chord);
+            const int degree = (event->pitch % 12 - chord->chord.root + 12) % 12;
+            roots += degree == 0;
+            fifths += degree == 7;
+            int lowRoot = layerRoutes[static_cast<std::size_t>(Layer::bass)].low;
+            lowRoot += (chord->chord.root - lowRoot % 12 + 12) % 12;
+            octaves += degree == 0 && event->pitch >= lowRoot + 12;
+            nonChord += !containsPitch(chord->chord.pitchClasses, event->pitch);
+            pickups += following != score.chords.end() && following->startBar == bar + 1
+                && event->tick % ticksPerBar >= ticksPerBar - ticksPerBeat / 2 - 16
+                && degree != 0 && event->pitch % 12 == following->chord.root;
+            const int beatOffset = event->tick % ticksPerBeat;
+            offbeats += beatOffset > 32 && beatOffset < ticksPerBeat - 32;
+            ++bassPitches[event->pitch];
+            if (previousPitch >= 0)
+                ++intervals[event->pitch - previousPitch];
+            previousPitch = event->pitch;
+            // The bass is monophonic, so its next boundary releases this note.
+            const int duration = std::next(event)->tick - event->tick;
+            totalDuration += duration;
+            ++durations[duration];
+            bassBars[bar - start / ticksPerBar].push_back((event->tick % ticksPerBar + 20) / 40);
+        }
+        for (const auto event : window(drums))
+        {
+            if (event.velocity == 0)
+                continue;
+            ++drumPitches[event.pitch];
+            ++drumVelocities[event.velocity];
+            drumBars[(event.tick - start) / ticksPerBar].push_back((event.tick % ticksPerBar + 20) / 40 * 128 + event.pitch);
+            if (event.pitch == 35 || event.pitch == drumKick)
+                kickOnsets.push_back(event.tick);
+        }
+        int exact = 0, pairs = 0;
+        auto kick = kickOnsets.begin();
+        for (const int onset : bassOnsets)
+        {
+            kick = std::lower_bound(kick, kickOnsets.end(), onset - 16);
+            if (kick != kickOnsets.end() && *kick <= onset + 16)
+            {
+                exact += *kick == onset;
+                ++pairs;
+                ++kick;
+            }
+        }
+        int silent = 0, bassRepeats = 0, drumRepeats = 0;
+        for (int bar = 0; bar < bars; ++bar)
+        {
+            silent += bassBars[bar].empty() && drumBars[bar].empty();
+            bassRepeats += !bassBars[bar].empty() && std::find(bassBars.begin(), bassBars.begin() + bar, bassBars[bar]) != bassBars.begin() + bar;
+            drumRepeats += !drumBars[bar].empty() && std::find(drumBars.begin(), drumBars.begin() + bar, drumBars[bar]) != drumBars.begin() + bar;
+        }
+        const double meanMs = bassOnsets.empty() ? 0.0 : 60'000.0 * totalDuration / (bpm * ticksPerBeat * bassOnsets.size());
+        report << start / ticksPerBar + 1 << ',' << bars << ',' << bassOnsets.size() << ',' << roots << ',' << fifths << ','
+               << octaves << ',' << nonChord << ',' << pickups << ',' << offbeats << ',' << std::fixed << std::setprecision(1) << meanMs << ','
+               << kickOnsets.size() << ',' << exact << ',' << pairs << ',' << bassOnsets.size() - pairs << ',' << kickOnsets.size() - pairs << ','
+               << silent << ',' << bassRepeats << ',' << drumRepeats << ',' << counts(bassPitches) << ',' << counts(drumPitches) << ','
+               << counts(intervals) << ',' << counts(durations) << ',' << counts(drumVelocities) << '\n';
+    }
+}
+
 void generateEnsemble(int argc, char** argv)
 {
     const auto presets = ensemblePresets();
@@ -208,19 +329,41 @@ void generateEnsemble(int argc, char** argv)
     PerformanceControls controls;
     int bars = 128;
     int bpm = 64;
-    std::filesystem::path output;
-    for (int i = 2; i < argc; i += 2)
+    std::filesystem::path output, report, drumMidi;
+    const RhythmPreset* rhythm = nullptr;
+    std::optional<DrumGroove> drums;
+    std::optional<std::uint32_t> seed;
+    EnsembleExport options;
+    for (int i = 2; i < argc; ++i)
     {
         const std::string_view option = argv[i];
+        if (option == "--journey") { options.journey = true; continue; }
         if (i + 1 == argc)
             throw std::invalid_argument("Missing value for " + std::string(option));
-        const std::string_view value = argv[i + 1];
+        const std::string_view value = argv[++i];
         if (option == "--output")         output = value;
+        else if (option == "--report")    report = value;
+        else if (option == "--seed")      seed = number<std::uint32_t>(value, option);
+        else if (option == "--drum-template") drumMidi = value;
         else if (option == "--bars")      bars = number<int>(value, option);
         else if (option == "--bpm")       bpm = number<int>(value, option);
         else if (option == "--energy")    controls.energy = number<int>(value, option);
         else if (option == "--space")     controls.space = number<int>(value, option);
         else if (option == "--evolution") controls.evolution = number<int>(value, option);
+        else if (option == "--rhythm")
+        {
+            const auto match = std::ranges::find(rhythmPresets, value, &RhythmPreset::id);
+            if (match == rhythmPresets.end())
+                throw std::invalid_argument("Unknown rhythm preset " + std::string(value));
+            rhythm = &*match;
+        }
+        else if (option == "--drums")
+        {
+            const auto match = std::ranges::find(drumGrooveNames, value, [](const char* name) { return std::string_view(name); });
+            if (match == drumGrooveNames.end())
+                throw std::invalid_argument("Unknown drum groove " + std::string(value));
+            drums = static_cast<DrumGroove>(match - drumGrooveNames.begin());
+        }
         else if (option == "--preset")
         {
             const auto match = std::ranges::find(presets, value, &Preset::id);
@@ -231,18 +374,50 @@ void generateEnsemble(int argc, char** argv)
         else
             throw std::invalid_argument("Unknown option " + std::string(option));
     }
-    if (output.empty())
-        throw std::invalid_argument("Ensemble requires --output.");
+    if (output.empty() && report.empty())
+        throw std::invalid_argument("Ensemble requires --output or --report.");
+    if (!report.empty() && !output.empty() && sameFile(output, report))
+        throw std::invalid_argument("The MIDI and rhythm report must have different paths.");
+    if (drums && !drumMidi.empty())
+        throw std::invalid_argument("Specify --drums or --drum-template for the drum part.");
+    if (rhythm == nullptr && drumMidi.empty() && (drums || !report.empty()))
+        throw std::invalid_argument("A drum override or rhythm report requires --rhythm or --drum-template.");
+    if (!drumMidi.empty() && ((!output.empty() && sameFile(drumMidi, output)) || (!report.empty() && sameFile(drumMidi, report))))
+        throw std::invalid_argument("The drum template and output must use different paths.");
     if (bpm < 20 || bpm > 240)
         throw std::invalid_argument("Use 20 to 240 BPM.");
     for (const int value : { controls.energy, controls.space, controls.evolution })
         if (value < 0 || value > 100)
             throw std::invalid_argument("Energy, Space and Evolution must be in the range 0 to 100.");
 
-    const auto score = composeEnsemble(*preset, bars);
-    writeMidi(output, encodeEnsembleMidi(score, controls, bpm));
-    std::cout << "Wrote " << output.string() << " (" << preset->name << ", " << bars << " bars, "
-              << bpm << " BPM, six Orbital tracks)\n";
+    options.includeRhythm = rhythm != nullptr || !drumMidi.empty();
+    auto palette = *preset;
+    if (seed)
+    {
+        palette.harmony.seed = *seed;
+        options.journeySeed = *seed;
+    }
+    auto score = composeEnsemble(palette, bars);
+    if (rhythm != nullptr)
+    {
+        if (rhythm->bass != BassStyle::dub)
+            score.layers[static_cast<std::size_t>(Layer::bass)] = std::move(composeEnsemble(palette, bars,
+                static_cast<int>(rhythm->bass)).layers[static_cast<std::size_t>(Layer::bass)]);
+        if (drumMidi.empty())
+            score.layers[static_cast<std::size_t>(Layer::drums)] = composeDrumGroove(palette, score.totalTicks, drums.value_or(rhythm->drums));
+    }
+    if (!drumMidi.empty())
+    {
+        const auto imported = loadDrumTemplate(drumMidi);
+        score.layers[static_cast<std::size_t>(Layer::drums)] = composeDrumTemplate(imported, score.totalTicks);
+        std::cout << "Imported " << imported.hits.size() << " drum hits over " << imported.loopTicks / ticksPerBar << " bars\n";
+    }
+    if (!output.empty())
+        writeMidi(output, encodeEnsembleMidi(score, controls, bpm, options));
+    if (!report.empty())
+        reportRhythm(report, score, controls, bpm, options);
+    std::cout << palette.name << " | " << bars << " bars | " << bpm << " BPM"
+              << (rhythm ? " | " + std::string(rhythm->name) : "") << '\n';
 }
 
 struct Metrics

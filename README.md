@@ -12,11 +12,35 @@ The factory list includes Dorian Drift (D Dorian), Lydian Glass (C Lydian), Mino
 
 Open [Atomsphere-Bass.rpp](templates/reaper/Atomsphere-Bass.rpp), select **Orbital 7**, and turn on **Enabled**. The template has a separate Bass instrument track. Its MIDI-only send maps **7 → 1**, so a single-channel synth can receive the part. For an existing project, choose **Bass** in any spare Orbital and add an equivalent send for its output channel.
 
-Bass plays a monophonic line between MIDI notes 28 and 43, with sustained chord roots, occasional alternate chord tones, offbeat replies, and rests. Try a sine or softly filtered triangle patch with a soft attack and a short release. Density, octave, and velocity trim apply as on other Orbitals.
+Bass plays a monophonic line between MIDI notes 28 and 43 before the octave setting. Choose **Dub** for sustained anchors and offbeat replies, **Trip-hop** for a laid-back line with ghost notes and passing tones, or **Progressive** for an ostinato with octave movement and pickups into upcoming chords. Density, octave, velocity trim, and CC modulation apply as on other Orbitals.
+
+## Optional Drums
+
+Double-click **Orbital 8**, choose **Drums** as the generator, and turn on **Enabled**. Add a MIDI-only send from channel **8 → 1** to a separate drum instrument in REAPER. The default kit uses General MIDI note numbers. Use **Kit mapping** in the Drums settings to select a voice and enter a MIDI note from 0 to 127, or `-1` to disable it.
+
+Choose a **Groove** or press **Regenerate** to step through the list. Bass and kick share selected accents and leave space for independent notes. **Four on the Floor** keeps a quarter-note kick pattern in Endless playback at full density. **Energy** adds detail, **Space** leaves room for the other Orbitals, and **Evolution** brings in alternate notes and occasional fills. Genesis can choose a different groove, density and velocity trim.
+
+Hi-hats keep a regular subdivision through each groove. Dub Ambient uses offbeat quarters, After Hours uses swung eighths, and Broken Beat uses sixteenths. Accents shift across the bar and soften at the start of an answering bar. Open hats accent individual hits. Lowering Density brings the subdivision down to eighths or quarters, and breakdowns leave the hat pulse out entirely.
+
+Half-time and the Trip-hop grooves use quiet pickups into selected backbeats. Increasing Energy brings up the main drum strokes while keeping the ghost notes soft. Evolution adds short phrase-ending fills, with a second hit in some grooves at higher settings. Journey keeps fills for the expansion.
+
+Open **Rhythm presets** in the Orbital settings to apply a matched Bass and Drums pair. **Submerged** pairs Dub bass with offbeat hats and rim shots. **After Hours** pairs melodic Trip-hop bass with swung hats and a delayed snare. **Emergence** pairs a Progressive ostinato with percussion that builds and dissolves, and switches on Journey at the current duration. Presets use the active Bass and Drums slots or enable their default slots 7 and 8 when available. Match the MIDI sends in REAPER to the slots' output channels.
+
+Saved Bass variation values 1, 2 and 3 now play Dub, Trip-hop and Progressive. Existing Drum groove automation keeps its original seven choices and positions. The three added grooves use the **Drum style** automation parameter, and older sessions and Universe files open with the default kit mapping.
+
+### Import a MIDI drum template
+
+Open a **Drums** Orbital and choose **MIDI template**. Import a Type 0 or Type 1 `.mid` or `.midi` loop of up to eight bars in 4/4. Atomsphere reads GM drum channel 10, a track named Drums or Percussion, or a single-channel loop. The loop follows the host tempo and keeps its MIDI timing, accents and pitches. Existing kit mappings and velocity trim still apply. Pitches outside the factory kit pass through to the drum instrument.
+
+In a Journey, the loop starts with its anchors, brings in the main pattern and softer hits, then sheds those details on the way out. High **Evolution** can leave out one quiet hit at the end of every fourth repeat. Choose **MIDI template → Use factory groove** to return to the factory pattern for that Orbital.
+
+The template travels with a saved REAPER project or Universe file. A Universe containing a MIDI template uses version 2, and Atomsphere still reads version 1 files.
 
 ## Journey mode
 
-Enable **Journey mode**, set a duration, and play from the start of the REAPER project. The default is **15 minutes**. Foundation and Drone begin quietly, the other parts emerge into the middle, and the texture thins towards the end. At the duration limit Atomsphere releases its held notes and stops sending MIDI while REAPER continues playing.
+Enable **Journey mode**, set a duration, and play from the start of the REAPER project. The default is **15 minutes**. Foundation and Drone begin quietly, the other parts emerge into the middle, and the texture thins towards the end. In the outro, unlocked Orbitals stop starting new notes and the held Foundation and Drone voices release in stages. The receiving instruments supply the release and reverb tails while REAPER continues playing.
+
+Bass begins with occasional anchors. Rhythmic figures and backbeats arrive next, followed by pickups, more percussion voices and phrase endings. During resolution the rhythm section returns to simpler figures, then occasional anchors.
 
 The current preset supplies the harmony. The **Genesis seed** also drives the Journey's note selection. Use **Lock variation** to keep an Orbital's normal density and velocity through the piece. Locked parts still stop at the Journey end. The performance view shows the current phase and progress. Seeking follows the host's project time. The mode and duration are saved in the project and in Universe files.
 
@@ -70,6 +94,9 @@ The standalone C++ core and CLI build without JUCE or a DAW. In PowerShell, run:
 $atomsphere = '.\build\windows-x64-core\Release\atomsphere_cli.exe'
 & $atomsphere generate --key D --scale dorian --bpm 64 --minutes 5 --seed 71 --output foundation.mid
 & $atomsphere simulate --all-scales --seeds 156 --minutes 60 --report simulation.csv
+& $atomsphere ensemble --rhythm after-hours --bars 32 --bpm 64 --output after-hours.mid --report after-hours.csv
+& $atomsphere ensemble --rhythm emergence --journey --bars 240 --bpm 64 --output emergence-journey.mid
+& $atomsphere ensemble --drum-template loop.mid --journey --bars 300 --bpm 80 --output imported-groove-journey.mid
 ```
 
 Run `& $atomsphere --help` for the available scales, chord durations, voice count, pitch range, Gravity and Tension. The standalone preset also builds a CTest suite. With Visual Studio's CMake tools on PATH, run `ctest --preset windows-x64-core-release` from the project directory. [M1 validation report](docs/m1-validation.md)
@@ -92,7 +119,7 @@ JUCE 9 modules are available under AGPLv3 or the JUCE licence. The bundled Stein
 .\scripts\verify-reaper.ps1
 ```
 
-The script starts a separate REAPER instance with a profile under `build/reaper`. It records the six default Orbitals and optional Bass at 120 and 60 BPM, checks shared-note cleanup, and verifies a generator change and reassignment to MIDI channel 16. It checks CC11 and CC74 routing, restores saved slot state, checks the Journey ending and compares two offline renders. Use `-UpdateTemplate` to refresh the Bass project after a passing run.
+The script starts a separate REAPER instance with a profile under `build/reaper`. It records the six default Orbitals and optional Bass at 120 and 60 BPM, checks shared-note cleanup, and verifies a generator change and reassignment to MIDI channel 16. It also checks CC routing and state reload, measures shared and independent Bass and kick attacks, checks remapped and muted drum voices, measures the Journey outro, and compares two offline renders. Use `-UpdateTemplate` to refresh the Bass project after a passing run.
 
 The core tests check the three presets and each of their three 512-bar variations for scale and pitch range, balanced notes, voice limits, motif recurrence, and shared harmony across variations.
 

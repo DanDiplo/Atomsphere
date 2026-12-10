@@ -3,7 +3,9 @@ project(Atomsphere VERSION 0.1.0 LANGUAGES C CXX)
 
 add_library(atomsphere_core STATIC
     src/core/CaptureHistory.cpp
+    src/core/DrumTemplate.cpp
     src/core/Ensemble.cpp
+    src/core/GrooveEngine.cpp
     src/core/Harmony.cpp
     src/core/MidiFile.cpp)
 target_include_directories(atomsphere_core PUBLIC src)

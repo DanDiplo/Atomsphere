@@ -10,7 +10,7 @@ local layers = {
     { name = "Motif", channel = 4, low = 60, high = 84, minimum = 4, firstBeat = 0.5 },
     { name = "Pulse", channel = 5, low = 48, high = 67, minimum = 1, firstBeat = 1.75 },
     { name = "Ethereal", channel = 6, low = 72, high = 96, minimum = 1, firstBeat = 2.0, sustain = 3 },
-    { name = "Bass", channel = 7, low = 28, high = 43, minimum = 2, firstBeat = 0.5 },
+    { name = "Bass", channel = 7, low = 28, high = 43, minimum = 2, firstBeat = 0 },
 }
 local scale = { [0] = true, [2] = true, [4] = true, [5] = true, [7] = true, [9] = true, [11] = true }
 local source, receivers, generator
@@ -129,6 +129,10 @@ local function setup()
     setParameter("Orbital 8 Density", 0.63)
     setParameter("Orbital 8 Lock variation", 1)
     setParameter("Orbital 8 CC waveform", 0.75) -- Falling saw.
+    setParameter("Orbital 8 Drum groove", 6 / 7) -- Broken Beat.
+    setParameter("Orbital 8 Drum style", 2 / 3) -- After Hours.
+    setParameter("Orbital 8 Kick MIDI note", 61 / 128) -- Remap to note 60.
+    setParameter("Orbital 8 Closed hi-hat MIDI note", 0) -- Disable this voice.
     r.Main_SaveProjectEx(0, statePath, 0)
     r.Main_openProject("noprompt:" .. statePath)
     source = assert(r.GetTrack(0, 0), "Saved project did not reopen")
@@ -148,7 +152,9 @@ local function setup()
         "Motif mute did not survive reload")
     for name, value in pairs({ ["Orbital 8 Enabled"] = 1, ["Orbital 8 Generator"] = 1,
                                ["Orbital 8 MIDI channel"] = 11 / 15, ["Orbital 8 Density"] = 0.63,
-                               ["Orbital 8 Lock variation"] = 1, ["Orbital 8 CC waveform"] = 0.75 }) do
+                               ["Orbital 8 Lock variation"] = 1, ["Orbital 8 CC waveform"] = 0.75,
+                               ["Orbital 8 Drum groove"] = 6 / 7, ["Orbital 8 Drum style"] = 2 / 3,
+                               ["Orbital 8 Kick MIDI note"] = 61 / 128, ["Orbital 8 Closed hi-hat MIDI note"] = 0 }) do
         assert(math.abs(r.TrackFX_GetParamNormalized(source, generator, parameter(name)) - value) < 0.01,
             name .. " did not survive reload")
     end
@@ -162,6 +168,10 @@ local function setup()
     setParameter("Orbital 4 Enabled", 1)
     setParameter("Orbital 8 Enabled", 0)
     setParameter("Orbital 8 Generator", 0)
+    setParameter("Orbital 8 Drum groove", 0)
+    setParameter("Orbital 8 Drum style", 0)
+    setParameter("Orbital 8 Kick MIDI note", 37 / 128)
+    setParameter("Orbital 8 Closed hi-hat MIDI note", 43 / 128)
     setParameter("Orbital 8 MIDI channel", 0)
     setParameter("Orbital 8 Density", 1)
 
@@ -402,6 +412,132 @@ local function record(bpm, sendCc, nextPass)
     defer(poll)
 end
 
+local function verifyDrumsAndTail()
+    clearTakes()
+    local drumTrack = addTrack(#receivers + 1, "Drums | MIDI 8")
+    receivers[#receivers + 1] = drumTrack
+    addFx(drumTrack, "ReaSynth (Cockos)") -- MIDI routing probe.
+    local send = r.CreateTrackSend(source, drumTrack)
+    assert(send >= 0 and r.SetTrackSendInfo_Value(source, 0, send, "I_SRCCHAN", -1))
+    assert(r.SetTrackSendInfo_Value(source, 0, send, "I_MIDIFLAGS", 8 | (1 << 5)))
+    r.SetMediaTrackInfo_Value(drumTrack, "I_RECARM", 1)
+    r.SetMediaTrackInfo_Value(drumTrack, "I_RECINPUT", -1)
+    r.SetMediaTrackInfo_Value(drumTrack, "I_RECMODE", 4)
+    setParameter("Orbital 8 Generator", 1) -- Drums.
+    setParameter("Orbital 8 MIDI channel", 7 / 15)
+    setParameter("Orbital 8 Enabled", 1)
+    setParameter("Orbital 8 Lock variation", 0)
+    setParameter("Orbital 8 Variation", 0.5) -- Half-time.
+    setParameter("Orbital 8 Octave", 1) -- A drum hit must keep its kit mapping.
+    setParameter("Orbital 8 Density", 1)
+    setParameter("Orbital 7 Enabled", 1)
+    setParameter("Generate notes", 1)
+    setParameter("Journey", 1)
+    setParameter("Journey minutes", 0)
+    setParameter("Orbital 1 Lock variation", 0)
+
+    local function recordPass(first, last, inspect)
+        setParameter("Generate notes", 1)
+        r.SetEditCurPos(first, false, false)
+        r.Main_OnCommand(1013, 0)
+        local started = r.time_precise()
+        local released = false
+        local function poll()
+            assert(r.time_precise() - started < last - first + 5, "Drums or Journey tail recording stalled")
+            local position = r.GetPlayPosition()
+            if not released and position >= last - 0.15 then
+                setParameter("Generate notes", 0)
+                released = true
+            end
+            if position >= last and (r.GetPlayState() & 4) ~= 0 then
+                r.OnStopButton()
+                defer(inspect)
+            else
+                defer(poll)
+            end
+        end
+        defer(poll)
+    end
+
+    recordPass(27, 34, function()
+        local sourceNotes = recordedEvents(source)
+        local drumNotes = recordedEvents(drumTrack)
+        local bassTimes = {}
+        local routedCount = 0
+        for _, note in ipairs(sourceNotes) do
+            if note.channel == 7 then bassTimes[#bassTimes + 1] = note.time end
+            if note.channel == 8 then routedCount = routedCount + 1 end
+        end
+        assert(routedCount > 0 and routedCount == #drumNotes, "REAPER lost Drums events on the channel 8 send")
+        local kicks, paired = 0, 0
+        local voices = {}
+        local lastHat, hatCount = nil, 0
+        local kit = { [36] = true, [37] = true, [42] = true, [44] = true, [45] = true, [46] = true }
+        for _, note in ipairs(drumNotes) do
+            assert(note.channel == 1 and note.duration > 0, ("Invalid drum note ch %d pitch %d at %.4fs, lasting %.4fs")
+                :format(note.channel, note.pitch, note.time, note.duration))
+            assert(kit[note.pitch], "Drums transposed out of the kit map")
+            voices[note.pitch] = true
+            if note.pitch == 42 or note.pitch == 44 or note.pitch == 46 then
+                if lastHat then
+                    assert(math.abs(note.time - lastHat - 0.25) < 0.025, "Half-time lost its eighth-note hat pulse")
+                end
+                lastHat = note.time
+                hatCount = hatCount + 1
+            end
+            if note.pitch == 36 then
+                local aligned = false
+                for _, bassTime in ipairs(bassTimes) do
+                    aligned = aligned or math.abs(note.time - bassTime) < 0.012
+                end
+                paired = paired + (aligned and 1 or 0)
+                kicks = kicks + 1
+            end
+        end
+        assert(kicks >= 2 and voices[37] and voices[42] and voices[46], "Journey expansion did not generate a varied beat")
+        assert(paired > 0 and paired < kicks and paired < #bassTimes, "Bass and kick lacked both shared and independent attacks")
+        log(("Drums channel 8 -> 1 | %d kicks, %d shared attacks, %d Bass attacks"):format(kicks, paired, #bassTimes))
+        assert(hatCount >= 24, "Too few hi-hat notes for seven seconds of eighths")
+        log(("Half-time | %d regular eighth-note hats with open accents"):format(hatCount))
+        clearTakes()
+        setParameter("Journey", 0)
+        setParameter("Orbital 8 Drum groove", 4 / 7) -- Four on the Floor.
+        setParameter("Orbital 8 Kick MIDI note", 61 / 128)
+        setParameter("Orbital 8 Closed hi-hat MIDI note", 0)
+        recordPass(0, 2.4, function()
+            local quarterKicks = {}
+            for _, note in ipairs(recordedEvents(drumTrack)) do
+                assert(note.pitch ~= 36 and note.pitch ~= 42, "A remapped or disabled drum voice used its old pitch")
+                if note.pitch == 60 then quarterKicks[#quarterKicks + 1] = note.time end
+            end
+            assert(#quarterKicks >= 4, "Four on the Floor missed a beat while Bass was active")
+            for beat, time in ipairs(quarterKicks) do
+                assert(math.abs(time - (beat - 1) * 0.5) < 0.025, "A four-on-the-floor kick was off the quarter-note grid")
+            end
+            log("Four on the Floor kept its quarter-note kicks on mapped note 60 and muted the closed hi-hat")
+            clearTakes()
+            setParameter("Orbital 8 Kick MIDI note", 37 / 128)
+            setParameter("Orbital 8 Closed hi-hat MIDI note", 43 / 128)
+            setParameter("Journey", 1)
+            recordPass(52, 60.6, function()
+                local notes = recordedEvents(source)
+                local releases = {}
+                for _, note in ipairs(notes) do
+                    assert(note.time < 55.25 and note.time + note.duration < 59.9,
+                        "An unlocked Orbital played past the Journey tail")
+                    local ending = note.time + note.duration
+                    if note.channel == 1 and ending > 55.35 then releases[#releases + 1] = ending end
+                end
+                assert(#releases >= 2 and math.max(table.unpack(releases)) - math.min(table.unpack(releases)) >= 0.35,
+                    "The Foundation chord did not release its voices gradually")
+                log("The Journey tail staggered unlocked Foundation releases and became silent ahead of the end")
+                setParameter("Orbital 8 Enabled", 0)
+                verifyJourneyEnd()
+            end)
+        end)
+    end)
+end
+
 local function verifyCustomTonality()
     clearTakes()
     setParameter("Tonal root", 5 / 12) -- E.
@@ -431,7 +567,7 @@ local function verifyCustomTonality()
         log("Foundation played E harmonic minor, released, and resumed in B-flat major during the same take")
         setParameter("Tonal root", 0)
         setParameter("Scale", 0)
-        verifyJourneyEnd()
+        verifyDrumsAndTail()
     end
     local function poll()
         assert(r.time_precise() - started < 10, "Custom tonality switch test timed out")
@@ -454,7 +590,7 @@ local function verifyCustomTonality()
 end
 
 local function reassignOrbital()
-    setParameter("Orbital 4 Generator", 4 / 6) -- Pulse.
+    setParameter("Orbital 4 Generator", 4 / 7) -- Pulse.
     setParameter("Orbital 4 MIDI channel", 1) -- Channel 16.
     layers[4] = { name = "Orbital 4 as Pulse", channel = 16, low = 48, high = 67, minimum = 1, firstBeat = 1.75 }
     for send = 0, r.GetTrackNumSends(source, 0) - 1 do

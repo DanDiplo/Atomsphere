@@ -32,8 +32,8 @@ constexpr std::array captureMinutes { 5, 10, 30, 60 };
 
 OrbitalEditor::OrbitalEditor(juce::AudioProcessor& processor, juce::AudioProcessorValueTreeState& parameters,
                              const std::atomic<unsigned>& playing, const TakeRecorder& takes,
-                             const PerformanceStatus& nowPlaying)
-    : AudioProcessorEditor(processor), state(parameters), activity(playing), recorder(takes), performance(nowPlaying)
+                             const PerformanceStatus& nowPlaying, DrumTemplateStore& templates)
+    : AudioProcessorEditor(processor), state(parameters), activity(playing), recorder(takes), performance(nowPlaying), drumTemplates(templates)
 {
     setLookAndFeel(&look);
     title.setText("ATOMSPHERE", juce::dontSendNotification);
@@ -53,6 +53,7 @@ OrbitalEditor::OrbitalEditor(juce::AudioProcessor& processor, juce::AudioProcess
     type.setTitle("Generator");
     channel.setTitle("MIDI channel");
     variation.setTitle("Variation");
+    drumGroove.setTitle("Drum groove");
     for (const auto& item : ensemblePresets())
         preset.addItem(displayText(item.name), preset.getNumItems() + 1);
     rootPicker.addItem("Preset root", 1);
@@ -67,6 +68,8 @@ OrbitalEditor::OrbitalEditor(juce::AudioProcessor& processor, juce::AudioProcess
         channel.addItem(juce::String(i), i);
     for (int i = 1; i <= orbitalVariations; ++i)
         variation.addItem(juce::String(i), i);
+    for (const auto* groove : drumGrooveNames)
+        drumGroove.addItem(groove, drumGroove.getNumItems() + 1);
 
     for (auto* label : { &orbitalsLabel, &tonalLabel, &harmonyLabel, &tempoLabel, &seedLabel })
     {
@@ -80,7 +83,7 @@ OrbitalEditor::OrbitalEditor(juce::AudioProcessor& processor, juce::AudioProcess
         addAndMakeVisible(*label);
     }
     journeyStatus.setJustificationType(juce::Justification::centredRight);
-    for (auto* label : { &title, &selected, &typeLabel, &channelLabel, &variationLabel, &captureStatus, &journeyStatus })
+    for (auto* label : { &title, &selected, &typeLabel, &channelLabel, &variationLabel, &captureStatus, &journeyStatus, &templateName })
         addAndMakeVisible(*label);
     captureWindow.setTitle("Capture window");
     ccShape.setTitle("CC waveform");
@@ -88,11 +91,11 @@ OrbitalEditor::OrbitalEditor(juce::AudioProcessor& processor, juce::AudioProcess
         ccShape.addItem(shape, ccShape.getNumItems() + 1);
     for (const int minutes : captureMinutes)
         captureWindow.addItem("Last " + juce::String(minutes) + " min", captureWindow.getNumItems() + 1);
-    for (auto* box : { &preset, &rootPicker, &scalePicker, &type, &channel, &variation, &captureWindow, &ccShape })
+    for (auto* box : { &preset, &rootPicker, &scalePicker, &type, &channel, &variation, &drumGroove, &captureWindow, &ccShape })
         addAndMakeVisible(*box);
     for (auto* button : { &generate, &cc, &enabled, &solo, &locked, &ccEnabled, &details, &reducedMotion, &journey })
         addAndMakeVisible(*button);
-    for (auto* button : { &regenerate, &genesisButton, &rollSeed, &captureButton, &saveUniverse, &openUniverse, &helpButton })
+    for (auto* button : { &regenerate, &rhythmPreset, &drumKit, &drumTemplateButton, &genesisButton, &rollSeed, &captureButton, &saveUniverse, &openUniverse, &helpButton })
         addAndMakeVisible(*button);
     genesisButton.setColour(juce::TextButton::buttonColourId, theme::accent);
     genesisButton.setColour(juce::TextButton::textColourOffId, theme::background);
@@ -196,7 +199,8 @@ OrbitalEditor::OrbitalEditor(juce::AudioProcessor& processor, juce::AudioProcess
     locked.setTooltip("Protect this Orbital's variation, density and velocity from Genesis.");
     type.setTooltip("Choose the musical role this Orbital generates.");
     channel.setTooltip("Set the MIDI channel to match the source channel on its REAPER send.");
-    variation.setTooltip("Choose a numbered version of this Orbital's part within the preset.");
+    variation.setTooltip("Choose a numbered variation of this part.");
+    drumGroove.setTooltip("Choose a drum pattern. Regenerate advances to the next groove.");
     regenerate.setTooltip("Advance to the next variation for the selected Orbital.");
     ccEnabled.setTooltip("Send a beat-synchronised MIDI CC cycle from this Orbital.");
     ccShape.setTooltip("Choose the waveform that moves the CC value between Low and High.");
@@ -215,12 +219,29 @@ OrbitalEditor::OrbitalEditor(juce::AudioProcessor& processor, juce::AudioProcess
         };
         addAndMakeVisible(slots[i]);
     }
+    drumGroove.onChange = [this]
+    {
+        if (drumGroove.getSelectedId() > 0 && parameterValue(state, currentSlot, Setting::locked) == 0)
+            setDrumGroove(currentSlot, drumGroove.getSelectedId() - 1);
+    };
+    rhythmPreset.onClick = [this] { selectRhythmPreset(); };
+    drumKit.onClick = [this] { editDrumKit(); };
+    drumTemplateButton.onClick = [this] { showDrumTemplateMenu(); };
     regenerate.onClick = [this]
     {
         if (parameterValue(state, currentSlot, Setting::locked) != 0)
             return;
-        const int next = (parameterValue(state, currentSlot, Setting::variation) + 1) % orbitalVariations;
-        setParameter(state, parameterId(currentSlot, Setting::variation), next);
+        const int current = parameterValue(state, currentSlot, Setting::variation);
+        if (parameterValue(state, currentSlot, Setting::type) == static_cast<int>(Layer::drums))
+        {
+            const auto groove = drumGrooveFor(parameterValue(state, currentSlot, Setting::drumGroove), current,
+                                             parameterValue(state, currentSlot, Setting::drumRhythm));
+            const int next = (static_cast<int>(groove) + 1) % drumGrooveCount;
+            setDrumGroove(currentSlot, next);
+            refreshVariationControls();
+        }
+        else
+            setParameter(state, parameterId(currentSlot, Setting::variation), (current + 1) % orbitalVariations);
     };
     genesisButton.onClick = [this] { genesis(); };
     rollSeed.onClick = [this] { setParameter(state, "genesisSeed", juce::Random::getSystemRandom().nextInt(1'000'000)); };
@@ -252,9 +273,10 @@ void OrbitalEditor::showDetails(bool visible)
         macroLabels[i].setVisible(!visible);
         macroSliders[i].setVisible(!visible);
     }
-    for (juce::Component* component : std::array<juce::Component*, 10> {
-            &typeLabel, &channelLabel, &variationLabel, &type, &channel, &variation, &regenerate, &ccEnabled, &cc, &ccShape })
+    for (juce::Component* component : std::array<juce::Component*, 9> {
+            &typeLabel, &channelLabel, &variationLabel, &type, &channel, &regenerate, &ccEnabled, &cc, &ccShape })
         component->setVisible(visible);
+    rhythmPreset.setVisible(visible);
     for (std::size_t i = 0; i < settingSliders.size(); ++i)
     {
         settingLabels[i].setVisible(visible);
@@ -265,7 +287,215 @@ void OrbitalEditor::showDetails(bool visible)
         ccLabels[i].setVisible(visible);
         ccSliders[i].setVisible(visible);
     }
+    refreshVariationControls();
     resized();
+}
+
+void OrbitalEditor::refreshVariationControls()
+{
+    const auto generator = static_cast<Layer>(parameterValue(state, currentSlot, Setting::type));
+    const bool isDrums = generator == Layer::drums;
+    const bool isBass = generator == Layer::bass;
+    const bool editable = !locked.getToggleState();
+    const auto imported = isDrums ? drumTemplates.snapshot()[currentSlot] : nullptr;
+    regenerate.setEnabled(editable && !imported);
+    variation.setEnabled(editable);
+    drumGroove.setEnabled(editable);
+    variation.setVisible(details.getToggleState() && !isDrums);
+    drumGroove.setVisible(details.getToggleState() && isDrums && !imported);
+    drumKit.setVisible(details.getToggleState() && isDrums);
+    drumTemplateButton.setVisible(details.getToggleState() && isDrums);
+    drumTemplateButton.setEnabled(editable);
+    templateName.setVisible(details.getToggleState() && imported != nullptr);
+    if (imported)
+    {
+        templateName.setText(imported->name, juce::dontSendNotification);
+        templateName.setTooltip(imported->name);
+    }
+    settingSliders[1].setEnabled(!isDrums);
+    variationLabel.setText(imported ? "Template" : isDrums ? "Groove" : isBass ? "Style" : "Variation", juce::dontSendNotification);
+    if (showingBassStyles != isBass)
+    {
+        showingBassStyles = isBass;
+        variation.clear(juce::dontSendNotification);
+        for (int index = 0; index < orbitalVariations; ++index)
+            variation.addItem(isBass ? juce::String(bassStyleNames[index]) : juce::String(index + 1), index + 1);
+        variation.setSelectedId(parameterValue(state, currentSlot, Setting::variation) + 1, juce::dontSendNotification);
+    }
+    if (isDrums)
+    {
+        const auto groove = drumGrooveFor(parameterValue(state, currentSlot, Setting::drumGroove),
+                                         parameterValue(state, currentSlot, Setting::variation),
+                                         parameterValue(state, currentSlot, Setting::drumRhythm));
+        if (drumGroove.getSelectedId() != static_cast<int>(groove) + 1)
+        {
+            drumGroove.setSelectedId(static_cast<int>(groove) + 1, juce::dontSendNotification);
+        }
+    }
+}
+
+void OrbitalEditor::setDrumGroove(std::size_t slot, int groove)
+{
+    if (drumTemplates.snapshot()[slot])
+    {
+        drumTemplates.set(slot, nullptr);
+        getAudioProcessor()->updateHostDisplay(juce::AudioProcessor::ChangeDetails{}.withNonParameterStateChanged(true));
+    }
+    if (groove < legacyDrumGrooveCount)
+    {
+        setParameter(state, parameterId(slot, Setting::drumGroove), groove + 1);
+        setParameter(state, parameterId(slot, Setting::drumRhythm), 0);
+    }
+    else
+        setParameter(state, parameterId(slot, Setting::drumRhythm), groove - legacyDrumGrooveCount + 1);
+}
+
+void OrbitalEditor::showDrumTemplateMenu()
+{
+    const auto slot = currentSlot;
+    if (!drumTemplates.snapshot()[slot])
+    {
+        importDrumTemplate(slot);
+        return;
+    }
+    juce::PopupMenu menu;
+    menu.addItem(1, "Import another MIDI loop…");
+    menu.addItem(2, "Use factory groove");
+    menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(drumTemplateButton),
+        [editor = juce::Component::SafePointer(this), slot](int choice)
+        {
+            if (!editor || parameterValue(editor->state, slot, Setting::locked))
+                return;
+            if (choice == 1)
+                editor->importDrumTemplate(slot);
+            if (choice == 2)
+            {
+                editor->drumTemplates.set(slot, nullptr);
+                editor->getAudioProcessor()->updateHostDisplay(juce::AudioProcessor::ChangeDetails{}.withNonParameterStateChanged(true));
+                editor->refreshVariationControls();
+            }
+        });
+}
+
+void OrbitalEditor::importDrumTemplate(std::size_t slot)
+{
+    if (chooser)
+        return;
+    chooser = std::make_unique<juce::FileChooser>("Import a MIDI drum loop",
+        juce::File::getSpecialLocation(juce::File::userDocumentsDirectory), "*.mid;*.midi");
+    chooser->launchAsync(juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles,
+        [editor = juce::Component::SafePointer(this), slot](const juce::FileChooser& dialog)
+        {
+            if (!editor)
+                return;
+            const auto file = dialog.getResult();
+            editor->chooser.reset();
+            if (file == juce::File{} || parameterValue(editor->state, slot, Setting::locked)
+                || parameterValue(editor->state, slot, Setting::type) != static_cast<int>(Layer::drums))
+                return;
+            try
+            {
+                juce::FileInputStream stream(file);
+                if (!stream.openedOk())
+                    throw std::invalid_argument("Could not open the MIDI file.");
+                juce::MemoryBlock midi;
+                stream.readIntoMemoryBlock(midi, maximumDrumMidiBytes + 1);
+                auto groove = prepareDrumTemplate(file.getFileNameWithoutExtension(), std::move(midi));
+                editor->drumTemplates.set(slot, std::move(groove));
+                setParameter(editor->state, parameterId(slot, Setting::enabled), 1);
+                editor->getAudioProcessor()->updateHostDisplay(juce::AudioProcessor::ChangeDetails{}.withNonParameterStateChanged(true));
+                editor->refreshVariationControls();
+            }
+            catch (const std::exception& error)
+            {
+                juce::AlertWindow::showMessageBoxAsync(juce::MessageBoxIconType::WarningIcon,
+                    "Could not import drum loop", juce::String(error.what()));
+            }
+        });
+}
+
+void OrbitalEditor::selectRhythmPreset()
+{
+    juce::PopupMenu menu;
+    for (std::size_t index = 0; index < rhythmPresets.size(); ++index)
+        menu.addItem(static_cast<int>(index + 1), displayText(rhythmPresets[index].name));
+    menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(rhythmPreset),
+        [editor = juce::Component::SafePointer(this)](int choice)
+        {
+            if (!editor || choice == 0)
+                return;
+            auto& state = editor->state;
+            auto slots = std::array { orbitalSlots, orbitalSlots };
+            for (std::size_t index = 0; index < slots.size(); ++index)
+            {
+                const auto generator = index == 0 ? Layer::bass : Layer::drums;
+                const auto type = static_cast<int>(generator);
+                for (std::size_t slot = 0; slot < orbitalSlots; ++slot)
+                    if (parameterValue(state, slot, Setting::type) == type && parameterValue(state, slot, Setting::enabled))
+                    {
+                        slots[index] = slot;
+                        break;
+                    }
+                const auto preferred = static_cast<std::size_t>(generator);
+                if (slots[index] == orbitalSlots && !parameterValue(state, preferred, Setting::enabled)
+                    && (index == 0 || preferred != slots[0]))
+                    slots[index] = preferred;
+                if (slots[index] == orbitalSlots || parameterValue(state, slots[index], Setting::locked))
+                {
+                    juce::AlertWindow::showMessageBoxAsync(juce::MessageBoxIconType::InfoIcon, "Rhythm preset",
+                        "Use an unlocked Bass and Drums Orbital or free up their default slots 7 and 8.");
+                    return;
+                }
+            }
+            const auto& rhythm = rhythmPresets[static_cast<std::size_t>(choice - 1)];
+            setParameter(state, parameterId(slots[0], Setting::type), static_cast<int>(Layer::bass));
+            setParameter(state, parameterId(slots[0], Setting::variation), static_cast<int>(rhythm.bass));
+            setParameter(state, parameterId(slots[1], Setting::type), static_cast<int>(Layer::drums));
+            editor->setDrumGroove(slots[1], static_cast<int>(rhythm.drums));
+            for (const auto slot : slots)
+                setParameter(state, parameterId(slot, Setting::enabled), 1);
+            if (rhythm.bass == BassStyle::progressive)
+                setParameter(state, "journeyEnabled", 1);
+            editor->bindSlot(slots[0]);
+        });
+}
+
+void OrbitalEditor::editDrumKit()
+{
+    juce::PopupMenu menu;
+    for (std::size_t voice = 0; voice < drumVoices.size(); ++voice)
+    {
+        const int pitch = parameterValue(state, currentSlot, drumMappingSetting(voice));
+        menu.addItem(static_cast<int>(voice + 1), juce::String(drumVoices[voice].name)
+                     + " / " + (pitch < 0 ? juce::String("Off") : juce::String(pitch)));
+    }
+    menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(drumKit),
+        [editor = juce::Component::SafePointer(this), slot = currentSlot](int choice)
+        {
+            if (!editor || choice == 0)
+                return;
+            const auto voice = static_cast<std::size_t>(choice - 1);
+            const auto setting = drumMappingSetting(voice);
+            auto* prompt = new juce::AlertWindow(drumVoices[voice].name, "Enter a MIDI note (0–127) or -1 to turn it off.",
+                                                 juce::MessageBoxIconType::NoIcon, editor.getComponent());
+            prompt->addTextEditor("note", juce::String(parameterValue(editor->state, slot, setting)), "MIDI note");
+            prompt->getTextEditor("note")->setInputRestrictions(3, "-0123456789");
+            prompt->addButton("Apply", 1, juce::KeyPress(juce::KeyPress::returnKey));
+            prompt->addButton("Cancel", 0, juce::KeyPress(juce::KeyPress::escapeKey));
+            prompt->enterModalState(true, juce::ModalCallbackFunction::create([editor, prompt, slot, setting](int result)
+            {
+                if (!editor || result != 1)
+                    return;
+                const auto value = prompt->getTextEditorContents("note").toStdString();
+                int pitch = 0;
+                const auto end = value.data() + value.size();
+                const auto parsed = std::from_chars(value.data(), end, pitch);
+                if (parsed.ec == std::errc{} && parsed.ptr == end && pitch >= -1 && pitch <= 127)
+                    setParameter(editor->state, parameterId(slot, setting), pitch);
+                else
+                    juce::AlertWindow::showMessageBoxAsync(juce::MessageBoxIconType::WarningIcon, "Kit mapping", "Enter -1 or a MIDI note from 0 to 127.");
+            }), true);
+        });
 }
 
 void OrbitalEditor::bindSlot(std::size_t slot)
@@ -315,13 +545,20 @@ void OrbitalEditor::genesis()
                                  parameterValue(state, slot, Setting::variation), parameterValue(state, slot, Setting::density),
                                  parameterValue(state, slot, Setting::velocity) };
     const auto generated = generateUniverse(settings, static_cast<std::uint32_t>(read("genesisSeed")));
+    const auto imported = drumTemplates.snapshot();
     setParameter(state, "energy", generated.controls.energy);
     setParameter(state, "space", generated.controls.space);
     setParameter(state, "evolution", generated.controls.evolution);
     for (std::size_t slot = 0; slot < orbitalSlots; ++slot)
     {
         const auto& part = generated.slots[slot];
-        setParameter(state, parameterId(slot, Setting::variation), part.variant);
+        if (part.type == Layer::drums)
+        {
+            if (part.enabled && !part.locked && !imported[slot])
+                setDrumGroove(slot, part.variant);
+        }
+        else
+            setParameter(state, parameterId(slot, Setting::variation), part.variant);
         setParameter(state, parameterId(slot, Setting::density), part.density);
         setParameter(state, parameterId(slot, Setting::velocity), part.velocity);
     }
@@ -336,7 +573,7 @@ void OrbitalEditor::showHelp()
         "ORBITALS\nDouble-click a card to edit it. On REAPER sends, map the Orbital's MIDI channel to channel 1 of its instrument. "
         "CC modulation defaults to the mod wheel (CC1). Choose a waveform and cycle length in beats.\n\n"
         "JOURNEY MODE\nEnable Journey mode, set the duration and play from the start of the project. "
-        "The arrangement starts sparse, builds and thins out. MIDI notes stop at the end while REAPER keeps playing.\n\n"
+        "The arrangement builds and thins out. Unlocked notes release gradually before the end while REAPER keeps playing.\n\n"
         "GENESIS AND CAPTURE\nGenesis varies your current preset. Save MIDI capture exports playback. Save Universe stores your setup.",
         "Close", this);
 }
@@ -396,10 +633,12 @@ void OrbitalEditor::universeFile(bool save)
             {
                 bool ok;
                 if (save)
-                    ok = file.replaceWithText(encodeUniverse(editor->state));
+                    ok = file.replaceWithText(encodeUniverse(editor->state, editor->drumTemplates));
                 else
-                    ok = file.getSize() > 0 && file.getSize() < 256 * 1024
-                        && decodeUniverse(editor->state, file.loadFileAsString());
+                    ok = file.getSize() > 0 && file.getSize() < maximumUniverseBytes
+                        && decodeUniverse(editor->state, editor->drumTemplates, file.loadFileAsString());
+                if (ok && !save)
+                    editor->getAudioProcessor()->updateHostDisplay(juce::AudioProcessor::ChangeDetails{}.withNonParameterStateChanged(true));
                 editor->captureStatus.setText(ok ? (save ? "Saved " : "Opened ") + file.getFileName()
                                                    : (save ? "Could not save the Universe." : "Invalid or unreadable Universe file."),
                                               juce::dontSendNotification);
@@ -423,8 +662,7 @@ void OrbitalEditor::timerCallback()
                         parameterValue(state, i, Setting::solo) != 0, parameterValue(state, i, Setting::locked) != 0);
         slots[i].setToggleState(i == currentSlot, juce::dontSendNotification);
     }
-    regenerate.setEnabled(!locked.getToggleState());
-    variation.setEnabled(!locked.getToggleState());
+    refreshVariationControls();
     journeyMinutes.setEnabled(journey.getToggleState());
 
     const auto presets = ensemblePresets();
@@ -599,14 +837,21 @@ void OrbitalEditor::layoutControls(juce::Rectangle<int> area)
         label->setBounds(row.removeFromLeft(90));
         box->setBounds(row.reduced(2));
     }
-    regenerate.setBounds(routing.removeFromTop(rowHeight).reduced(2));
+    drumGroove.setBounds(variation.getBounds());
+    templateName.setBounds(variation.getBounds());
+    auto rhythmRow = routing.removeFromTop(rowHeight);
+    regenerate.setBounds(rhythmRow.removeFromLeft(rhythmRow.getWidth() / 2).reduced(2));
+    rhythmPreset.setBounds(rhythmRow.reduced(2));
     for (std::size_t i = 0; i < settingSliders.size(); ++i)
     {
         auto row = voicing.removeFromTop(rowHeight);
         settingLabels[i].setBounds(row.removeFromLeft(86));
         settingSliders[i].setBounds(row);
     }
-    cc.setBounds(voicing.removeFromTop(rowHeight));
+    auto outputRow = voicing.removeFromTop(rowHeight);
+    cc.setBounds(outputRow.removeFromLeft(outputRow.getWidth() / 2));
+    drumKit.setBounds(outputRow.reduced(2));
+    drumTemplateButton.setBounds(voicing.removeFromTop(rowHeight).reduced(2));
     auto modulationHeader = modulation.removeFromTop(rowHeight);
     ccEnabled.setBounds(modulationHeader.removeFromLeft(125));
     ccShape.setBounds(modulationHeader.reduced(2, 1));

@@ -116,6 +116,15 @@ void testJourney()
     check(journeyPhase(0.0) == JourneyPhase::opening && journeyPhase(0.5) == JourneyPhase::expansion
           && journeyPhase(0.95) == JourneyPhase::dissolution, "Journey phase transitions are incorrect.");
     int seedDifferences = 0;
+    for (const double duration : { 60.0, 600.0 })
+    {
+        const auto tail = journeyTailStart(duration);
+        const auto first = journeyReleaseTime(duration, Layer::foundation, 0);
+        const auto last = journeyReleaseTime(duration, Layer::foundation, 3);
+        const auto drone = journeyReleaseTime(duration, Layer::drone, 0);
+        check(tail < first && first < last && last < drone && drone < duration,
+              "Foundation and Drone release times did not leave space before the Journey end.");
+    }
     for (std::uint32_t key = 0; key < 256; ++key)
     {
         const auto opening = journeyNote(Layer::motif, 3, 17, key, 0.05, false);
@@ -126,6 +135,10 @@ void testJourney()
               "The Journey did not shape the motif around the expanded middle.");
         check(locked.play && locked.velocityTrim == 0, "Journey changed a locked Orbital.");
         check(!journeyNote(Layer::foundation, 0, 17, key, 1.0, true).play, "Locked Orbital played past the end.");
+        check(!journeyNote(Layer::drums, 7, 17, key, 0.05, false).play
+           && journeyNote(Layer::drums, 7, 17, key, 0.54, false).play
+           && !journeyNote(Layer::drums, 7, 17, key, 0.98, false).play,
+              "Drums did not follow the opening, expansion and dissolution.");
         const auto entering = journeyNote(Layer::particles, 2, 17, key, 0.20, false);
         check(entering.play == journeyNote(Layer::particles, 2, 17, key, 0.20, false).play,
               "Journey changed with the same seed.");

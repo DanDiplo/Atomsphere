@@ -24,6 +24,24 @@ struct JourneyDecision
     int velocityTrim;
 };
 
+inline double journeyTailStart(double duration) noexcept
+{
+    return duration - std::clamp(duration * 0.08, 2.0, 16.0);
+}
+
+inline bool sustainsThroughJourneyTail(Layer layer) noexcept
+{
+    return layer == Layer::foundation || layer == Layer::drone;
+}
+
+inline double journeyReleaseTime(double duration, Layer layer, std::size_t voice) noexcept
+{
+    const double start = journeyTailStart(duration);
+    const double fraction = layer == Layer::foundation ? 0.30 + 0.125 * voice
+                          : layer == Layer::drone ? 0.87 + 0.025 * voice : 0.25;
+    return start + fraction * (duration - start);
+}
+
 inline JourneyDecision journeyNote(Layer layer, std::size_t slot, std::uint32_t seed, std::uint32_t eventKey,
                                   double progress, bool locked) noexcept
 {
@@ -34,14 +52,14 @@ inline JourneyDecision journeyNote(Layer layer, std::size_t slot, std::uint32_t 
 
     struct Point { double progress; std::array<int, layerRoutes.size()> density; int velocity; };
     constexpr std::array form {
-        Point { 0.00, { 100, 100,   0,   0,   0,   0,   0 }, -12 },
-        Point { 0.12, { 100, 100,  18,   0,   0,  28,  12 }, -10 },
-        Point { 0.35, { 100, 100,  80,  90,  66,  84,  85 },  -2 },
-        Point { 0.54, { 100, 100, 100, 100, 100, 100, 100 },   5 },
-        Point { 0.70, { 100, 100,  88,  76,  60,  86,  76 },   0 },
-        Point { 0.85, { 100, 100,  30,  32,   0,  50,  31 },  -9 },
-        Point { 0.96, { 100, 100,   0,   0,   0,   0,   0 }, -16 },
-        Point { 1.00, { 100, 100,   0,   0,   0,   0,   0 }, -20 },
+        Point { 0.00, { 100, 100,   0,   0,   0,   0,   0,   0 }, -12 },
+        Point { 0.12, { 100, 100,  18,   0,   0,  28,  12,   0 }, -10 },
+        Point { 0.35, { 100, 100,  80,  90,  66,  84,  85,  70 },  -2 },
+        Point { 0.54, { 100, 100, 100, 100, 100, 100, 100, 100 },   5 },
+        Point { 0.70, { 100, 100,  88,  76,  60,  86,  76,  65 },   0 },
+        Point { 0.85, { 100, 100,  30,  32,   0,  50,  31,  12 }, -12 },
+        Point { 0.96, { 100, 100,   0,   0,   0,   0,   0,   0 }, -29 },
+        Point { 1.00, { 100, 100,   0,   0,   0,   0,   0,   0 }, -36 },
     };
     const auto following = std::ranges::upper_bound(form, progress, {}, &Point::progress);
     const auto& after = *following;
@@ -57,5 +75,43 @@ inline JourneyDecision journeyNote(Layer layer, std::size_t slot, std::uint32_t 
     draw *= 0x7feb352du;
     draw ^= draw >> 15;
     return { draw % 10'000 < density * 100.0, trim };
+}
+
+inline JourneyDecision journeyPerformanceNote(Layer layer, const PerformanceNote& note, std::size_t slot,
+                                               std::uint32_t seed, std::uint32_t eventKey,
+                                               double progress, bool locked) noexcept
+{
+    auto decision = journeyNote(layer, slot, seed, eventKey, progress, locked);
+    if (locked || progress < 0.0 || progress >= 1.0 || (layer != Layer::bass && layer != Layer::drums))
+        return decision;
+
+    if (note.importedDrumHit)
+        decision.velocityTrim = 0;
+
+    using Role = PerformanceNote::Role;
+    const int bar = note.start / ticksPerBar;
+    const auto phase = journeyPhase(progress);
+    switch (phase)
+    {
+        case JourneyPhase::opening:
+            decision.play = layer == Layer::bass && progress >= 0.09 && note.role == Role::anchor && bar % 4 == 0;
+            break;
+        case JourneyPhase::emergence:
+            decision.play = progress >= (layer == Layer::bass ? 0.18 : 0.22) && note.role <= Role::figure;
+            if (!decision.play)
+                decision.play = note.role == Role::anchor && bar % 2 == 0;
+            break;
+        case JourneyPhase::expansion:
+            decision.play = true;
+            break;
+        case JourneyPhase::resolution:
+            decision.play = note.role <= Role::figure || (progress < 0.74 && note.role == Role::colour);
+            break;
+        case JourneyPhase::dissolution:
+            decision.play = note.role == Role::anchor && bar % 4 == 0
+                && progress < (layer == Layer::bass ? 0.97 : 0.90);
+            break;
+    }
+    return decision;
 }
 }

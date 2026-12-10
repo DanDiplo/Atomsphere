@@ -1,4 +1,6 @@
 #include "core/MidiFile.h"
+#include "core/Journey.h"
+#include "core/DrumTemplate.h"
 
 #include <algorithm>
 #include <iostream>
@@ -44,7 +46,9 @@ void checkTracks(const EnsembleScore& score, const Preset& preset, const Perform
             const auto pitch = performancePitch(note, controls);
             if (pitch < 0)
                 continue;
-            check(pitch >= route.low && pitch <= route.high && containsPitch(scale, pitch), "Note out of scale or layer range.");
+            const bool validPitch = route.layer == Layer::drums
+                ? std::ranges::find(drumVoices, pitch, &DrumVoice::pitch) != drumVoices.end() : containsPitch(scale, pitch);
+            check(pitch >= route.low && pitch <= route.high && validPitch, "Note out of scale, kit or layer range.");
             check(held[pitch] != boundary.onset, "Same-pitch overlap or orphan note release.");
             held[pitch] = boundary.onset;
             voices += boundary.onset ? 1 : -1;
@@ -52,6 +56,114 @@ void checkTracks(const EnsembleScore& score, const Preset& preset, const Perform
         }
         check(voices == 0, "Layer left a note active at the end of the score.");
     }
+}
+
+void checkDrumGrooves()
+{
+    const auto& preset = ensemblePresets().front();
+    constexpr int bars = 16;
+    constexpr int totalTicks = bars * ticksPerBar;
+    std::vector<std::vector<int>> kickPatterns;
+    for (int index = 0; index < drumGrooveCount; ++index)
+    {
+        const auto groove = static_cast<DrumGroove>(index);
+        const auto score = composeDrumGroove(preset, totalTicks, groove);
+        check(score.notes == composeDrumGroove(preset, totalTicks, groove).notes, "Drum groove is nondeterministic.");
+        std::vector<int> kicks;
+        for (const auto& note : score.notes)
+            if (note.pitch == drumKick)
+                kicks.push_back(note.start);
+        check(!kicks.empty() && std::ranges::find(kickPatterns, kicks) == kickPatterns.end(),
+              "Two drum grooves have the same kick pattern.");
+        if (groove == DrumGroove::fourOnFloor)
+        {
+            check(kicks.size() == bars * beatsPerBar, "Four on the Floor missed a kick.");
+            for (std::size_t beat = 0; beat < kicks.size(); ++beat)
+                check(kicks[beat] == static_cast<int>(beat) * ticksPerBeat, "Four on the Floor missed the quarter-note grid.");
+        }
+        kickPatterns.push_back(std::move(kicks));
+    }
+}
+
+void checkHiHatPulse()
+{
+    const auto& preset = ensemblePresets().front();
+    constexpr int bars = 33;
+    struct HatCase { DrumGroove groove; int hitsPerBar, spacing, swing, first; };
+    for (const auto [groove, hitsPerBar, spacing, swing, first] : {
+             HatCase { DrumGroove::dubAmbient, 4, 480, 10, 240 },
+             HatCase { DrumGroove::afterHours, 8, 240, 26, 0 },
+             HatCase { DrumGroove::brokenBeat, 16, 120, 0, 0 } })
+    {
+        const auto score = composeDrumGroove(preset, bars * ticksPerBar, groove);
+        std::array<int, bars> hits{}, quarters{}, eighths{}, opens{};
+        int previousEnd = 0;
+        int quietestOpen = 127, loudestClosed = 0;
+        for (const auto& note : score.notes)
+        {
+            if (note.pitch != drumHat && note.pitch != 44 && note.pitch != 46)
+                continue;
+            const int bar = note.start / ticksPerBar;
+            const int gridTick = first + hits[bar] * spacing;
+            const int offset = gridTick % ticksPerBeat == ticksPerBeat / 2 ? swing : 0;
+            check(std::abs(note.start % ticksPerBar - gridTick - offset) <= 10, "A hi-hat hit fell outside its pocket.");
+            check(note.start >= previousEnd && note.end > note.start, "Hi-hat voices overlapped or played a zero-length note.");
+            check(performancePitch(note, {}) >= 0, "A normal hat pulse was gated out at default controls.");
+            previousEnd = note.end;
+            ++hits[bar];
+            quarters[bar] += note.minimumDensity <= 45;
+            eighths[bar] += note.minimumDensity <= 70;
+            opens[bar] += note.pitch == 46;
+            if (note.pitch == 46)
+                quietestOpen = std::min(quietestOpen, note.velocity);
+            else
+                loudestClosed = std::max(loudestClosed, note.velocity);
+        }
+        check(quietestOpen > loudestClosed, "Open hi-hats lost their accent.");
+        for (int bar = 0; bar < bars; ++bar)
+        {
+            if (bar == 31)
+                check(hits[bar] == 0, "The breakdown did not rest the hi-hats.");
+            else
+                check(hits[bar] == hitsPerBar && quarters[bar] == 4 && eighths[bar] == std::min(8, hitsPerBar)
+                      && opens[bar] == 1, "Hi-hat accents or density broke the subdivision.");
+        }
+    }
+}
+
+void checkDrumPhrasing()
+{
+    using Role = PerformanceNote::Role;
+    const auto& preset = ensemblePresets().front();
+    const auto score = composeDrumGroove(preset, 32 * ticksPerBar, DrumGroove::afterHours);
+    const auto& notes = score.notes;
+    int pickups = 0, simpleEndings = 0, expandedEndings = 0;
+    for (const auto& note : notes)
+    {
+        const int bar = note.start / ticksPerBar;
+        if (note.role == Role::colour && note.pitch == 38)
+        {
+            const auto accent = std::ranges::find_if(notes, [&](const auto& hit) {
+                return hit.pitch == 38 && hit.role == Role::figure && hit.start == bar * ticksPerBar + 3 * ticksPerBeat + 16;
+            });
+            check(bar % 2 == 1 && accent != notes.end() && accent->start - note.start > 0
+                  && accent->start - note.start < ticksPerBeat / 2 && accent->velocity > note.velocity + 25,
+                  "A ghost note lost its relationship to the following backbeat.");
+            const PerformanceControls highEnergy { 95, 25, 50 };
+            const int ghostLift = performanceVelocity(note, Layer::drums, highEnergy) - note.velocity;
+            const int backbeatLift = performanceVelocity(*accent, Layer::drums, highEnergy) - accent->velocity;
+            check(ghostLift > 0 && backbeatLift > ghostLift, "Energy did not preserve the touch of the ghost note.");
+            ++pickups;
+        }
+        if (note.role == Role::fill)
+        {
+            check(bar % 8 == 7 && bar != 31, "A fill spilled out of a phrase ending or into the breakdown.");
+            simpleEndings += performancePitch(note, {}) >= 0;
+            expandedEndings += performancePitch(note, { 55, 25, 70 }) >= 0;
+        }
+    }
+    check(pickups == 12 && simpleEndings == 3 && expandedEndings == 6,
+          "Phrase development lost its ghost notes or restrained fill progression.");
 }
 
 void checkMotifAndParticles(const EnsembleScore& score)
@@ -89,19 +201,115 @@ void checkMotifAndParticles(const EnsembleScore& score)
     }
     check(chordTones * 2 > static_cast<int>(decorations.size()), "Particles did not favour the current chord.");
 
-    const auto& bass = score.layers[static_cast<std::size_t>(Layer::bass)].notes;
-    int offbeats = 0;
-    int previousEnd = -1;
-    for (const auto& note : bass)
+}
+
+void checkRhythmPresets()
+{
+    auto preset = ensemblePresets().front();
+    preset.harmony.chordBars = 4;
+    constexpr int bars = 80;
+    constexpr auto bassType = static_cast<std::size_t>(Layer::bass);
+    constexpr auto drumsType = static_cast<std::size_t>(Layer::drums);
+    const PerformanceControls controls { 75, 25, 70 };
+    for (const auto& rhythm : rhythmPresets)
     {
-        const auto chord = std::prev(std::ranges::upper_bound(score.chords, note.start / ticksPerBar, {}, &ChordSpan::startBar));
-        check(containsPitch(chord->chord.pitchClasses, note.pitch), "Bass left the current chord.");
-        check(note.start > previousEnd && note.end - note.start >= ticksPerBeat / 2,
-              "Bass notes did not leave a gap or sustain long enough.");
-        previousEnd = note.end;
-        offbeats += note.start % ticksPerBeat != 0;
+        auto score = composeEnsemble(preset, bars, static_cast<int>(rhythm.bass));
+        score.layers[drumsType] = composeDrumGroove(preset, score.totalTicks, rhythm.drums);
+        checkTracks(score, preset, controls);
+        const auto bass = renderEnsembleLayer(score, Layer::bass, controls, 64);
+        const auto drums = renderEnsembleLayer(score, Layer::drums, controls, 64);
+        std::vector<int> bassTimes, kicks;
+        std::array<bool, 128> pitches{}, voices{};
+        int pickups = 0;
+        for (const auto& note : bass)
+        {
+            if (note.velocity == 0)
+                continue;
+            bassTimes.push_back(note.tick);
+            pitches[note.pitch] = true;
+            const int bar = note.tick / ticksPerBar;
+            const auto current = std::prev(std::ranges::upper_bound(score.chords, bar, {}, &ChordSpan::startBar));
+            const auto next = std::next(current);
+            if (next != score.chords.end() && next->startBar == bar + 1 && next->chord.root != current->chord.root
+                && note.tick % ticksPerBar >= 1600 && note.pitch % 12 == next->chord.root)
+                ++pickups;
+        }
+        for (const auto& note : drums)
+            if (note.velocity > 0)
+            {
+                voices[note.pitch] = true;
+                if (note.pitch == drumKick)
+                    kicks.push_back(note.tick);
+            }
+        const auto together = std::ranges::count_if(bassTimes, [&](int tick) { return std::ranges::binary_search(kicks, tick); });
+        check(together > 0 && together < std::ssize(kicks) && together < std::ssize(bassTimes),
+              "Rhythm preset needs both shared attacks and independent Bass and kick notes.");
+        check(std::ranges::count(pitches, true) > 3 && std::ranges::count(voices, true) >= 5,
+              "Rhythm preset did not use its pitch and kit vocabulary.");
+        if (rhythm.bass == BassStyle::progressive)
+        {
+            check(pickups > 0, "The Progressive Bass did not anticipate harmony changes.");
+            const EnsembleExport journey { true, true };
+            const auto midi = encodeEnsembleMidi(score, controls, 64, journey);
+            check(midi.at(11) == 9 && midi == encodeEnsembleMidi(score, controls, 64, journey),
+                  "Expected repeatable Journey MIDI including both rhythm tracks.");
+            const auto performance = renderEnsembleLayer(score, Layer::drums, controls, 64, journey);
+            std::array<std::array<bool, 128>, 5> phaseVoices{};
+            for (const auto& note : performance)
+                if (note.velocity > 0)
+                    phaseVoices[static_cast<std::size_t>(journeyPhase(static_cast<double>(note.tick) / score.totalTicks))][note.pitch] = true;
+            check(std::ranges::count(phaseVoices[0], true) == 0 && std::ranges::count(phaseVoices[4], true) == 1
+                  && std::ranges::count(phaseVoices[1], true) < std::ranges::count(phaseVoices[2], true),
+                  "Journey did not introduce and withdraw drum voices.");
+        }
     }
-    check(bass.size() > 150 && offbeats > 100, "Bass did not develop a syncopated line.");
+}
+
+void checkDrumTemplate()
+{
+    constexpr auto drums = static_cast<std::size_t>(Layer::drums);
+    const std::vector<PerformanceNote> hits {
+        { 7, 62, 36, 98 }, { 248, 353, 42, 57 }, { 492, 548, 38, 79 },
+        { 962, 1018, 36, 86 }, { 1391, 1412, 38, 28 }, { 1701, 1743, 56, 61 }
+    };
+    EnsembleScore loop { ticksPerBar, {}, {} };
+    loop.layers[foundation] = indexNotes({ { 0, ticksPerBeat, 48, 60 } });
+    loop.layers[drums] = indexNotes(hits);
+    const auto bytes = encodeEnsembleMidi(loop, {}, 64, { true });
+    const auto imported = readDrumTemplate(bytes);
+    check(imported.loopTicks == ticksPerBar && imported.hits.size() == hits.size(), "Drum loop selection or length changed.");
+    for (std::size_t index = 0; index < hits.size(); ++index)
+    {
+        const auto& expected = hits[index];
+        const auto& note = imported.hits[index];
+        check(note.start == expected.start && note.end == expected.end && note.pitch == expected.pitch
+              && note.velocity == expected.velocity, "Drum import changed a note's onset, gate, pitch or accent.");
+    }
+
+    EnsembleScore score { 64 * ticksPerBar, {}, {} };
+    score.layers[drums] = composeDrumTemplate(imported, score.totalTicks);
+    const EnsembleExport journey { true, true };
+    const PerformanceControls controls { 95, 45, 75 };
+    const auto rendered = renderEnsembleLayer(score, Layer::drums, controls, 64, journey);
+    std::array<int, 64> onsets{};
+    for (const auto& event : rendered)
+    {
+        if (event.velocity == 0)
+            continue;
+        const int bar = event.tick / ticksPerBar;
+        ++onsets[bar];
+        check(std::ranges::any_of(hits, [&](const auto& note) {
+            return note.start == event.tick % ticksPerBar && note.pitch == event.pitch && note.velocity == event.velocity;
+        }), "Journey altered a surviving template hit's timing or velocity.");
+    }
+    check(onsets[0] == 0 && onsets[20] < onsets[24] && onsets[24] == 6 && onsets[27] == 5
+          && onsets[55] == 0 && onsets[56] == 1 && onsets[63] == 0,
+          "Imported groove failed to develop, vary its phrase, and dissolve through Journey.");
+    check(bytes.size() > 1, "No MIDI bytes to test truncation.");
+    bool rejected = false;
+    try { (void) readDrumTemplate(std::span(bytes).first(bytes.size() - 1)); }
+    catch (const std::invalid_argument&) { rejected = true; }
+    check(rejected, "A truncated drum template was accepted.");
 }
 }
 
@@ -109,6 +317,11 @@ int main()
 {
     try
     {
+        checkDrumGrooves();
+        checkHiHatPulse();
+        checkDrumPhrasing();
+        checkRhythmPresets();
+        checkDrumTemplate();
         auto custom = ensemblePresets().front();
         for (int root = 0; root < 12; ++root)
         {

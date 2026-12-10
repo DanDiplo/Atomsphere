@@ -6,9 +6,36 @@ namespace atomsphere
 {
 inline constexpr int ticksPerBar = ticksPerBeat * beatsPerBar;
 
-enum class Layer : std::size_t { foundation, drone, particles, motif, pulse, ethereal, bass };
+enum class Layer : std::size_t { foundation, drone, particles, motif, pulse, ethereal, bass, drums };
 inline constexpr std::size_t orbitalSlots = 8;
 inline constexpr int orbitalVariations = 3;
+enum class BassStyle { dub, tripHop, progressive };
+inline constexpr std::array bassStyleNames { "Dub", "Trip-hop", "Progressive" };
+enum class DrumGroove { sparse, halfTime, syncopated, fourOnFloor, tripHop, brokenBeat, lazyShuffle,
+                        dubAmbient, afterHours, progressive };
+inline constexpr std::array drumGrooveNames {
+    "Sparse", "Half-time", "Syncopated", "Four on the Floor", "Trip-hop", "Broken Beat", "Lazy Shuffle",
+    "Dub Ambient", "After Hours", "Progressive Ambient"
+};
+inline constexpr auto drumGrooveCount = static_cast<int>(drumGrooveNames.size());
+inline constexpr int legacyDrumGrooveCount = 7;
+inline constexpr int drumKick = 36;
+inline constexpr int drumRim = 37;
+inline constexpr int drumHat = 42;
+struct DrumVoice { const char* name; int pitch; };
+inline constexpr std::array drumVoices {
+    DrumVoice { "Kick", drumKick }, DrumVoice { "Side stick", drumRim }, DrumVoice { "Snare", 38 },
+    DrumVoice { "Clap", 39 }, DrumVoice { "Closed hi-hat", drumHat }, DrumVoice { "Pedal hi-hat", 44 },
+    DrumVoice { "Open hi-hat", 46 }, DrumVoice { "Low tom", 45 }, DrumVoice { "Ride", 51 },
+    DrumVoice { "Tambourine", 54 }, DrumVoice { "Shaker", 82 }
+};
+
+struct RhythmPreset { std::string_view id, name; BassStyle bass; DrumGroove drums; };
+inline constexpr std::array rhythmPresets {
+    RhythmPreset { "submerged", "Submerged", BassStyle::dub, DrumGroove::dubAmbient },
+    RhythmPreset { "after-hours", "After Hours", BassStyle::tripHop, DrumGroove::afterHours },
+    RhythmPreset { "emergence", "Emergence", BassStyle::progressive, DrumGroove::progressive }
+};
 
 struct LayerRoute
 {
@@ -28,6 +55,7 @@ inline constexpr std::array layerRoutes {
     LayerRoute { Layer::pulse,      "Pulse",      5, 48, 67, 1 },
     LayerRoute { Layer::ethereal,   "Ethereal",   6, 72, 96, 2 },
     LayerRoute { Layer::bass,      "Bass",       7, 28, 43, 1 },
+    LayerRoute { Layer::drums,     "Drums",      8, 0, 127, 5 },
 };
 inline constexpr auto defaultLayerCount = static_cast<std::size_t>(Layer::bass);
 
@@ -58,11 +86,17 @@ struct PerformanceNote
     int maximumSpace = 100;
     int evolvedPitch = -1;
     int evolutionThreshold = 101;
+    enum class Role { anchor, figure, colour, fill };
+    Role role = Role::anchor;
+    int minimumEvolution = 0;
+    int minimumDensity = 0; // Hat subdivisions use a threshold instead of per-note thinning.
+    bool importedDrumHit = false;
     bool operator==(const PerformanceNote&) const = default;
 };
 
 // A negative pitch means the controls leave this note silent.
 int performancePitch(const PerformanceNote& note, const PerformanceControls& controls) noexcept;
+int performanceVelocity(const PerformanceNote& note, Layer layer, const PerformanceControls& controls) noexcept;
 
 struct NoteBoundary
 {
@@ -87,4 +121,6 @@ struct EnsembleScore
 };
 
 EnsembleScore composeEnsemble(const Preset& preset, int bars, int variation = 0);
+LayerScore composeDrumGroove(const Preset& preset, int totalTicks, DrumGroove groove);
+LayerScore indexNotes(std::vector<PerformanceNote> notes);
 }

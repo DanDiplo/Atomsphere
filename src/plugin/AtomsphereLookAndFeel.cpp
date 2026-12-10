@@ -26,7 +26,7 @@ juce::Colour theme::generatorColour(std::size_t generator)
 {
     // Same order as Layer and layerRoutes.
     constexpr std::array palette { 0xffa99be8, 0xff739ccb, 0xffe6c283, 0xff79c7ac,
-                                   0xffd789ad, 0xff8bcddc, 0xffe6a18d };
+                                   0xffd789ad, 0xff8bcddc, 0xffe6a18d, 0xffc8a7e7 };
     return generator < palette.size() ? juce::Colour(palette[generator]) : disabled;
 }
 
@@ -203,7 +203,7 @@ void OrbitalRow::update(std::size_t index, const juce::String& name, std::size_t
     number = juce::String(static_cast<int>(index + 1)).paddedLeft('0', 2);
     generator = name;
     constexpr std::array descriptions { "Harmonic bed", "Tonal anchor", "Scattered notes", "Melodic phrases",
-                                        "Rhythmic motion", "Distant textures", "Low-end rhythm" };
+                                       "Rhythmic motion", "Distant textures", "Low-end rhythm", "Drum groove" };
     description = enabled ? juce::String(descriptions[type]) : juce::String("Inactive");
     route = channelText;
     status = stateText;

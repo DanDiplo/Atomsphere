@@ -1,6 +1,10 @@
 #include "core/MidiFile.h"
+#include "core/DrumTemplate.h"
+#include "core/Journey.h"
+#include "core/GrooveEngine.h"
 
 #include <algorithm>
+#include <cmath>
 #include <stdexcept>
 
 namespace atomsphere
@@ -125,22 +129,68 @@ std::vector<std::uint8_t> encodeMidi(const Composition& composition, int bpm)
     return file;
 }
 
-std::vector<std::uint8_t> encodeEnsembleMidi(const EnsembleScore& score, const PerformanceControls& controls, int bpm)
+std::vector<MidiEvent> renderEnsembleLayer(const EnsembleScore& score, Layer type, const PerformanceControls& controls,
+                                          int bpm, EnsembleExport options)
 {
-    auto file = midiHeader(score.totalTicks, bpm, 1 + static_cast<int>(defaultLayerCount));
-    for (std::size_t index = 0; index < defaultLayerCount; ++index)
+    const auto slot = static_cast<std::size_t>(type);
+    const auto& layer = score.layers[slot];
+    const auto* pulse = &score.layers[static_cast<std::size_t>(Layer::pulse)];
+    const double secondsPerTick = 60.0 / (bpm * ticksPerBeat);
+    const double duration = score.totalTicks * secondsPerTick;
+    const double tailStart = journeyTailStart(duration);
+    std::array<int, maximumDrumTemplatePolyphony> heldUntil{};
+    std::vector<MidiEvent> events;
+    events.reserve(layer.boundaries.size());
+    for (std::size_t index = 0; index < layer.notes.size(); ++index)
     {
-        const auto& layer = score.layers[index];
-        const auto& route = layerRoutes[index];
-        std::vector<MidiEvent> events;
-        events.reserve(layer.boundaries.size());
-        for (const auto boundary : layer.boundaries)
+        const auto& note = layer.notes[index];
+        const int pitch = performancePitch(note, controls);
+        if (pitch < 0 || !rhythmNoteHasSpace(note, type, pulse, controls))
+            continue;
+        int end = note.end;
+        int velocity = performanceVelocity(note, type, controls);
+        if (options.journey)
         {
-            const auto& note = layer.notes[boundary.note];
-            if (const auto pitch = performancePitch(note, controls); pitch >= 0)
-                events.push_back({ boundary.tick, pitch, boundary.onset ? note.velocity : 0 });
+            const double onset = note.start * secondsPerTick;
+            if (onset >= tailStart)
+                continue;
+            const unsigned key = type == Layer::motif ? static_cast<unsigned>(note.start / ticksPerBar)
+                                                      : static_cast<unsigned>(index);
+            const int anchorTick = type == Layer::motif ? note.start - note.start % ticksPerBar : note.start;
+            const auto decision = journeyPerformanceNote(type, note, slot, options.journeySeed, key,
+                                                          static_cast<double>(anchorTick) / score.totalTicks, false);
+            if (!decision.play)
+                continue;
+            velocity = std::clamp(velocity + decision.velocityTrim, 1, 127);
+            const auto voice = std::ranges::find_if(heldUntil, [&](int tick) { return tick <= note.start; });
+            if (voice == heldUntil.end())
+                continue;
+            if (end * secondsPerTick >= tailStart)
+            {
+                const int release = std::clamp(static_cast<int>(std::ceil(journeyReleaseTime(duration, type,
+                    static_cast<std::size_t>(voice - heldUntil.begin())) / secondsPerTick)), note.start + 1, score.totalTicks);
+                end = sustainsThroughJourneyTail(type) ? release : std::min(end, release);
+            }
+            *voice = end;
         }
-        addTrack(file, events, score.totalTicks, route.name, route.channel);
+        events.push_back({ note.start, pitch, velocity });
+        events.push_back({ end, pitch, 0 });
+    }
+    std::ranges::stable_sort(events, [](const auto& left, const auto& right) {
+        return left.tick == right.tick ? (left.velocity == 0) > (right.velocity == 0) : left.tick < right.tick;
+    });
+    return events;
+}
+
+std::vector<std::uint8_t> encodeEnsembleMidi(const EnsembleScore& score, const PerformanceControls& controls,
+                                             int bpm, EnsembleExport options)
+{
+    const auto tracks = options.includeRhythm ? layerRoutes.size() : defaultLayerCount;
+    auto file = midiHeader(score.totalTicks, bpm, 1 + static_cast<int>(tracks));
+    for (std::size_t index = 0; index < tracks; ++index)
+    {
+        const auto& route = layerRoutes[index];
+        addTrack(file, renderEnsembleLayer(score, route.layer, controls, bpm, options), score.totalTicks, route.name, route.channel);
     }
     return file;
 }

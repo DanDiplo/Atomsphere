@@ -8,7 +8,8 @@ namespace atomsphere::plugin
 {
 enum class Setting : std::size_t {
     enabled, type, channel, solo, density, octave, velocity, locked, variation,
-    ccEnabled, ccNumber, ccMinimum, ccMaximum, ccPeriod, ccShape, count
+    ccEnabled, ccNumber, ccMinimum, ccMaximum, ccPeriod, ccShape, drumGroove, drumRhythm,
+    kick, rim, snare, clap, closedHat, pedalHat, openHat, lowTom, ride, tambourine, shaker, count
 };
 inline constexpr auto slotSettings = static_cast<std::size_t>(Setting::count);
 inline constexpr auto rootOverrideId = "rootOverride";
@@ -54,12 +55,27 @@ inline juce::String parameterId(std::size_t slot, Setting setting)
     if (setting == Setting::enabled && slot < legacyEnabled.size() && *legacyEnabled[slot] != '\0')
         return legacyEnabled[slot];
     constexpr std::array suffixes { "Enabled", "Type", "Channel", "Solo", "Density", "Octave", "Velocity", "Lock", "Variation",
-                                    "CcEnabled", "CcNumber", "CcMinimum", "CcMaximum", "CcPeriod", "CcShape" };
+                                    "CcEnabled", "CcNumber", "CcMinimum", "CcMaximum", "CcPeriod", "CcShape", "DrumGroove",
+                                    "DrumRhythm", "Kick", "Rim", "Snare", "Clap", "ClosedHat", "PedalHat", "OpenHat",
+                                    "LowTom", "Ride", "Tambourine", "Shaker" };
     return "orbital" + juce::String(static_cast<int>(slot + 1)) + suffixes.at(static_cast<std::size_t>(setting));
 }
 
 inline int parameterValue(const juce::AudioProcessorValueTreeState& state, std::size_t slot, Setting setting)
 {
     return static_cast<int>(state.getRawParameterValue(parameterId(slot, setting))->load(std::memory_order_relaxed));
+}
+
+inline Setting drumMappingSetting(std::size_t voice) noexcept
+{
+    return static_cast<Setting>(static_cast<std::size_t>(Setting::kick) + voice);
+}
+
+inline DrumGroove drumGrooveFor(int savedGroove, int legacyVariation, int rhythm) noexcept
+{
+    if (rhythm > 0)
+        return static_cast<DrumGroove>(legacyDrumGrooveCount + rhythm - 1);
+    // Keep the original parameter's choice count and automation positions.
+    return static_cast<DrumGroove>(savedGroove > 0 ? savedGroove - 1 : legacyVariation);
 }
 }

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "plugin/OrbitalParameters.h"
+#include "plugin/DrumTemplateStore.h"
 
 #include <algorithm>
 #include <charconv>
@@ -8,10 +9,12 @@
 
 namespace atomsphere::plugin
 {
-inline juce::String encodeUniverse(const juce::AudioProcessorValueTreeState& state)
+inline juce::String encodeUniverse(const juce::AudioProcessorValueTreeState& state, const DrumTemplateStore& drums)
 {
     juce::XmlElement root("AtomsphereUniverse");
-    root.setAttribute("version", 1);
+    const auto templates = drums.snapshot();
+    const bool hasTemplates = std::ranges::any_of(templates, [](const auto& item) { return item != nullptr; });
+    root.setAttribute("version", hasTemplates ? 2 : 1);
     for (auto* candidate : state.processor.getParameters())
     {
         if (const auto* parameter = dynamic_cast<juce::RangedAudioParameter*>(candidate))
@@ -22,18 +25,24 @@ inline juce::String encodeUniverse(const juce::AudioProcessorValueTreeState& sta
             entry->setAttribute("value", parameter->convertFrom0to1(parameter->getValue()));
         }
     }
+    appendDrumTemplates(root, templates);
     return root.toString();
 }
 
-inline bool decodeUniverse(juce::AudioProcessorValueTreeState& state, const juce::String& text)
+inline bool decodeUniverse(juce::AudioProcessorValueTreeState& state, DrumTemplateStore& drums, const juce::String& text)
 {
     const auto root = juce::XmlDocument::parse(text);
-    if (root == nullptr || !root->hasTagName("AtomsphereUniverse") || root->getStringAttribute("version") != "1")
+    if (root == nullptr || !root->hasTagName("AtomsphereUniverse"))
+        return false;
+    const auto version = root->getStringAttribute("version");
+    if (version != "1" && version != "2")
         return false;
 
     std::vector<std::pair<juce::RangedAudioParameter*, float>> changes;
     for (const auto* entry : root->getChildIterator())
     {
+        if (version == "2" && entry->hasTagName(drumTemplateTag))
+            continue;
         if (!entry->hasTagName("Parameter"))
             return false;
         auto* parameter = state.getParameter(entry->getStringAttribute("id"));
@@ -51,6 +60,28 @@ inline bool decodeUniverse(juce::AudioProcessorValueTreeState& state, const juce
         changes.emplace_back(parameter, parameter->convertTo0to1(parsed));
     }
 
+    if (changes.empty())
+        return false;
+
+    DrumTemplates templates;
+    try
+    {
+        templates = decodeDrumTemplates(*root);
+    }
+    catch (const std::exception&)
+    {
+        return false;
+    }
+
+    // Universe files from before the rhythm update did not store a style override or kit mapping.
+    for (std::size_t slot = 0; slot < orbitalSlots; ++slot)
+        for (std::size_t setting = static_cast<std::size_t>(Setting::drumRhythm); setting < slotSettings; ++setting)
+        {
+            auto* parameter = state.getParameter(parameterId(slot, static_cast<Setting>(setting)));
+            if (std::ranges::none_of(changes, [parameter](const auto& change) { return change.first == parameter; }))
+                changes.emplace_back(parameter, parameter->getDefaultValue());
+        }
+
     for (const auto& [parameter, value] : changes)
     {
         if (parameter->getValue() == value)
@@ -59,6 +90,7 @@ inline bool decodeUniverse(juce::AudioProcessorValueTreeState& state, const juce
         parameter->setValueNotifyingHost(value);
         parameter->endChangeGesture();
     }
-    return !changes.empty();
+    drums.replace(std::move(templates));
+    return true;
 }
 }

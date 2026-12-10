@@ -1,5 +1,6 @@
 #include "core/Ensemble.h"
 #include "core/Random.h"
+#include "core/GrooveEngine.h"
 
 #include <algorithm>
 #include <cstdlib>
@@ -334,46 +335,6 @@ std::vector<PerformanceNote> etherealNotes(const Preset& preset, const Compositi
     return notes;
 }
 
-std::vector<PerformanceNote> bassNotes(const Preset& preset, const Composition& harmony)
-{
-    const auto& route = layerRoutes[static_cast<std::size_t>(Layer::bass)];
-    const auto scale = scalePitchClasses(preset.harmony.root, preset.harmony.scale);
-    Random random(preset.harmony.seed ^ 0xa3529d83u);
-    // Two-note cells with a sustained first note and a late, shorter answer.
-    constexpr std::array rhythms {
-        std::array { 240, 1320 }, std::array { 0, 1200 },
-        std::array { 360, 1440 }, std::array { 0, 1560 },
-    };
-    std::vector<PerformanceNote> notes;
-    int rhythm = 0;
-    for (int bar = 0; bar < harmony.totalTicks / ticksPerBar; ++bar)
-    {
-        if (bar > 0 && (bar % 8 == 7 || random.next(100) < 16))
-            continue;
-        if (bar % 4 == 0 || (bar > 0 && random.next(100) < 14))
-            rhythm = bar == 0 ? 0 : static_cast<int>(random.next(rhythms.size()));
-        const auto& chord = chordAt(harmony.chords, bar);
-        const auto chordTones = static_cast<PitchClasses>(chord.pitchClasses & scale);
-        const auto root = static_cast<PitchClasses>(1u << chord.root);
-        const auto fifth = static_cast<PitchClasses>(1u << ((chord.root + 7) % 12));
-        const int rootPitch = nearestPitch(34, route.low, route.high, root & scale ? root : chordTones, root);
-        const int answerPitch = bar > 0 && random.next(100) < 45
-            ? nearestPitch(rootPitch + 5, route.low, route.high, chordTones, fifth)
-            : rootPitch;
-        const int barStart = bar * ticksPerBar;
-        const auto& cell = rhythms[rhythm];
-        const int first = barStart + cell[0];
-        const int second = barStart + cell[1];
-        const int accent = 49 + static_cast<int>(random.next(9));
-        notes.push_back({ first, std::min(first + 490 + static_cast<int>(random.next(240)), second - 100),
-                          rootPitch, accent, bar == 0 ? 0 : 18, 85 });
-        if (bar == 0 || random.next(100) >= 18)
-        {
-            const int end = std::min(second + 250 + static_cast<int>(random.next(127)), barStart + ticksPerBar - 60);
-            notes.push_back({ second, end, answerPitch, accent - 8, bar == 0 ? 0 : 36, 67 });
-        }
-    }
-    return notes;
 }
 
 LayerScore indexNotes(std::vector<PerformanceNote> notes)
@@ -394,7 +355,6 @@ LayerScore indexNotes(std::vector<PerformanceNote> notes)
     });
     return score;
 }
-}
 
 std::span<const Preset> ensemblePresets()
 {
@@ -403,9 +363,26 @@ std::span<const Preset> ensemblePresets()
 
 int performancePitch(const PerformanceNote& note, const PerformanceControls& controls) noexcept
 {
-    if (controls.energy < note.minimumEnergy || controls.space > note.maximumSpace)
+    if (controls.energy < note.minimumEnergy || controls.space > note.maximumSpace || controls.evolution < note.minimumEvolution)
         return -1;
     return controls.evolution >= note.evolutionThreshold ? note.evolvedPitch : note.pitch;
+}
+
+int performanceVelocity(const PerformanceNote& note, Layer layer, const PerformanceControls& controls) noexcept
+{
+    if (layer != Layer::drums || note.importedDrumHit)
+        return note.velocity;
+    const int energy = controls.energy - PerformanceControls{}.energy;
+    const int trim = energy / (note.role >= PerformanceNote::Role::colour ? 12 : 5);
+    return std::clamp(note.velocity + trim, 1, 127);
+}
+
+LayerScore composeDrumGroove(const Preset& preset, int totalTicks, DrumGroove groove)
+{
+    const int index = static_cast<int>(groove);
+    if (index < 0 || index >= drumGrooveCount)
+        throw std::invalid_argument("Unknown drum groove.");
+    return indexNotes(planDrums(preset, totalTicks, groove));
 }
 
 EnsembleScore composeEnsemble(const Preset& preset, int bars, int variation)
@@ -422,12 +399,13 @@ EnsembleScore composeEnsemble(const Preset& preset, int bars, int variation)
     auto pulse = pulseNotes(performance, harmony, motif);
     auto ethereal = etherealNotes(performance, harmony, motif);
     auto drone = droneNotes(performance, harmony);
-    auto bass = bassNotes(performance, harmony);
+    auto bass = planBass(preset, harmony, static_cast<BassStyle>(variation));
+    auto drums = composeDrumGroove(preset, harmony.totalTicks, static_cast<DrumGroove>(variation));
     auto foundation = foundationNotes(harmony, variation);
     return { harmony.totalTicks, std::move(harmony.chords), {
         indexNotes(std::move(foundation)), indexNotes(std::move(drone)), indexNotes(std::move(particles)),
         indexNotes(std::move(motif)), indexNotes(std::move(pulse)), indexNotes(std::move(ethereal)),
-        indexNotes(std::move(bass))
+        indexNotes(std::move(bass)), std::move(drums)
     } };
 }
 }
