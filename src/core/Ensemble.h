@@ -9,6 +9,10 @@ inline constexpr int ticksPerBar = ticksPerBeat * beatsPerBar;
 enum class Layer : std::size_t { foundation, drone, particles, motif, pulse, ethereal, bass, drums };
 inline constexpr std::size_t orbitalSlots = 8;
 inline constexpr int orbitalVariations = 3;
+enum class MotifStyle { classic, shortPhrases, longPhrases, callAndResponse };
+enum class PulseStyle { classic, straight, triplet, syncopated };
+inline constexpr std::array motifStyleNames { "Classic", "Short phrases", "Long phrases", "Call and response" };
+inline constexpr std::array pulseStyleNames { "Classic", "Straight", "Triplet", "Syncopated" };
 enum class BassStyle { dub, tripHop, progressive };
 inline constexpr std::array bassStyleNames { "Dub", "Trip-hop", "Progressive" };
 enum class DrumGroove { sparse, halfTime, syncopated, fourOnFloor, tripHop, brokenBeat, lazyShuffle,
@@ -121,6 +125,9 @@ struct EnsembleScore
 };
 
 EnsembleScore composeEnsemble(const Preset& preset, int bars, int variation = 0);
+EnsembleScore composeEnsemble(const Preset& preset, const Composition& harmony, int variation);
+LayerScore composeMotifStyle(const Preset&, const Composition&, MotifStyle, int take);
+LayerScore composePulseStyle(const Preset&, const Composition&, PulseStyle, int take);
 LayerScore composeDrumGroove(const Preset& preset, int totalTicks, DrumGroove groove);
 LayerScore indexNotes(std::vector<PerformanceNote> notes);
 }

@@ -98,7 +98,7 @@ juce::Slider::SliderLayout AtomsphereLookAndFeel::getSliderLayout(juce::Slider& 
     const auto bounds = slider.getLocalBounds();
     juce::Slider::SliderLayout layout;
     layout.sliderBounds = bounds;
-    layout.textBoxBounds = bounds.withSizeKeepingCentre(54, 32);
+    layout.textBoxBounds = bounds.withSizeKeepingCentre(slider.getTextBoxWidth(), slider.getTextBoxHeight());
     return layout;
 }
 

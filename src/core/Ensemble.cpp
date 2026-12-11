@@ -298,6 +298,85 @@ std::vector<PerformanceNote> pulseNotes(const Preset& preset, const Composition&
     return notes;
 }
 
+std::vector<PerformanceNote> styledMotif(const Preset& preset, const Composition& harmony, MotifStyle style, int take)
+{
+    struct Step { int onset, length; };
+    constexpr std::array shortPhrase { Step { 0, 115 }, Step { 240, 145 }, Step { 480, 175 } };
+    constexpr std::array longPhrase { Step { 0, 200 }, Step { 240, 200 }, Step { 480, 330 },
+                                      Step { 840, 200 }, Step { 1080, 275 }, Step { 1380, 440 } };
+    constexpr std::array callAndResponse { Step { 0, 110 }, Step { 180, 125 }, Step { 360, 185 },
+                                           Step { 1080, 115 }, Step { 1260, 130 }, Step { 1440, 310 } };
+    const std::span<const Step> steps = style == MotifStyle::shortPhrases ? std::span<const Step>(shortPhrase)
+        : style == MotifStyle::longPhrases ? std::span<const Step>(longPhrase) : std::span<const Step>(callAndResponse);
+    constexpr std::array contours {
+        std::array { 0, 3, 7, 3, 5, 0 }, std::array { 0, 7, 5, 7, 2, 0 }, std::array { 0, -3, 2, 2, -5, 0 }
+    };
+    const auto& contour = contours[(preset.harmony.seed + static_cast<unsigned>(take)) % contours.size()];
+    const auto& route = layerRoutes[static_cast<std::size_t>(Layer::motif)];
+    const auto scale = scalePitchClasses(preset.harmony.root, preset.harmony.scale);
+    Random random(preset.harmony.seed ^ (0x7a8cb141u + static_cast<unsigned>(take)));
+    const int bars = harmony.totalTicks / ticksPerBar;
+    std::vector<PerformanceNote> notes;
+    for (int bar = 0, phrase = 0; bar < bars; ++phrase)
+    {
+        const auto preferred = static_cast<PitchClasses>(chordAt(harmony.chords, bar).pitchClasses & scale);
+        const int anchor = nearestPitch(68 + take + static_cast<int>(random.next(5)), route.low + 7, route.high - 7, preferred, preferred);
+        const int energy = phrase == 0 ? 0 : 13 + static_cast<int>(random.next(52));
+        const int space = phrase == 0 ? 85 : 45 + static_cast<int>(random.next(50));
+        const int delay = take * 30;
+        for (std::size_t i = 0; i < steps.size(); ++i)
+        {
+            const auto [onset, length] = steps[i];
+            const bool answer = style == MotifStyle::callAndResponse && i >= 3;
+            // Answer the opening contour below the original register.
+            const int target = answer ? anchor - 5 - contour[i - 3] : anchor + contour[i];
+            const bool resolving = i + 1 == steps.size() || (style == MotifStyle::callAndResponse && i == 2);
+            const int pitch = nearestPitch(target, route.low, route.high, resolving ? preferred : scale, preferred);
+            const int start = bar * ticksPerBar + delay + onset;
+            PerformanceNote note { start, start + length, pitch, 48 + static_cast<int>(random.next(10)) + (i == 0 ? 7 : 0), energy, space };
+            if (i == 1 && phrase > 0)
+            {
+                note.evolutionThreshold = 55;
+                note.evolvedPitch = nearestPitch(target + (take == 2 ? -3 : 3), route.low, route.high, scale, preferred);
+            }
+            notes.push_back(note);
+        }
+        bar += (style == MotifStyle::shortPhrases ? 3 : 6) + static_cast<int>(random.next(4));
+    }
+    return notes;
+}
+
+std::vector<PerformanceNote> styledPulse(const Preset& preset, const Composition& harmony, PulseStyle style, int take)
+{
+    // Each row is one take on the same rhythmic grid.
+    constexpr std::array straight { std::array { 0, 480, 960, 1440 }, std::array { 0, 720, 960, 1680 }, std::array { 240, 480, 1200, 1440 } };
+    constexpr std::array triplet { std::array { 0, 320, 800, 1440 }, std::array { 160, 480, 1120, 1440 }, std::array { 0, 640, 800, 1600 } };
+    constexpr std::array syncopated { std::array { 0, 360, 840, 1320 }, std::array { 240, 600, 1080, 1680 }, std::array { 120, 480, 1200, 1560 } };
+    const auto& pattern = (style == PulseStyle::straight ? straight : style == PulseStyle::triplet ? triplet : syncopated)[take];
+    const auto& route = layerRoutes[static_cast<std::size_t>(Layer::pulse)];
+    const auto scale = scalePitchClasses(preset.harmony.root, preset.harmony.scale);
+    Random random(preset.harmony.seed ^ (0xe97b529bu + static_cast<unsigned>(take)));
+    const int bars = harmony.totalTicks / ticksPerBar;
+    std::vector<PerformanceNote> notes;
+    for (int bar = 0; bar < bars; ++bar)
+    {
+        if (bar % 8 >= 6)
+            continue;
+        const auto& chord = chordAt(harmony.chords, bar);
+        const auto tones = static_cast<PitchClasses>(chord.pitchClasses & scale);
+        const int pitch = nearestPitch(51 + (chord.root - 3 + 12) % 12, route.low, route.high, tones, tones);
+        for (std::size_t i = 0; i < pattern.size(); ++i)
+        {
+            const int start = bar * ticksPerBar + pattern[i];
+            const int energy = i % 2 == 0 ? 0 : 23 + static_cast<int>(random.next(41));
+            const int space = i % 2 == 0 ? 92 : 52 + static_cast<int>(random.next(27));
+            notes.push_back({ start, start + 80 + static_cast<int>(random.next(44)), pitch,
+                              38 + static_cast<int>(random.next(10)) + (i % 2 == 0 ? 9 : 0), energy, space });
+        }
+    }
+    return notes;
+}
+
 std::vector<PerformanceNote> etherealNotes(const Preset& preset, const Composition& harmony,
                                            const std::vector<PerformanceNote>& motif)
 {
@@ -377,6 +456,22 @@ int performanceVelocity(const PerformanceNote& note, Layer layer, const Performa
     return std::clamp(note.velocity + trim, 1, 127);
 }
 
+LayerScore composeMotifStyle(const Preset& preset, const Composition& harmony, MotifStyle style, int take)
+{
+    if (take < 0 || take >= orbitalVariations || style <= MotifStyle::classic
+        || static_cast<std::size_t>(style) >= motifStyleNames.size())
+        throw std::invalid_argument("Unknown Motif style or take.");
+    return indexNotes(styledMotif(preset, harmony, style, take));
+}
+
+LayerScore composePulseStyle(const Preset& preset, const Composition& harmony, PulseStyle style, int take)
+{
+    if (take < 0 || take >= orbitalVariations || style <= PulseStyle::classic
+        || static_cast<std::size_t>(style) >= pulseStyleNames.size())
+        throw std::invalid_argument("Unknown Pulse style or take.");
+    return indexNotes(styledPulse(preset, harmony, style, take));
+}
+
 LayerScore composeDrumGroove(const Preset& preset, int totalTicks, DrumGroove groove)
 {
     const int index = static_cast<int>(groove);
@@ -387,11 +482,15 @@ LayerScore composeDrumGroove(const Preset& preset, int totalTicks, DrumGroove gr
 
 EnsembleScore composeEnsemble(const Preset& preset, int bars, int variation)
 {
-    if (variation < 0 || variation >= orbitalVariations)
-        throw std::invalid_argument("Unknown Orbital variation.");
     auto settings = preset.harmony;
     settings.bars = bars;
-    auto harmony = compose(settings);
+    return composeEnsemble(preset, compose(settings), variation);
+}
+
+EnsembleScore composeEnsemble(const Preset& preset, const Composition& harmony, int variation)
+{
+    if (variation < 0 || variation >= orbitalVariations)
+        throw std::invalid_argument("Unknown Orbital variation.");
     auto performance = preset;
     performance.harmony.seed ^= static_cast<std::uint32_t>(variation) * 0x9e3779b9u;
     auto motif = motifNotes(performance, harmony);
@@ -402,7 +501,7 @@ EnsembleScore composeEnsemble(const Preset& preset, int bars, int variation)
     auto bass = planBass(preset, harmony, static_cast<BassStyle>(variation));
     auto drums = composeDrumGroove(preset, harmony.totalTicks, static_cast<DrumGroove>(variation));
     auto foundation = foundationNotes(harmony, variation);
-    return { harmony.totalTicks, std::move(harmony.chords), {
+    return { harmony.totalTicks, harmony.chords, {
         indexNotes(std::move(foundation)), indexNotes(std::move(drone)), indexNotes(std::move(particles)),
         indexNotes(std::move(motif)), indexNotes(std::move(pulse)), indexNotes(std::move(ethereal)),
         indexNotes(std::move(bass)), std::move(drums)

@@ -1,6 +1,7 @@
 [CmdletBinding()]
 param(
     [switch] $UpdateTemplate,
+    [switch] $Conductor,
     [string] $Vst3Directory
 )
 
@@ -26,7 +27,7 @@ $null = New-Item -ItemType Directory -Path $run -Force
 $profile = Join-Path $run 'reaper.ini'
 $report = Join-Path $run 'results.txt'
 $splashLog = Join-Path $run 'startup.txt'
-$testScript = Join-Path $PSScriptRoot 'verify-reaper.lua'
+$testScript = Join-Path $PSScriptRoot $(if ($Conductor) { 'verify-conductor.lua' } else { 'verify-reaper.lua' })
 @"
 [REAPER]
 vstpath64=$vst3Directory
@@ -110,13 +111,15 @@ try {
                 Move-Item -LiteralPath (Join-Path $run 'offline.wav') -Destination (Join-Path $run 'offline-first.wav')
                 $secondHash = Invoke-OfflineRender
                 if ($firstHash -ne $secondHash) { throw 'The two offline audio renders differed.' }
-                $offlineResult = 'Custom-key Journey offline render: two non-silent 62-second WAVs had identical audio samples.'
+                $offlineResult = if ($Conductor) { 'Conductor offline render: two non-silent WAVs with the same recorded MIDI had identical audio samples.' }
+                                 else { 'Custom-key Journey offline render: two non-silent 62-second WAVs had identical audio samples.' }
                 $offlineResult | Add-Content -LiteralPath $report
                 $offlineResult
                 if ($UpdateTemplate) {
                     $templateDirectory = Join-Path $source 'templates\reaper'
                     $null = New-Item -ItemType Directory -Path $templateDirectory -Force
-                    Copy-Item -LiteralPath (Join-Path $run 'Atomsphere-Bass.rpp') -Destination $templateDirectory
+                    $template = if ($Conductor) { 'Atomsphere-Conductor.rpp' } else { 'Atomsphere-Bass.rpp' }
+                    Copy-Item -LiteralPath (Join-Path $run $template) -Destination $templateDirectory
                 }
                 return
             }

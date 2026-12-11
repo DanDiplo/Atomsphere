@@ -49,6 +49,7 @@ void testCapture()
     add(60, captureMessage(0x81, 48, 0, 0));
     add(100, captureTempo | (500'000u << 8));
     add(100, captureMessage(captureMeter, 5, 2));
+    add(170, captureMarker);
     add(200, captureMessage(0x94, 84, 60, 2));
     take.endTick = at(330);
     take.endMicros = 330'000'000;
@@ -61,6 +62,8 @@ void testCapture()
        && hasBytes(encoded, { 0xff, 0x51, 3, 0x07, 0xa1, 0x20 }), "Capture lost the tempo change.");
     check(hasBytes(encoded, { 0xff, 0x58, 4, 3, 2, 24, 8 })
        && hasBytes(encoded, { 0xff, 0x58, 4, 5, 2, 24, 8 }), "Capture lost the meter change.");
+    check(hasBytes(encoded, { 0xff, 0x06, 16, 'C', 'o', 'n', 'd', 'u', 'c', 't', 'o', 'r' }),
+          "Capture export lost the Conductor marker.");
 }
 
 void testPerformanceNoteSpans()

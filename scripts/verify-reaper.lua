@@ -92,6 +92,9 @@ local function setup()
     r.UpdateArrange()
     assert(r.TrackFX_GetParamNormalized(source, generator, parameter("Orbital 7 Enabled")) < 0.5,
         "The optional bass must start disabled")
+    assert(r.TrackFX_GetParamNormalized(source, generator, parameter("Orbital 4 Motif style")) == 0
+        and r.TrackFX_GetParamNormalized(source, generator, parameter("Orbital 5 Pulse style")) == 0,
+        "Motif and Pulse should start with their classic parts")
     r.Main_SaveProjectEx(0, templatePath, 0)
 
     -- Save a media-free copy for REAPER's offline render test.
@@ -109,6 +112,8 @@ local function setup()
     setParameter("Orbital 7 Enabled", 1)
     setParameter("Tonal root", 5 / 12) -- E.
     setParameter("Scale", 10 / 13) -- Harmonic minor.
+    setParameter("Tension", 81 / 101) -- 80, with a separate preset position at the bottom of the range.
+    setParameter("Gravity", 76 / 101) -- 75.
     r.Main_SaveProjectEx(0, workDir .. "/offline.rpp", 0)
     setParameter("Journey", 0)
     setParameter("Journey minutes", 14 / 59)
@@ -133,6 +138,10 @@ local function setup()
     setParameter("Orbital 8 Drum style", 2 / 3) -- After Hours.
     setParameter("Orbital 8 Kick MIDI note", 61 / 128) -- Remap to note 60.
     setParameter("Orbital 8 Closed hi-hat MIDI note", 0) -- Disable this voice.
+    setParameter("Orbital 4 Motif style", 1) -- Call and response.
+    setParameter("Orbital 5 Pulse style", 2 / 3) -- Triplet.
+    setParameter("Orbital 4 Variation", 0.5) -- Second take.
+    setParameter("Orbital 5 Variation", 1) -- Third take.
     r.Main_SaveProjectEx(0, statePath, 0)
     r.Main_openProject("noprompt:" .. statePath)
     source = assert(r.GetTrack(0, 0), "Saved project did not reopen")
@@ -148,8 +157,17 @@ local function setup()
         "Custom root and scale did not survive reload")
     assert(math.abs(r.TrackFX_GetParamNormalized(source, generator, parameter("Energy")) - 0.73) < 0.01,
         "Energy did not survive reload")
+    assert(math.abs(r.TrackFX_GetParamNormalized(source, generator, parameter("Tension")) - 81 / 101) < 0.001
+        and math.abs(r.TrackFX_GetParamNormalized(source, generator, parameter("Gravity")) - 76 / 101) < 0.001,
+        "Tension and Gravity did not survive reload")
     assert(r.TrackFX_GetParamNormalized(source, generator, parameter("Orbital 4 Enabled")) < 0.5,
         "Motif mute did not survive reload")
+    assert(r.TrackFX_GetParamNormalized(source, generator, parameter("Orbital 4 Motif style")) == 1
+        and math.abs(r.TrackFX_GetParamNormalized(source, generator, parameter("Orbital 5 Pulse style")) - 2 / 3) < 0.001
+        and r.TrackFX_GetParamNormalized(source, generator, parameter("Orbital 4 Variation")) == 0.5
+        and r.TrackFX_GetParamNormalized(source, generator, parameter("Orbital 5 Variation")) == 1,
+        "Motif and Pulse styles or takes did not survive reload")
+    log("Motif and Pulse styles and their selected takes survived project reload")
     for name, value in pairs({ ["Orbital 8 Enabled"] = 1, ["Orbital 8 Generator"] = 1,
                                ["Orbital 8 MIDI channel"] = 11 / 15, ["Orbital 8 Density"] = 0.63,
                                ["Orbital 8 Lock variation"] = 1, ["Orbital 8 CC waveform"] = 0.75,
@@ -158,12 +176,18 @@ local function setup()
         assert(math.abs(r.TrackFX_GetParamNormalized(source, generator, parameter(name)) - value) < 0.01,
             name .. " did not survive reload")
     end
-    log("Preset, custom root and scale, Energy, mute and an additional Orbital's routing and settings survived reload")
+    log("Preset, custom root and scale, Energy, Tension, Gravity, mute and an additional Orbital's settings survived reload")
     r.TrackFX_SetParamNormalized(source, generator, parameter("Generate notes"), 1)
     r.TrackFX_SetParamNormalized(source, generator, parameter("Send test CC1"), 0)
     r.TrackFX_SetParamNormalized(source, generator, parameter("Preset"), 0)
     setParameter("Tonal root", 0)
     setParameter("Scale", 0)
+    setParameter("Tension", 0)
+    setParameter("Gravity", 0)
+    setParameter("Orbital 4 Motif style", 0)
+    setParameter("Orbital 5 Pulse style", 0)
+    setParameter("Orbital 4 Variation", 0)
+    setParameter("Orbital 5 Variation", 0)
     r.TrackFX_SetParamNormalized(source, generator, parameter("Energy"), 0.55)
     setParameter("Orbital 4 Enabled", 1)
     setParameter("Orbital 8 Enabled", 0)

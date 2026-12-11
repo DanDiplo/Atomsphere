@@ -293,6 +293,15 @@ std::vector<std::uint8_t> encodeCapturedMidi(const CaptureSnapshot& snapshot, in
         {
             closeAll(tick);
         }
+        else if (status == captureMarker && tick >= firstTick)
+        {
+            const int at = static_cast<int>(tick - firstTick);
+            constexpr std::string_view name = "Conductor marker";
+            delta(conductor, at - lastConductor);
+            conductor.insert(conductor.end(), { 0xff, 0x06, static_cast<std::uint8_t>(name.size()) });
+            conductor.insert(conductor.end(), name.begin(), name.end());
+            lastConductor = at;
+        }
         else if (event.slot() < orbitalSlots && event.data1() < 128 && event.data2() < 128)
         {
             if ((status & 0xf0) == 0x80 || (status & 0xf0) == 0x90)

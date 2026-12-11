@@ -9,11 +9,14 @@ namespace atomsphere::plugin
 enum class Setting : std::size_t {
     enabled, type, channel, solo, density, octave, velocity, locked, variation,
     ccEnabled, ccNumber, ccMinimum, ccMaximum, ccPeriod, ccShape, drumGroove, drumRhythm,
-    kick, rim, snare, clap, closedHat, pedalHat, openHat, lowTom, ride, tambourine, shaker, count
+    kick, rim, snare, clap, closedHat, pedalHat, openHat, lowTom, ride, tambourine, shaker, motifStyle, pulseStyle, count
 };
 inline constexpr auto slotSettings = static_cast<std::size_t>(Setting::count);
 inline constexpr auto rootOverrideId = "rootOverride";
 inline constexpr auto scaleOverrideId = "scaleOverride";
+inline constexpr auto tensionId = "tension";
+inline constexpr auto gravityId = "gravity";
+inline constexpr int usePresetHarmony = -1;
 inline constexpr std::array rootNames { "C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B" };
 
 struct Tonality
@@ -21,16 +24,37 @@ struct Tonality
     int preset;
     int root;
     int scale;
+    int tension;
+    int gravity;
     bool operator==(const Tonality&) const = default;
-    int customKey() const { return (preset * static_cast<int>(rootNames.size()) + root) * static_cast<int>(scales().size()) + scale; }
+    bool samePresetAndKey(const Tonality& other) const noexcept
+    {
+        return preset == other.preset && root == other.root && scale == other.scale;
+    }
+    int customKey() const noexcept
+    {
+        return (((preset * 12 + root) * static_cast<int>(scales().size()) + scale) * 101 + tension) * 101 + gravity;
+    }
+    static Tonality fromCustomKey(int key) noexcept
+    {
+        const int gravity = key % 101;
+        key /= 101;
+        const int tension = key % 101;
+        key /= 101;
+        const int scaleCount = static_cast<int>(scales().size());
+        const int scale = key % scaleCount;
+        key /= scaleCount;
+        return { key / 12, key % 12, scale, tension, gravity };
+    }
     bool isFactory() const
     {
         const auto& palette = ensemblePresets()[preset].harmony;
-        return root == palette.root && scales()[scale].name == palette.scale.name;
+        return root == palette.root && scales()[scale].name == palette.scale.name
+            && tension == palette.tension && gravity == palette.gravity;
     }
 };
 
-inline Tonality tonality(int preset, int rootOverride, int scaleOverride)
+inline Tonality tonality(int preset, int rootOverride, int scaleOverride, int tension, int gravity)
 {
     const auto palettes = ensemblePresets();
     const auto scalesAvailable = scales();
@@ -40,7 +64,8 @@ inline Tonality tonality(int preset, int rootOverride, int scaleOverride)
     const int root = rootOverride > 0 ? std::clamp(rootOverride - 1, 0, 11) : harmony.root;
     const int scale = scaleOverride > 0 ? std::clamp(scaleOverride - 1, 0, static_cast<int>(scalesAvailable.size()) - 1)
         : static_cast<int>(factoryScale - scalesAvailable.begin());
-    return { preset, root, scale };
+    return { preset, root, scale, tension == usePresetHarmony ? harmony.tension : tension,
+             gravity == usePresetHarmony ? harmony.gravity : gravity };
 }
 
 inline juce::String displayText(std::string_view text)
@@ -57,7 +82,7 @@ inline juce::String parameterId(std::size_t slot, Setting setting)
     constexpr std::array suffixes { "Enabled", "Type", "Channel", "Solo", "Density", "Octave", "Velocity", "Lock", "Variation",
                                     "CcEnabled", "CcNumber", "CcMinimum", "CcMaximum", "CcPeriod", "CcShape", "DrumGroove",
                                     "DrumRhythm", "Kick", "Rim", "Snare", "Clap", "ClosedHat", "PedalHat", "OpenHat",
-                                    "LowTom", "Ride", "Tambourine", "Shaker" };
+                                    "LowTom", "Ride", "Tambourine", "Shaker", "MotifStyle", "PulseStyle" };
     return "orbital" + juce::String(static_cast<int>(slot + 1)) + suffixes.at(static_cast<std::size_t>(setting));
 }
 

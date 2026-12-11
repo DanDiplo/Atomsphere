@@ -3,6 +3,7 @@ project(Atomsphere VERSION 0.1.0 LANGUAGES C CXX)
 
 add_library(atomsphere_core STATIC
     src/core/CaptureHistory.cpp
+    src/core/Conductor.cpp
     src/core/DrumTemplate.cpp
     src/core/Ensemble.cpp
     src/core/GrooveEngine.cpp
@@ -26,6 +27,9 @@ if(BUILD_TESTING)
     add_executable(atomsphere_performance_tests tests/unit/PerformanceTests.cpp)
     target_link_libraries(atomsphere_performance_tests PRIVATE atomsphere_core)
     add_test(NAME atomsphere_performance_tests COMMAND atomsphere_performance_tests)
+    add_executable(atomsphere_conductor_tests tests/unit/ConductorTests.cpp)
+    target_link_libraries(atomsphere_conductor_tests PRIVATE atomsphere_core)
+    add_test(NAME atomsphere_conductor_tests COMMAND atomsphere_conductor_tests)
 endif()
 
 option(ATOMSPHERE_BUILD_VST3 "Build the JUCE VST3 plug-in" ON)
@@ -51,7 +55,7 @@ juce_add_plugin(Atomsphere
     PRODUCT_NAME "Atomsphere"
     FORMATS VST3
     IS_SYNTH TRUE
-    NEEDS_MIDI_INPUT FALSE
+    NEEDS_MIDI_INPUT TRUE
     NEEDS_MIDI_OUTPUT TRUE
     IS_MIDI_EFFECT FALSE
     VST3_CATEGORIES Instrument Generator
@@ -67,6 +71,8 @@ add_custom_command(TARGET Atomsphere_VST3 POST_BUILD
     VERBATIM)
 target_sources(Atomsphere PRIVATE
     src/plugin/PluginProcessor.cpp
+    src/plugin/ConductorPanel.cpp
+    src/plugin/ConductorState.cpp
     src/plugin/OrbitalEditor.cpp
     src/plugin/PerformanceView.cpp
     src/plugin/AtomsphereLookAndFeel.cpp)

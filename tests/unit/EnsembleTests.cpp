@@ -85,6 +85,61 @@ void checkDrumGrooves()
     }
 }
 
+void checkMelodicStyles()
+{
+    const auto& preset = ensemblePresets().front();
+    auto settings = preset.harmony;
+    settings.bars = 40;
+    const auto harmony = compose(settings);
+    const auto scale = scalePitchClasses(settings.root, settings.scale);
+    const auto checkPart = [&](const LayerScore& part) {
+        int previousEnd = 0;
+        for (const auto& note : part.notes)
+        {
+            const int pitch = performancePitch(note, { 100, 0, 100 });
+            check(note.start >= previousEnd && note.end > note.start && note.end <= harmony.totalTicks,
+                  "A named style has overlapping notes or extends beyond its score.");
+            check(containsPitch(scale, pitch), "A named style played an out-of-scale pitch.");
+            previousEnd = note.end;
+        }
+    };
+    for (int take = 0; take < orbitalVariations; ++take)
+    {
+        const auto shortPhrase = composeMotifStyle(preset, harmony, MotifStyle::shortPhrases, take);
+        const auto longPhrase = composeMotifStyle(preset, harmony, MotifStyle::longPhrases, take);
+        const auto dialogue = composeMotifStyle(preset, harmony, MotifStyle::callAndResponse, take);
+        for (const auto* part : { &shortPhrase, &longPhrase, &dialogue })
+            checkPart(*part);
+        check(shortPhrase.notes[2].end < 2 * ticksPerBeat && shortPhrase.notes[3].start >= ticksPerBar,
+              "Short phrases filled the bar.");
+        check(longPhrase.notes[5].end > 3 * ticksPerBeat && longPhrase.notes[5].start - longPhrase.notes[4].end < 120,
+              "Long phrases did not sustain activity through the bar.");
+        check(dialogue.notes[3].start - dialogue.notes[2].end >= ticksPerBeat
+              && dialogue.notes[3].pitch < dialogue.notes[0].pitch, "Call and response lost its gap or lower answer.");
+        check(dialogue.notes == composeMotifStyle(preset, harmony, MotifStyle::callAndResponse, take).notes,
+              "The same Motif take did not reproduce its notes.");
+        check(dialogue.notes != composeMotifStyle(preset, harmony, MotifStyle::callAndResponse, (take + 1) % orbitalVariations).notes,
+              "A new Motif take did not change the phrase.");
+
+        const auto straight = composePulseStyle(preset, harmony, PulseStyle::straight, take);
+        const auto triplet = composePulseStyle(preset, harmony, PulseStyle::triplet, take);
+        const auto syncopated = composePulseStyle(preset, harmony, PulseStyle::syncopated, take);
+        for (const auto* part : { &straight, &triplet, &syncopated })
+            checkPart(*part);
+        check(std::ranges::all_of(straight.notes, [](auto note) { return note.start % (ticksPerBeat / 2) == 0; }),
+              "Straight Pulse left its grid.");
+        check(std::ranges::all_of(triplet.notes, [](auto note) { return note.start % (ticksPerBeat / 3) == 0; })
+              && std::ranges::any_of(triplet.notes, [](auto note) { return note.start % (ticksPerBeat / 2) != 0; }),
+              "Triplet Pulse lost its subdivisions.");
+        check(std::ranges::any_of(syncopated.notes, [](auto note) { return note.start % (ticksPerBeat / 2) != 0; }),
+              "Syncopated Pulse lost its off-grid accents.");
+        check(straight.notes == composePulseStyle(preset, harmony, PulseStyle::straight, take).notes,
+              "The same Pulse take did not reproduce its notes.");
+        check(triplet.notes != composePulseStyle(preset, harmony, PulseStyle::triplet, (take + 1) % orbitalVariations).notes,
+              "A new Pulse take did not change the pattern.");
+    }
+}
+
 void checkHiHatPulse()
 {
     const auto& preset = ensemblePresets().front();
@@ -318,6 +373,7 @@ int main()
     try
     {
         checkDrumGrooves();
+        checkMelodicStyles();
         checkHiHatPulse();
         checkDrumPhrasing();
         checkRhythmPresets();

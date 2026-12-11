@@ -11,6 +11,7 @@ namespace atomsphere
 inline constexpr std::uint8_t captureTempo = 0xff;
 inline constexpr std::uint8_t captureMeter = 0xfe;
 inline constexpr std::uint8_t captureReset = 0xfd;
+inline constexpr std::uint8_t captureMarker = 0xfc;
 
 struct CaptureEvent
 {

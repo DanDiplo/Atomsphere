@@ -1,5 +1,7 @@
 #include "plugin/OrbitalEditor.h"
 #include "plugin/DrumTemplateStore.h"
+#include "plugin/ConductorParameters.h"
+#include "core/Genesis.h"
 #include "plugin/TakeRecorder.h"
 #include "core/Modulation.h"
 #include "core/Journey.h"
@@ -55,6 +57,17 @@ juce::AudioProcessorValueTreeState::ParameterLayout makeParameters()
         juce::ParameterID { spaceId, 1 }, "Space", 0, 100, defaults.space));
     parameters.add(std::make_unique<juce::AudioParameterInt>(
         juce::ParameterID { evolutionId, 1 }, "Evolution", 0, 100, defaults.evolution));
+    const auto harmonyText = juce::AudioParameterIntAttributes()
+        .withStringFromValueFunction([](int value, int) {
+            return value == usePresetHarmony ? juce::String("Preset") : juce::String(value);
+        })
+        .withValueFromStringFunction([](const juce::String& value) {
+            return value.trim().equalsIgnoreCase("Preset") ? usePresetHarmony : value.getIntValue();
+        });
+    parameters.add(std::make_unique<juce::AudioParameterInt>(
+        juce::ParameterID { tensionId, 3 }, "Tension", usePresetHarmony, 100, usePresetHarmony, harmonyText));
+    parameters.add(std::make_unique<juce::AudioParameterInt>(
+        juce::ParameterID { gravityId, 3 }, "Gravity", usePresetHarmony, 100, usePresetHarmony, harmonyText));
     parameters.add(std::make_unique<juce::AudioParameterInt>(
         juce::ParameterID { "genesisSeed", 1 }, "Genesis seed", 0, 999999, 84291));
     parameters.add(std::make_unique<juce::AudioParameterChoice>(
@@ -67,6 +80,14 @@ juce::AudioProcessorValueTreeState::ParameterLayout makeParameters()
     parameters.add(std::make_unique<juce::AudioParameterInt>(
         juce::ParameterID { "journeyMinutes", 1 }, "Journey minutes", 1, 60, defaultJourneyMinutes));
 
+    parameters.add(std::make_unique<juce::AudioParameterBool>(
+        juce::ParameterID { conductorEnabledId, 1 }, "Conductor enabled", false));
+    juce::StringArray midiChannels { "Omni" };
+    for (int channel = 1; channel <= 16; ++channel)
+        midiChannels.add("Channel " + juce::String(channel));
+    parameters.add(std::make_unique<juce::AudioParameterChoice>(
+        juce::ParameterID { conductorChannelId, 1 }, "Conductor input channel", midiChannels, 16));
+
     juce::StringArray types;
     for (const auto& route : layerRoutes)
         types.add(displayText(route.name));
@@ -78,6 +99,11 @@ juce::AudioProcessorValueTreeState::ParameterLayout makeParameters()
         waveforms.add(name);
     juce::StringArray drumGrooves { "Use legacy variation" };
     juce::StringArray drumRhythms { "Use Drum groove" };
+    juce::StringArray motifStyles, pulseStyles;
+    for (const auto* name : motifStyleNames)
+        motifStyles.add(name);
+    for (const auto* name : pulseStyleNames)
+        pulseStyles.add(name);
     for (int index = 0; index < drumGrooveCount; ++index)
         (index < legacyDrumGrooveCount ? drumGrooves : drumRhythms).add(drumGrooveNames[index]);
 
@@ -108,6 +134,10 @@ juce::AudioProcessorValueTreeState::ParameterLayout makeParameters()
         for (std::size_t voice = 0; voice < drumVoices.size(); ++voice)
             parameters.add(std::make_unique<juce::AudioParameterInt>(id(drumMappingSetting(voice)),
                 prefix + drumVoices[voice].name + " MIDI note", -1, 127, drumVoices[voice].pitch));
+        parameters.add(std::make_unique<juce::AudioParameterChoice>(
+            juce::ParameterID { parameterId(slot, Setting::motifStyle), 4 }, prefix + "Motif style", motifStyles, 0));
+        parameters.add(std::make_unique<juce::AudioParameterChoice>(
+            juce::ParameterID { parameterId(slot, Setting::pulseStyle), 4 }, prefix + "Pulse style", pulseStyles, 0));
     }
     return parameters;
 }
@@ -116,16 +146,39 @@ struct PresetScores
 {
     std::array<EnsembleScore, orbitalVariations> variations;
     std::array<LayerScore, drumGrooveNames.size()> drumGrooves;
+    std::array<std::array<LayerScore, orbitalVariations>, motifStyleNames.size() - 1> motifStyles;
+    std::array<std::array<LayerScore, orbitalVariations>, pulseStyleNames.size() - 1> pulseStyles;
+
+    const LayerScore& layer(Layer type, int variation, int style) const noexcept
+    {
+        if (type == Layer::drums)
+            return drumGrooves[variation];
+        if (style > 0)
+        {
+            if (type == Layer::motif)
+                return motifStyles[style - 1][variation];
+            if (type == Layer::pulse)
+                return pulseStyles[style - 1][variation];
+        }
+        return variations[variation].layers[static_cast<std::size_t>(type)];
+    }
 };
 
 PresetScores composeScores(const Preset& preset)
 {
+    auto settings = preset.harmony;
+    settings.bars = scoreBars;
+    const auto harmony = compose(settings);
     PresetScores scores{};
     for (int i = 0; i < orbitalVariations; ++i)
     {
         auto& variation = scores.variations[i];
-        variation = composeEnsemble(preset, scoreBars, i);
+        variation = composeEnsemble(preset, harmony, i);
         scores.drumGrooves[i] = std::move(variation.layers[static_cast<std::size_t>(Layer::drums)]);
+        for (std::size_t style = 1; style < motifStyleNames.size(); ++style)
+            scores.motifStyles[style - 1][i] = composeMotifStyle(preset, harmony, static_cast<MotifStyle>(style), i);
+        for (std::size_t style = 1; style < pulseStyleNames.size(); ++style)
+            scores.pulseStyles[style - 1][i] = composePulseStyle(preset, harmony, static_cast<PulseStyle>(style), i);
     }
     const int totalTicks = scores.variations.front().totalTicks;
     for (int i = orbitalVariations; i < drumGrooveCount; ++i)
@@ -148,8 +201,8 @@ const std::vector<PresetScores>& scoreBank()
 class CustomScores final : private juce::Thread
 {
 public:
-    CustomScores(std::function<Tonality()> selection, PerformanceStatus& status)
-        : Thread("Atomsphere harmony"), readSelection(std::move(selection)), performance(status) {}
+    explicit CustomScores(PerformanceStatus& status)
+        : Thread("Atomsphere harmony"), performance(status) {}
 
     ~CustomScores() override
     {
@@ -158,10 +211,16 @@ public:
         waitForThreadToExit(-1);
         delete offered.load();
         delete retired.load();
+        delete waiting;
         delete active;
     }
 
     void start() { startThread(juce::Thread::Priority::low); }
+
+    void request(const Tonality& selection) noexcept
+    {
+        requestedKey.store(selection.isFactory() ? -1 : selection.customKey(), std::memory_order_relaxed);
+    }
 
     const PresetScores* get(Tonality selection, bool offline)
     {
@@ -186,12 +245,20 @@ private:
 
     const PresetScores* takeAvailable(Tonality selection)
     {
-        // Only the audio thread consumes offers and returns the old active score.
-        // Leave another offer queued until the worker has freed the retirement slot.
+        if (active != nullptr && active->selection == selection)
+            return &active->variations;
         if (retired.load(std::memory_order_acquire) == nullptr)
-            if (auto* next = offered.exchange(nullptr, std::memory_order_acq_rel))
-                retired.store(std::exchange(active, next), std::memory_order_release);
-        return active != nullptr && active->selection == selection ? &active->variations : nullptr;
+        {
+            if (waiting == nullptr || waiting->selection != selection)
+                if (auto* next = offered.exchange(nullptr, std::memory_order_acq_rel))
+                    retired.store(std::exchange(waiting, next), std::memory_order_release);
+            if (waiting != nullptr && waiting->selection == selection && retired.load(std::memory_order_acquire) == nullptr)
+            {
+                retired.store(std::exchange(active, std::exchange(waiting, nullptr)), std::memory_order_release);
+                return &active->variations;
+            }
+        }
+        return nullptr;
     }
 
     void run() override
@@ -201,8 +268,7 @@ private:
         while (!threadShouldExit())
         {
             delete retired.exchange(nullptr, std::memory_order_acq_rel);
-            const auto selection = readSelection();
-            const int key = selection.isFactory() ? -1 : selection.customKey();
+            const int key = requestedKey.load(std::memory_order_relaxed);
             if (key != lastKey)
             {
                 lastKey = key;
@@ -214,9 +280,12 @@ private:
                     performance.harmonyState.store(Status::preparing, std::memory_order_relaxed);
                     try
                     {
+                        const auto selection = Tonality::fromCustomKey(key);
                         auto palette = ensemblePresets()[selection.preset];
                         palette.harmony.root = selection.root;
                         palette.harmony.scale = scales()[selection.scale];
+                        palette.harmony.tension = selection.tension;
+                        palette.harmony.gravity = selection.gravity;
                         auto score = std::make_unique<Score>(Score { selection, composeScores(palette) });
                         delete offered.exchange(score.release(), std::memory_order_acq_rel);
                         performance.harmonyState.store(Status::ready, std::memory_order_relaxed);
@@ -232,10 +301,11 @@ private:
         }
     }
 
-    const std::function<Tonality()> readSelection;
     PerformanceStatus& performance;
     std::atomic<Score*> offered { nullptr }, retired { nullptr };
+    std::atomic<int> requestedKey { -1 };
     std::atomic<int> failedKey { -1 };
+    Score* waiting = nullptr;
     Score* active = nullptr;
 };
 
@@ -246,6 +316,7 @@ struct Routing
     int octave = 0;
     int variation = 0;
     bool enabled = false;
+    int style = 0;
     std::array<int, drumVoices.size()> kit{};
     std::uint64_t templateRevision = 0;
     bool operator==(const Routing&) const = default;
@@ -294,8 +365,10 @@ struct PendingBoundary
     int sample;
 };
 
-class AtomsphereProcessor final : public juce::AudioProcessor
+class AtomsphereProcessor final : public juce::AudioProcessor, private ConductorActions, private juce::Timer
 {
+    using Position = juce::Optional<juce::AudioPlayHead::PositionInfo>;
+
 public:
     AtomsphereProcessor()
         : AudioProcessor(BusesProperties().withOutput("Output", juce::AudioChannelSet::stereo(), true))
@@ -304,10 +377,12 @@ public:
             for (std::size_t setting = 0; setting < slotSettings; ++setting)
                 slotParameters[slot][setting] = state.getRawParameterValue(parameterId(slot, static_cast<Setting>(setting)));
         customScores.start();
+        startTimerHz(30);
     }
 
+    ~AtomsphereProcessor() override { stopTimer(); }
     const juce::String getName() const override { return "Atomsphere"; }
-    bool acceptsMidi() const override { return false; }
+    bool acceptsMidi() const override { return true; }
     bool producesMidi() const override { return true; }
     bool isMidiEffect() const override { return false; }
     double getTailLengthSeconds() const override { return 0.0; }
@@ -319,7 +394,10 @@ public:
     const juce::String getProgramName(int) override { return {}; }
     void changeProgramName(int, const juce::String&) override {}
 
-    juce::AudioProcessorEditor* createEditor() override { return new OrbitalEditor(*this, state, activity, recorder, performance, drumTemplates); }
+    juce::AudioProcessorEditor* createEditor() override
+    {
+        return new OrbitalEditor(*this, state, activity, recorder, performance, drumTemplates, conductorState);
+    }
 
     bool isBusesLayoutSupported(const BusesLayout& layout) const override
     {
@@ -331,6 +409,8 @@ public:
     void prepareToPlay(double sampleRate, int) override
     {
         samplesPerSecond = sampleRate;
+        sliceMidi.ensureSize(16'384);
+        barMidi.ensureSize(16'384);
         releaseResources();
     }
 
@@ -340,6 +420,10 @@ public:
         active = {};
         owners = {};
         nextTick.reset();
+        conductor.reset();
+        conductorNextBeat.reset();
+        journeyOrigin.reset();
+        startJourneyOnPlay = false;
         activity.store(0, std::memory_order_relaxed);
         performance.chord.store(nullptr, std::memory_order_relaxed);
         performance.phase.store(-1, std::memory_order_relaxed);
@@ -347,18 +431,89 @@ public:
 
     void processBlock(juce::AudioBuffer<float>& audio, juce::MidiBuffer& midi) override
     {
-        const TakeRecorder::Block capture(recorder, !isNonRealtime());
         audio.clear();
-        midi.clear();
         const auto samples = audio.getNumSamples();
         if (samples == 0)
+        {
+            midi.clear();
             return;
+        }
 
         const auto* playHead = getPlayHead();
         const auto position = playHead != nullptr ? playHead->getPosition()
                                                   : juce::Optional<juce::AudioPlayHead::PositionInfo> {};
-        if (!position || !position->getIsPlaying() || read(generate) == 0)
+        const bool enabled = read(conductorEnabled) != 0;
+        if (enabled != conductorActive)
         {
+            conductor.reset();
+            conductorNextBeat.reset();
+            journeyOrigin.reset();
+            startJourneyOnPlay = false;
+            if (enabled)
+                conductor.rebase();
+            conductorActive = enabled;
+        }
+        if (enabled)
+        {
+            if (rebaseConductor.exchange(false, std::memory_order_acq_rel))
+                conductor.rebase();
+            conductorParameters.sync(conductor);
+        }
+        if (enabled || conductorState.learning.load(std::memory_order_relaxed) >= 0)
+            renderWithConductor(samples, position, midi);
+        else
+        {
+            midi.clear();
+            publishConductorStatus();
+            renderSlice(samples, position, midi);
+        }
+    }
+
+    void renderSlice(int samples, const Position& position, juce::MidiBuffer& midi)
+    {
+        const double beat = position ? position->getPpqPosition().orFallback(0.0) : 0.0;
+        const double tempo = position ? position->getBpm().orFallback(0.0) : 0.0;
+        if (!position || !position->getIsPlaying() || !std::isfinite(beat) || std::abs(beat) > 1.0e9
+            || !std::isfinite(tempo) || tempo <= 0.0 || tempo > 1000.0 || !std::isfinite(samplesPerSecond)
+            || samplesPerSecond < 1000.0)
+        {
+            renderSegment(samples, position, midi);
+            return;
+        }
+
+        const double beatStep = tempo / (60.0 * samplesPerSecond);
+        for (int offset = 0; offset < samples;)
+        {
+            const double at = beat + offset * beatStep;
+            const double nextBar = (std::floor((at + beatStep * sampleTolerance) / beatsPerBar) + 1) * beatsPerBar;
+            const double toBar = (nextBar - at) / beatStep;
+            const int length = toBar < samples - offset
+                ? std::max(1, static_cast<int>(std::ceil(toBar - sampleTolerance))) : samples - offset;
+            if (offset == 0)
+                renderSegment(length, position, midi);
+            else
+            {
+                barMidi.clear();
+                renderSegment(length, positionAtSample(position, offset, beatStep), barMidi);
+                midi.addEvents(barMidi, 0, -1, offset);
+            }
+            offset += length;
+        }
+    }
+
+    void renderSegment(int samples, const Position& position, juce::MidiBuffer& midi)
+    {
+        const TakeRecorder::Block capture(recorder, !isNonRealtime());
+        if (std::exchange(markCaptureRequested, false))
+            recorder.event(0, captureMarker);
+        const bool panicked = std::exchange(panicRequested, false);
+        if (panicked)
+            for (std::size_t slot = 0; slot < orbitalSlots; ++slot)
+                stopSlot(slot, midi, 0);
+        if (!position || !position->getIsPlaying() || effective(Control::generate, generate) == 0)
+        {
+            pendingHarmony.reset();
+            customScores.request(currentTonality());
             stop(midi);
             return;
         }
@@ -372,20 +527,42 @@ public:
             return;
         }
 
-        const auto selected = currentTonality();
-        const auto* selectedScores = selected.isFactory() ? &scores[selected.preset] : customScores.get(selected, isNonRealtime());
-        if (selectedScores == nullptr)
+        const double begin = *ppq * ticksPerBeat;
+        const double step = *bpm * ticksPerBeat / (60.0 * samplesPerSecond);
+        const bool continuous = nextTick && std::abs(begin - *nextTick) <= 2.0 * step;
+        const auto first = static_cast<std::int64_t>(std::floor(begin - step + step * sampleTolerance)) + 1;
+        const auto firstPlayable = std::max<std::int64_t>(0, first);
+        const auto bar = firstPlayable / ticksPerBar;
+        const auto requested = currentTonality();
+        const bool samePresetAndKey = playingScores != nullptr && requested.samePresetAndKey(playingTonality);
+        if (!continuous || !samePresetAndKey || requested == playingTonality || requested.isFactory())
+            pendingHarmony.reset();
+        customScores.request(pendingHarmony.value_or(requested));
+        if (requested != playingTonality && (!samePresetAndKey || !continuous || bar != previousBar))
+        {
+            const auto candidate = pendingHarmony.value_or(requested);
+            const auto* available = candidate.isFactory() ? &scores[candidate.preset] : customScores.get(candidate, isNonRealtime());
+            if (available != nullptr)
+            {
+                playingScores = available;
+                playingTonality = candidate;
+                pendingHarmony.reset();
+            }
+            else if (samePresetAndKey && continuous)
+                pendingHarmony = candidate; // Give moving controls a stable value to prepare for the next bar.
+        }
+        previousBar = bar;
+        if (playingScores == nullptr || !requested.samePresetAndKey(playingTonality))
         {
             stop(midi);
             return;
         }
-        const auto& variations = selectedScores->variations;
+        const auto& variations = playingScores->variations;
         const int cycleLength = variations.front().totalTicks;
-        const PerformanceControls controls { read(energy), read(space), read(evolution) };
+        const PerformanceControls controls { effective(Control::energy, energy), effective(Control::space, space),
+                                             effective(Control::evolution, evolution) };
         const bool probeCc1 = read(ccProbe) != 0;
-        const double begin = *ppq * ticksPerBeat;
-        const double step = *bpm * ticksPerBeat / (60.0 * samplesPerSecond);
-        const bool inJourney = read(journeyEnabled) != 0;
+        const bool inJourney = effective(Control::journey, journeyEnabled) != 0;
         JourneyBlock journey;
         int playableSamples = samples;
         if (inJourney)
@@ -397,9 +574,9 @@ public:
                 stop(midi);
                 return;
             }
-            journey = { hostSeconds ? *hostSeconds : *hostSamples / samplesPerSecond,
+            journey = { (hostSeconds ? *hostSeconds : *hostSamples / samplesPerSecond) - journeyOrigin.value_or(0.0),
                         60.0 * read(journeyMinutes), 60.0 / (*bpm * ticksPerBeat),
-                        static_cast<std::uint32_t>(read(genesisSeed)) };
+                        static_cast<std::uint32_t>(effective(Control::seed, genesisSeed)) };
             if (journey.seconds >= journey.duration)
             {
                 stop(midi);
@@ -434,23 +611,22 @@ public:
         const int denominatorPower = std::has_single_bit(denominator) ? std::min(7, std::countr_zero(denominator)) : 2;
         const auto tempo = static_cast<unsigned>(std::clamp(std::llround(60'000'000.0 / std::max(3.58, *bpm)), 1LL, 0xff'ffffLL));
         recorder.timing(playableSamples, samplesPerSecond, step, tempo, numerator, denominatorPower);
-        const bool restart = !nextTick || std::abs(begin - *nextTick) > 2.0 * step || selected != previousTonality
+        const bool harmonyChanged = playingTonality != previousTonality;
+        const bool restart = !continuous || !playingTonality.samePresetAndKey(previousTonality)
             || inJourney != wasInJourney || (inJourney && journey.seed != currentJourneySeed);
-        previousTonality = selected;
+        previousTonality = playingTonality;
         wasInJourney = inJourney;
         currentJourneySeed = journey.seed;
         nextTick = begin + samples * step;
 
-        const auto first = static_cast<std::int64_t>(std::floor(begin - step + step * sampleTolerance)) + 1;
         const auto last = static_cast<std::int64_t>(std::floor(begin + (playableSamples - 1 + sampleTolerance) * step));
-        const auto firstPlayable = std::max<std::int64_t>(0, first);
         const auto playbacks = readSlots(drumTemplates.play());
         const LayerScore* pulse = nullptr;
         if (controls.space >= 40)
             for (const auto& playback : playbacks)
                 if (playback.route.enabled && playback.route.type == static_cast<int>(Layer::pulse) && playback.density >= 50)
                 {
-                    pulse = &variations[playback.route.variation].layers[static_cast<std::size_t>(Layer::pulse)];
+                    pulse = &playingScores->layer(Layer::pulse, playback.route.variation, playback.route.style);
                     break;
                 }
         const bool inTail = inJourney && journey.seconds >= journeyTailStart(journey.duration);
@@ -459,7 +635,8 @@ public:
         for (std::size_t slot = 0; slot < orbitalSlots; ++slot)
         {
             const auto routing = playbacks[slot].route;
-            changed[slot] = restart || routing != previousRouting[slot];
+            changed[slot] = restart || routing != previousRouting[slot]
+                || (harmonyChanged && routing.type != static_cast<int>(Layer::drums));
             if (changed[slot])
                 stopSlot(slot, midi, 0);
             previousRouting[slot] = routing;
@@ -481,10 +658,9 @@ public:
                 continue;
             const auto* drumTemplate = playbacks[slot].drumTemplate;
             const auto& track = drumTemplate != nullptr ? drumTemplate->score
-                : routing.type == static_cast<int>(Layer::drums)
-                ? selectedScores->drumGrooves[routing.variation] : variations[routing.variation].layers[routing.type];
+                : playingScores->layer(static_cast<Layer>(routing.type), routing.variation, routing.style);
             const int trackCycle = drumTemplate != nullptr ? drumTemplate->cycleTicks : cycleLength;
-            if (changed[slot] && first >= 0 && playableSamples > 0 && (!inTail || playbacks[slot].locked)
+            if (!panicked && changed[slot] && first >= 0 && playableSamples > 0 && (!inTail || playbacks[slot].locked)
                 && routing.type != static_cast<int>(Layer::drums))
                 chase(track, slot, static_cast<int>(first % cycleLength), playbacks[slot], controls, journey, pulse, sendProbe(routing), midi);
             if (firstPlayable > last)
@@ -522,8 +698,11 @@ public:
             const auto layer = static_cast<Layer>(playback.route.type);
             const auto& note = event.score->notes[event.boundary.note];
             if (event.boundary.onset)
-                startNote(note, event.boundary.note, event.slot, event.sample,
-                          playback, controls, journey, pulse, 0, sendProbe(playback.route), midi);
+            {
+                if (!panicked || event.sample > 0)
+                    startNote(note, event.boundary.note, event.slot, event.sample,
+                              playback, controls, journey, pulse, 0, sendProbe(playback.route), midi);
+            }
             else if (playback.locked || !sustainsThroughJourneyTail(layer) || !inJourney
                      || journey.seconds + event.sample / samplesPerSecond < journeyTailStart(journey.duration))
                 endNote(event.boundary.note, event.slot, event.sample, midi);
@@ -544,6 +723,10 @@ public:
         const TakeRecorder::Block capture(recorder, !isNonRealtime());
         audio.clear();
         midi.clear();
+        conductor.reset();
+        conductorNextBeat.reset();
+        journeyOrigin.reset();
+        startJourneyOnPlay = false;
         if (audio.getNumSamples() > 0)
             stop(midi);
     }
@@ -553,6 +736,7 @@ public:
         if (const auto xml = state.copyState().createXml())
         {
             appendDrumTemplates(*xml, drumTemplates.snapshot());
+            xml->createNewChildElement(conductorTag)->addTextElement(encodeConductorProfile(conductorState.snapshot()));
             copyXmlToBinary(*xml, data);
         }
     }
@@ -563,9 +747,36 @@ public:
             try
             {
                 auto templates = decodeDrumTemplates(*xml);
+                auto profile = factoryControls(false);
+                if (const auto* child = xml->getChildByName(conductorTag))
+                {
+                    auto decoded = decodeConductorProfile(child->getAllSubText());
+                    if (!decoded)
+                        return;
+                    profile = std::move(*decoded);
+                }
+                xml->deleteAllChildElementsWithTagName(conductorTag);
                 xml->deleteAllChildElementsWithTagName(drumTemplateTag);
-                state.replaceState(juce::ValueTree::fromXml(*xml));
+                auto restored = juce::ValueTree::fromXml(*xml);
+                const auto restoreDefaultIfMissing = [&](const juce::String& id, int value) {
+                    if (!restored.getChildWithProperty("id", id).isValid())
+                    {
+                        juce::ValueTree parameter("PARAM");
+                        parameter.setProperty("id", id, nullptr);
+                        parameter.setProperty("value", value, nullptr);
+                        restored.appendChild(parameter, nullptr);
+                    }
+                };
+                for (const auto* id : { tensionId, gravityId })
+                    restoreDefaultIfMissing(id, usePresetHarmony);
+                for (std::size_t slot = 0; slot < orbitalSlots; ++slot)
+                    for (const auto style : { Setting::motifStyle, Setting::pulseStyle })
+                        restoreDefaultIfMissing(parameterId(slot, style), 0);
+                conductorParameters.discard();
+                state.replaceState(restored);
                 drumTemplates.replace(std::move(templates));
+                conductorState.replace(profile);
+                rebaseConductor.store(true, std::memory_order_release);
             }
             catch (const std::exception&)
             {
@@ -574,6 +785,317 @@ public:
     }
 
 private:
+    Position positionAtSample(Position position, int offset, double beatStep) const
+    {
+        if (offset != 0 && position)
+        {
+            if (const auto ppq = position->getPpqPosition())
+                position->setPpqPosition(*ppq + offset * beatStep);
+            if (const auto seconds = position->getTimeInSeconds())
+                position->setTimeInSeconds(*seconds + offset / samplesPerSecond);
+            if (const auto sample = position->getTimeInSamples())
+                position->setTimeInSamples(*sample + offset);
+        }
+        return position;
+    }
+
+    void timerCallback() override
+    {
+        if (!isNonRealtime())
+            conductorParameters.flush();
+    }
+
+    void valueChanged(ControlTarget target, int value, int hostValue) noexcept override
+    {
+        if (!isNonRealtime())
+            conductorParameters.publish(target, value, hostValue);
+    }
+
+    void publishConductorStatus() noexcept
+    {
+        if (conductorActive)
+            for (std::size_t index = 0; index < controlValueCount; ++index)
+            {
+                const auto kind = index / orbitalSlots;
+                const auto slot = index % orbitalSlots;
+                if (slot == 0 || controlInfo[kind].perSlot)
+                    conductorState.effective[index].store(conductor.value({ static_cast<Control>(kind), static_cast<int>(slot) }),
+                                                          std::memory_order_relaxed);
+            }
+        conductorState.active.store(conductorActive, std::memory_order_relaxed);
+        conductorState.pending.store(static_cast<int>(conductor.pending()), std::memory_order_relaxed);
+        const auto target = conductor.nextPending();
+        conductorState.nextTarget.store(target ? static_cast<int>(target->index()) : -1, std::memory_order_relaxed);
+        conductorState.ramps.store(static_cast<int>(conductor.rampCount()), std::memory_order_relaxed);
+        conductorState.overflow.store(conductor.overflowed(), std::memory_order_relaxed);
+    }
+
+    std::optional<double> nextChordBeat(double beat)
+    {
+        const auto selected = currentTonality();
+        const auto* palette = selected.samePresetAndKey(playingTonality) ? playingScores
+            : selected.isFactory() ? &scores[selected.preset] : nullptr;
+        if (palette == nullptr || beat < 0.0)
+            return {};
+        const auto& score = palette->variations.front();
+        const double length = score.totalTicks / static_cast<double>(ticksPerBeat);
+        const double cycle = std::floor(beat / length) * length;
+        const int bar = static_cast<int>((beat - cycle) / beatsPerBar);
+        const auto next = std::ranges::upper_bound(score.chords, bar, {}, &ChordSpan::startBar);
+        return cycle + (next == score.chords.end() ? length : next->startBar * beatsPerBar);
+    }
+
+    void renderWithConductor(int samples, const Position& position, juce::MidiBuffer& midi)
+    {
+        const int channel = read(conductorChannel);
+        const bool profileChanged = conductorState.copyMappings(mappingVersion, mappingCache, mappingCount);
+        if (profileChanged || channel != configuredChannel)
+        {
+            conductor.configure(std::span(mappingCache).first(mappingCount), channel);
+            configuredChannel = channel;
+        }
+        if (conductorState.cancel.exchange(false, std::memory_order_acq_rel))
+            conductor.cancelPending();
+
+        const double secondsPerSample = 1.0 / std::max(samplesPerSecond, 1000.0);
+        const double beat = position ? position->getPpqPosition().orFallback(0.0) : 0.0;
+        const double tempo = position ? position->getBpm().orFallback(0.0) : 0.0;
+        const bool playing = position && position->getIsPlaying() && position->getPpqPosition()
+            && std::isfinite(beat) && std::abs(beat) <= 1.0e9
+            && std::isfinite(tempo) && tempo > 0.0 && tempo <= 1000.0;
+        const double beatStep = playing ? tempo * secondsPerSample / 60.0 : 0.0;
+        const double songSeconds = position ? position->getTimeInSeconds().orFallback(
+            position->getTimeInSamples().orFallback(0) * secondsPerSample) : 0.0;
+
+        const bool jump = playing && (!conductorNextBeat || std::abs(beat - *conductorNextBeat) > 2.0 * beatStep);
+        if (jump || (!playing && conductorNextBeat))
+        {
+            conductor.reset();
+            if (isNonRealtime())
+            {
+                conductor.rebase();
+                conductorParameters.sync(conductor);
+            }
+            journeyOrigin.reset();
+        }
+        if (playing && startJourneyOnPlay)
+        {
+            journeyOrigin = songSeconds;
+            startJourneyOnPlay = false;
+        }
+        conductorNextBeat = playing ? std::optional<double>(beat + samples * beatStep) : std::nullopt;
+
+        struct AtSample { int sample; ControlInput input; };
+        std::array<AtSample, 256> inputs;
+        std::size_t count = 0;
+        bool overrun = false;
+        const bool learning = conductorState.learning.load(std::memory_order_acquire) >= 0;
+        std::optional<ControlInput> lastFiltered;
+        for (const auto event : midi)
+        {
+            if (event.numBytes < 3)
+                continue;
+            const int type = event.data[0] & 0xf0;
+            const int sourceChannel = (event.data[0] & 15) + 1;
+            if (type != 0x80 && type != 0x90 && type != 0xb0)
+                continue;
+            const ControlInput input { type == 0xb0 ? MidiControlType::cc : MidiControlType::note,
+                sourceChannel, event.data[1], event.data[2], type == 0x80 || (type == 0x90 && event.data[2] == 0) };
+            // Learn from the incoming MIDI before applying the performance channel filter.
+            if (learning)
+            {
+                conductorState.observe(input, true);
+                continue;
+            }
+            if (channel != 0 && sourceChannel != channel)
+            {
+                lastFiltered = input;
+                continue;
+            }
+            lastFiltered.reset();
+            if (count == inputs.size())
+            {
+                overrun = true;
+                break;
+            }
+            inputs[count++] = { std::clamp(event.samplePosition, 0, samples - 1), input };
+        }
+        midi.clear();
+        const ControlClock origin { playing ? beat : 0.0, std::isfinite(songSeconds) ? songSeconds : 0.0,
+                                    conductorElapsed, playing };
+        conductorElapsed += samples * secondsPerSample;
+        if (overrun)
+        {
+            conductor.reset();
+            panicRequested = conductorActive;
+            publishConductorStatus();
+            conductorState.overflow.store(true, std::memory_order_relaxed);
+            renderSlice(samples, position, midi);
+            return;
+        }
+
+        std::size_t nextInput = 0;
+        for (int offset = 0; offset < samples;)
+        {
+            auto clock = origin;
+            clock.beat += offset * beatStep;
+            clock.seconds += offset * secondsPerSample;
+            clock.elapsed += offset * secondsPerSample;
+            conductor.advance(clock);
+            while (nextInput < count && inputs[nextInput].sample == offset)
+            {
+                const auto input = inputs[nextInput++].input;
+                if (conductorState.observe(input, true) || !conductorActive)
+                    continue;
+                if (clock.playing)
+                {
+                    clock.nextChord = nextChordBeat(clock.beat);
+                    clock.nextPhase.reset();
+                    if (conductor.value({ Control::journey }) != 0)
+                    {
+                        const double duration = 60.0 * read(journeyMinutes);
+                        const double start = journeyOrigin.value_or(0.0);
+                        const auto next = std::ranges::upper_bound(journeyPhaseEnds, (clock.seconds - start) / duration + 1.0e-8);
+                        if (next != journeyPhaseEnds.end())
+                            clock.nextPhase = start + *next * duration;
+                    }
+                }
+                conductor.receive(input, clock);
+            }
+            const int next = std::min(nextInput < count ? inputs[nextInput].sample : samples,
+                                      std::max(offset + 1, conductor.nextSample(origin, beatStep, secondsPerSample, samples)));
+            sliceMidi.clear();
+            renderSlice(next - offset, positionAtSample(position, offset, beatStep), sliceMidi);
+            midi.addEvents(sliceMidi, 0, -1, offset);
+            offset = next;
+        }
+        if (lastFiltered)
+            conductorState.observe(*lastFiltered, false);
+        publishConductorStatus();
+    }
+
+    void regenerate(int slot) noexcept
+    {
+        if (conductor.value({ Control::lock, slot }) != 0)
+            return;
+        if (read(slot, Setting::type) == static_cast<int>(Layer::drums))
+        {
+            const auto* templates = drumTemplates.play();
+            if (templates != nullptr && (*templates)[slot])
+                return;
+            const int current = static_cast<int>(drumGrooveFor(conductor.value({ Control::drumGroove, slot }),
+                conductor.value({ Control::variation, slot }), conductor.value({ Control::drumStyle, slot })));
+            setGroove(slot, (current + 1) % drumGrooveCount);
+        }
+        else
+            conductor.set({ Control::variation, slot }, (conductor.value({ Control::variation, slot }) + 1) % orbitalVariations);
+    }
+
+    void setGroove(int slot, int groove) noexcept
+    {
+        if (groove < legacyDrumGrooveCount)
+        {
+            conductor.set({ Control::drumGroove, slot }, groove + 1);
+            conductor.set({ Control::drumStyle, slot }, 0);
+        }
+        else
+            conductor.set({ Control::drumStyle, slot }, groove - legacyDrumGrooveCount + 1);
+    }
+
+    void conductGenesis() noexcept
+    {
+        GenesisSettings settings;
+        settings.preset = read(preset);
+        settings.controls = { conductor.value({ Control::energy }), conductor.value({ Control::space }),
+                              conductor.value({ Control::evolution }) };
+        for (int slot = 0; slot < static_cast<int>(orbitalSlots); ++slot)
+            settings.slots[slot] = { static_cast<Layer>(read(slot, Setting::type)), conductor.value({ Control::enabled, slot }) != 0,
+                conductor.value({ Control::lock, slot }) != 0, conductor.value({ Control::variation, slot }),
+                conductor.value({ Control::density, slot }), conductor.value({ Control::velocity, slot }) };
+        const auto result = generateUniverse(settings, static_cast<std::uint32_t>(conductor.value({ Control::seed })));
+        conductor.set({ Control::energy }, result.controls.energy);
+        conductor.set({ Control::space }, result.controls.space);
+        conductor.set({ Control::evolution }, result.controls.evolution);
+        const auto* templates = drumTemplates.play();
+        for (int slot = 0; slot < static_cast<int>(orbitalSlots); ++slot)
+        {
+            const auto& part = result.slots[slot];
+            if (!part.enabled || part.locked)
+                continue;
+            if (part.type == Layer::drums)
+            {
+                if (templates == nullptr || !(*templates)[slot])
+                    setGroove(slot, part.variant);
+            }
+            else
+                conductor.set({ Control::variation, slot }, part.variant);
+            conductor.set({ Control::density, slot }, part.density);
+            conductor.set({ Control::velocity, slot }, part.velocity);
+        }
+    }
+
+    void gesture(Control command, const ControlClock& clock) noexcept
+    {
+        const auto ramp = [&](ControlTarget target, int value, double beats)
+        {
+            conductor.startRamp(target, value, beats, true, {}, clock);
+        };
+        switch (command)
+        {
+            case Control::build: ramp({ Control::energy }, 75, 8); ramp({ Control::space }, 25, 8); ramp({ Control::evolution }, 65, 16); break;
+            case Control::breakdown: ramp({ Control::energy }, 35, 4); ramp({ Control::space }, 65, 4); break;
+            case Control::bloom: ramp({ Control::energy }, 66, 8); ramp({ Control::evolution }, 75, 8); break;
+            case Control::dissolve: ramp({ Control::energy }, 20, 16); ramp({ Control::space }, 90, 16); break;
+            default: return;
+        }
+        for (int slot = 0; slot < static_cast<int>(orbitalSlots); ++slot)
+        {
+            if (conductor.value({ Control::lock, slot }) || !conductor.value({ Control::enabled, slot }))
+                continue;
+            const auto layer = static_cast<Layer>(read(slot, Setting::type));
+            const bool rhythm = layer == Layer::bass || layer == Layer::drums || layer == Layer::pulse;
+            if (command == Control::breakdown && rhythm)
+                ramp({ Control::density, slot }, 25, 4);
+            if (command == Control::build && rhythm)
+                ramp({ Control::density, slot }, 85, 8);
+            if (command == Control::bloom && (layer == Layer::ethereal || layer == Layer::particles))
+                ramp({ Control::density, slot }, 94, 8);
+            if (command == Control::dissolve && !sustainsThroughJourneyTail(layer))
+                ramp({ Control::density, slot }, 0, 16);
+        }
+    }
+
+    void execute(ControlTarget target, const ControlClock& clock) noexcept override
+    {
+        conductorState.lastCommand.store(static_cast<int>(target.control), std::memory_order_relaxed);
+        switch (target.control)
+        {
+            case Control::panic: panicRequested = true; break;
+            case Control::markCapture: markCaptureRequested = true; break;
+            case Control::genesis: conductGenesis(); break;
+            case Control::rollSeed:
+                conductor.set({ Control::seed }, (static_cast<std::uint32_t>(conductor.value({ Control::seed })) * 1664525u
+                                               + 1013904223u) % 1'000'000u);
+                break;
+            case Control::regenerateSelected: regenerate(conductorState.selectedSlot.load(std::memory_order_relaxed)); break;
+            case Control::regenerateAll:
+                for (int slot = 0; slot < static_cast<int>(orbitalSlots); ++slot)
+                    regenerate(slot);
+                break;
+            case Control::restartJourney:
+                conductor.set({ Control::journey }, 1);
+                if (clock.playing)
+                {
+                    journeyOrigin = clock.seconds;
+                    nextTick.reset();
+                }
+                else
+                    startJourneyOnPlay = true;
+                break;
+            default: gesture(target.control, clock); break;
+        }
+    }
+
     static int read(const std::atomic<float>& parameter) noexcept
     {
         return static_cast<int>(parameter.load(std::memory_order_relaxed));
@@ -584,6 +1106,16 @@ private:
         return read(*slotParameters[slot][static_cast<std::size_t>(setting)]);
     }
 
+    int effective(Control control, const std::atomic<float>& fallback) const noexcept
+    {
+        return conductorActive ? conductor.value({ control }) : read(fallback);
+    }
+
+    int effective(Control control, std::size_t slot, Setting fallback) const noexcept
+    {
+        return conductorActive ? conductor.value({ control, static_cast<int>(slot) }) : read(slot, fallback);
+    }
+
     std::array<Playback, orbitalSlots> readSlots(const DrumTemplates* templates) const
     {
         std::array<Playback, orbitalSlots> result{};
@@ -591,16 +1123,20 @@ private:
         bool anySolo = false;
         for (std::size_t slot = 0; slot < orbitalSlots; ++slot)
         {
-            const bool enabled = read(slot, Setting::enabled) != 0;
+            const bool enabled = effective(Control::enabled, slot, Setting::enabled) != 0;
             const int type = read(slot, Setting::type);
-            const int variation = read(slot, Setting::variation);
+            const int variation = effective(Control::variation, slot, Setting::variation);
             const int pattern = type == static_cast<int>(Layer::drums)
-                ? static_cast<int>(drumGrooveFor(read(slot, Setting::drumGroove), variation, read(slot, Setting::drumRhythm)))
+                ? static_cast<int>(drumGrooveFor(effective(Control::drumGroove, slot, Setting::drumGroove), variation,
+                                                effective(Control::drumStyle, slot, Setting::drumRhythm)))
                 : variation;
-            solo[slot] = enabled && read(slot, Setting::solo) != 0;
+            const int style = type == static_cast<int>(Layer::motif) ? read(slot, Setting::motifStyle)
+                : type == static_cast<int>(Layer::pulse) ? read(slot, Setting::pulseStyle) : 0;
+            solo[slot] = enabled && effective(Control::solo, slot, Setting::solo) != 0;
             anySolo |= solo[slot];
-            result[slot] = { { type, read(slot, Setting::channel), read(slot, Setting::octave), pattern, enabled },
-                             read(slot, Setting::density), read(slot, Setting::velocity), read(slot, Setting::locked) != 0 };
+            result[slot] = { { type, read(slot, Setting::channel), read(slot, Setting::octave), pattern, enabled, style },
+                             effective(Control::density, slot, Setting::density), effective(Control::velocity, slot, Setting::velocity),
+                             effective(Control::lock, slot, Setting::locked) != 0 };
             if (enabled && type == static_cast<int>(Layer::drums))
             {
                 for (std::size_t voice = 0; voice < drumVoices.size(); ++voice)
@@ -843,9 +1379,13 @@ private:
     const std::atomic<float>& energy = *state.getRawParameterValue(energyId);
     const std::atomic<float>& space = *state.getRawParameterValue(spaceId);
     const std::atomic<float>& evolution = *state.getRawParameterValue(evolutionId);
+    const std::atomic<float>& tension = *state.getRawParameterValue(tensionId);
+    const std::atomic<float>& gravity = *state.getRawParameterValue(gravityId);
     const std::atomic<float>& journeyEnabled = *state.getRawParameterValue("journeyEnabled");
     const std::atomic<float>& journeyMinutes = *state.getRawParameterValue("journeyMinutes");
     const std::atomic<float>& genesisSeed = *state.getRawParameterValue("genesisSeed");
+    const std::atomic<float>& conductorEnabled = *state.getRawParameterValue(conductorEnabledId);
+    const std::atomic<float>& conductorChannel = *state.getRawParameterValue(conductorChannelId);
     std::array<std::array<const std::atomic<float>*, slotSettings>, orbitalSlots> slotParameters{};
     std::array<std::array<HeldNote, maximumDrumTemplatePolyphony>, orbitalSlots> active{};
     std::array<std::array<unsigned char, 128>, 16> owners{};
@@ -855,15 +1395,34 @@ private:
     std::array<int, orbitalSlots> lastModulationValue{};
     TakeRecorder recorder;
     DrumTemplateStore drumTemplates;
+    ConductorState conductorState;
+    ConductorParameters conductorParameters { state };
+    Conductor conductor { *this };
+    juce::MidiBuffer sliceMidi, barMidi;
+    std::array<ControlMapping, maximumControlMappings> mappingCache;
+    std::size_t mappingCount = 0;
+    unsigned mappingVersion = 0;
+    int configuredChannel = -1;
+    std::atomic<bool> rebaseConductor { false };
+    bool conductorActive = false, panicRequested = false, markCaptureRequested = false, startJourneyOnPlay = false;
+    double conductorElapsed = 0.0;
+    std::optional<double> conductorNextBeat, journeyOrigin;
     std::atomic<unsigned> activity { 0 };
     PerformanceStatus performance;
     juce::Optional<double> nextTick;
     double samplesPerSecond = 0.0;
-    Tonality previousTonality { -1, 0, 0 };
+    Tonality previousTonality { -1, 0, 0, 0, 0 }, playingTonality = previousTonality;
+    std::optional<Tonality> pendingHarmony;
+    const PresetScores* playingScores = nullptr;
+    std::int64_t previousBar = -1;
     bool wasInJourney = false;
     std::uint32_t currentJourneySeed = 0;
-    Tonality currentTonality() const { return tonality(read(preset), read(rootOverride), read(scaleOverride)); }
-    CustomScores customScores { [this] { return currentTonality(); }, performance };
+    Tonality currentTonality() const
+    {
+        return tonality(read(preset), read(rootOverride), read(scaleOverride),
+                        effective(Control::tension, tension), effective(Control::gravity, gravity));
+    }
+    CustomScores customScores { performance };
 };
 }
 

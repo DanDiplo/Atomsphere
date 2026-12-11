@@ -2,6 +2,7 @@
 
 #include "plugin/OrbitalParameters.h"
 #include "plugin/DrumTemplateStore.h"
+#include "plugin/ConductorState.h"
 
 #include <algorithm>
 #include <charconv>
@@ -19,6 +20,8 @@ inline juce::String encodeUniverse(const juce::AudioProcessorValueTreeState& sta
     {
         if (const auto* parameter = dynamic_cast<juce::RangedAudioParameter*>(candidate))
         {
+            if (parameter->getParameterID() == conductorEnabledId || parameter->getParameterID() == conductorChannelId)
+                continue;
             auto* entry = root.createNewChildElement("Parameter");
             entry->setAttribute("id", parameter->getParameterID());
             // Store the raw value so later builds can add choices without rescaling old presets.
@@ -45,7 +48,10 @@ inline bool decodeUniverse(juce::AudioProcessorValueTreeState& state, DrumTempla
             continue;
         if (!entry->hasTagName("Parameter"))
             return false;
-        auto* parameter = state.getParameter(entry->getStringAttribute("id"));
+        const auto id = entry->getStringAttribute("id");
+        if (id == conductorEnabledId || id == conductorChannelId)
+            continue;
+        auto* parameter = state.getParameter(id);
         if (parameter == nullptr)
             continue;
         const auto value = entry->getStringAttribute("value").toStdString();
@@ -73,14 +79,16 @@ inline bool decodeUniverse(juce::AudioProcessorValueTreeState& state, DrumTempla
         return false;
     }
 
-    // Universe files from before the rhythm update did not store a style override or kit mapping.
+    const auto restoreDefaultIfMissing = [&](juce::RangedAudioParameter* parameter) {
+        if (std::ranges::none_of(changes, [parameter](const auto& change) { return change.first == parameter; }))
+            changes.emplace_back(parameter, parameter->getDefaultValue());
+    };
+    for (const auto* id : { tensionId, gravityId })
+        restoreDefaultIfMissing(state.getParameter(id));
+    // Older Universe files omit newer styles and kit settings.
     for (std::size_t slot = 0; slot < orbitalSlots; ++slot)
         for (std::size_t setting = static_cast<std::size_t>(Setting::drumRhythm); setting < slotSettings; ++setting)
-        {
-            auto* parameter = state.getParameter(parameterId(slot, static_cast<Setting>(setting)));
-            if (std::ranges::none_of(changes, [parameter](const auto& change) { return change.first == parameter; }))
-                changes.emplace_back(parameter, parameter->getDefaultValue());
-        }
+            restoreDefaultIfMissing(state.getParameter(parameterId(slot, static_cast<Setting>(setting))));
 
     for (const auto& [parameter, value] : changes)
     {

@@ -2,20 +2,24 @@
 
 #include "plugin/AtomsphereLookAndFeel.h"
 #include "plugin/PerformanceView.h"
+#include "plugin/ConductorPanel.h"
 
 namespace atomsphere::plugin
 {
 class TakeRecorder;
 class DrumTemplateStore;
+class HarmonyMacroAttachment;
 
 class OrbitalEditor final : public juce::AudioProcessorEditor, private juce::Timer
 {
 public:
     OrbitalEditor(juce::AudioProcessor&, juce::AudioProcessorValueTreeState&, const std::atomic<unsigned>&,
-                  const TakeRecorder&, const PerformanceStatus&, DrumTemplateStore&);
+                  const TakeRecorder&, const PerformanceStatus&, DrumTemplateStore&, ConductorState&);
     ~OrbitalEditor() override;
     void resized() override;
     void paint(juce::Graphics&) override;
+    void mouseDown(const juce::MouseEvent&) override;
+    void mouseDoubleClick(const juce::MouseEvent&) override;
 
 private:
     void bindSlot(std::size_t slot);
@@ -42,12 +46,15 @@ private:
     const TakeRecorder& recorder;
     const PerformanceStatus& performance;
     DrumTemplateStore& drumTemplates;
+    ConductorState& conductor;
     AtomsphereLookAndFeel look;
     PerformanceView performanceView;
+    ConductorPanel conductorPanel;
     std::size_t currentSlot = 0;
     juce::Label title, selected, orbitalsLabel, tonalLabel, harmonyLabel, harmonyValue,
                 tempoLabel, tempoValue, typeLabel, channelLabel, variationLabel, seedLabel, captureStatus, journeyStatus, templateName;
     juce::ComboBox preset, rootPicker, scalePicker, type, channel, variation, drumGroove, captureWindow, ccShape;
+    juce::ComboBox motifStyle, pulseStyle;
     juce::Slider seed, journeyMinutes;
     juce::ToggleButton generate { "Generate notes" }, cc { "Test CC1" };
     juce::ToggleButton enabled { "Enabled" }, solo { "Solo" }, locked { "Lock variation" };
@@ -57,23 +64,30 @@ private:
     juce::TextButton genesisButton { "Genesis" }, rollSeed { "Roll seed" }, captureButton { "Save MIDI capture" };
     juce::TextButton saveUniverse { "Save Universe" }, openUniverse { "Open Universe" }, helpButton { "Help" };
     juce::ToggleButton details { "Orbital settings" }, reducedMotion { "Reduced motion" };
+    juce::ToggleButton showConductor { "Conductor" };
     juce::ToggleButton journey { "Journey mode" };
     juce::ToggleButton ccEnabled { "CC modulation" };
     std::array<OrbitalRow, orbitalSlots> slots;
-    std::array<juce::Label, 3> macroLabels, settingLabels;
-    std::array<juce::Slider, 3> macroSliders, settingSliders;
+    std::array<juce::Label, 5> macroLabels;
+    std::array<juce::Slider, 5> macroSliders;
+    std::array<juce::Label, 2> harmonyPresetIndicators;
+    std::array<juce::Label, 3> settingLabels;
+    std::array<juce::Slider, 3> settingSliders;
     std::array<juce::Label, 4> ccLabels;
     std::array<juce::Slider, 4> ccSliders;
     std::unique_ptr<ComboAttachment> presetAttachment, typeAttachment, channelAttachment, variationAttachment, captureAttachment;
     std::unique_ptr<ComboAttachment> rootAttachment, scaleAttachment, ccShapeAttachment;
+    std::unique_ptr<ComboAttachment> motifStyleAttachment, pulseStyleAttachment;
     std::unique_ptr<ButtonAttachment> generateAttachment, ccAttachment, enabledAttachment, soloAttachment, lockAttachment,
                                       ccEnabledAttachment, motionAttachment, journeyAttachment;
     std::unique_ptr<SliderAttachment> seedAttachment, journeyMinutesAttachment;
-    std::array<std::unique_ptr<SliderAttachment>, 3> macroAttachments, settingAttachments;
+    std::array<std::unique_ptr<SliderAttachment>, 3> macroAttachments;
+    std::array<std::unique_ptr<HarmonyMacroAttachment>, 2> harmonyMacroAttachments;
+    std::array<std::unique_ptr<SliderAttachment>, 3> settingAttachments;
     std::array<std::unique_ptr<SliderAttachment>, 4> ccSliderAttachments;
     std::unique_ptr<juce::FileChooser> chooser;
     juce::Rectangle<int> contextPanel, controlsPanel, footerPanel;
-    bool showingBassStyles = false;
+    std::optional<Layer> variationGenerator;
     juce::TooltipWindow tooltips { this };
 };
 }

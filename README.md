@@ -36,6 +36,26 @@ In a Journey, the loop starts with its anchors, brings in the main pattern and s
 
 The template travels with a saved REAPER project or Universe file. A Universe containing a MIDI template uses version 2, and Atomsphere still reads version 1 files.
 
+## Conductor MIDI controls
+
+Open **Conductor** beside **Orbital settings** and enable it. Conductor defaults to MIDI channel 16. Select **Omni** to receive other channels, and set individual mapping channels where needed. Older projects start with Conductor disabled.
+
+Put the control MIDI on the Atomsphere track before the instrument, or send it from a separate MIDI-only track. [Atomsphere-Conductor.rpp](templates/reaper/Atomsphere-Conductor.rpp) includes a recorded control item and eight MIDI sends. To play it from a controller enabled in REAPER, arm **Atomsphere | Generate**. The track already monitors all MIDI inputs and Conductor listens in **Omni**. Its Drums track uses ReaSynth as a routing probe and can take a GM drum instrument.
+
+On an existing track, choose **Input: MIDI → your keyboard → All channels**, arm the track and turn on record monitoring. Match Conductor’s input to the channel shown by its MIDI monitor, or choose **Omni**. Keep the control route one-way. Route Atomsphere’s generated channels 1–8 to instrument tracks as usual.
+
+The **Keyboard** profile uses MIDI notes 60–67 to toggle Orbitals 1–8. Notes 68–71 cue Build, Breakdown, Bloom and Dissolve at the next bar. Notes 72–76 send Panic, cue Genesis, cue regeneration, restart Journey and mark the MIDI capture. **Pads** uses the same layout starting at MIDI note 36. Both profiles map CC1 to Energy, CC11 to Space and CC74 to Evolution. Move a fader through the current value to pick it up.
+
+Right-click a supported control to see its assignments and open **MIDI Learn**. Learn shows the incoming channel and offers to switch Conductor to that channel when its current filter would block the mapping. The Conductor panel can also add, edit, learn and remove mappings. Mappings can set a range, invert values, toggle, hold, use note velocity, step parameters, or ramp with an optional return value. Each input can control several targets. When the same input and channel overlap for a target, the table marks the extra assignment as a conflict and playback uses the first one.
+
+**Tension** favours more or less harmonically unstable chords. **Gravity** changes the pull toward the tonal centre. Each dial shows its value and displays a small **Preset** label while following the selected preset. Double-click the ring to resume following the preset. Drag, type a value from 0 to 100, automate the host parameter, or right-click the dial to learn a MIDI input. The new harmony takes over at a bar boundary once ready, from the current play position.
+
+Queued controls can run at the next beat, four-beat bar, four-bar phrase, chord change or Journey phase boundary. Chord and phase timing require an available boundary. Transport jumps and stops clear pending commands, momentary controls and unfinished ramps. Panic releases the plug-in’s held notes and clears its queue immediately. Momentary controls also time out after 30 seconds if a release never arrives.
+
+Commands take effect at their MIDI or musical boundary during playback. Completed changes update the existing DAW parameters. A later manual edit or automation change takes authority and rearms CC pickup. The Conductor table shows live values during ramps and momentary holds. Gestures can change shared macros and shape unlocked Orbitals. Active profiles are project-specific, can be named and exported as versioned JSON, and stay in place when opening a Universe.
+
+Conductor’s restart command starts its Journey clock at the current play position. Use the DAW transport to start playback. Map **Mark MIDI capture** to drop a marker into the retrospective MIDI export, then use **Save MIDI capture** to write the file.
+
 ## Journey mode
 
 Enable **Journey mode**, set a duration, and play from the start of the REAPER project. The default is **15 minutes**. Foundation and Drone begin quietly, the other parts emerge into the middle, and the texture thins towards the end. In the outro, unlocked Orbitals stop starting new notes and the held Foundation and Drone voices release in stages. The receiving instruments supply the release and reverb tails while REAPER continues playing.
@@ -76,7 +96,9 @@ Build the VST3 with `.\scripts\build-windows.ps1`. Add `build/windows-x64/Atomsp
 | Pulse | 5 | Sparse rhythmic accents with shifting subdivisions |
 | Ethereal | 6 | Slowly arriving high notes and occasional dyads |
 
-Select an Orbital in the editor to set its generator, MIDI channel, enable, solo, density, octave and velocity trim. Slots 7 and 8 start disabled. A generator may be used in more than one slot. **Regenerate** cycles the selected slot through three seeded variations of its part, and **Lock variation** holds the selected variant in the editor. Variations share the same harmony. When you change a slot's output, update the source-channel filter for its REAPER send. The template remaps each source channel to channel 1 on its receiver.
+Select an Orbital in the editor to set its generator, MIDI channel, enable, solo, density, octave and velocity trim. Slots 7 and 8 start disabled. A generator may be used in more than one slot. **Regenerate** cycles the selected slot through its choices, and **Lock variation** holds the selected choice. Foundation offers **Original**, **Looser**, and **Loosest**, with progressively more note staggering and velocity variation. Drone, Particles, and Ethereal offer **Original**, **Alternate A**, and **Alternate B**, three seeded versions of the part that share the same harmony. Bass and Drums have named styles and grooves. When you change a slot's output, update the source-channel filter for its REAPER send. The template remaps each source channel to channel 1 on its receiver.
+
+**Motif** offers **Short phrases**, **Long phrases**, and **Call and response**. **Pulse** offers **Straight**, **Triplet**, and **Syncopated**. Each style has three takes. **Regenerate** plays the next take in the selected style, and **Classic** gives you the three original versions. The **Variation** automation parameter and Conductor target select the take for these two Orbitals.
 
 The three included presets each supply a score that repeats after 512 four-beat bars. **Energy** changes decorative activity, **Space** leaves longer gaps, and **Evolution** changes selected motif and particle pitches.
 
@@ -117,6 +139,7 @@ JUCE 9 modules are available under AGPLv3 or the JUCE licence. The bundled Stein
 
 ```powershell
 .\scripts\verify-reaper.ps1
+.\scripts\verify-reaper.ps1 -Conductor
 ```
 
 The script starts a separate REAPER instance with a profile under `build/reaper`. It records the six default Orbitals and optional Bass at 120 and 60 BPM, checks shared-note cleanup, and verifies a generator change and reassignment to MIDI channel 16. It also checks CC routing and state reload, measures shared and independent Bass and kick attacks, checks remapped and muted drum voices, measures the Journey outro, and compares two offline renders. Use `-UpdateTemplate` to refresh the Bass project after a passing run.
