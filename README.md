@@ -14,19 +14,31 @@ Open [Atomsphere-Bass.rpp](templates/reaper/Atomsphere-Bass.rpp), select **Orbit
 
 Bass plays a monophonic line between MIDI notes 28 and 43 before the octave setting. Choose **Dub** for sustained anchors and offbeat replies, **Trip-hop** for a laid-back line with ghost notes and passing tones, or **Progressive** for an ostinato with octave movement and pickups into upcoming chords. Density, octave, velocity trim, and CC modulation apply as on other Orbitals.
 
+For more movement, double-click **Orbital 7** and choose a Bass **Style**. **Dub Bounce** leaves space for the side stick, lands with the late kick and answers it on the next bar. **Ambient Flow** groups eight eighth notes into 3+3+2, shifts the accents in the second bar and leads into chord changes. **Rhythm presets** pairs them with **Dub Ambient** and **Progressive Ambient** drums respectively. The CLI equivalents are `--rhythm dub-bounce` and `--rhythm ambient-flow`.
+
 ## Optional Drums
 
 Double-click **Orbital 8**, choose **Drums** as the generator, and turn on **Enabled**. Add a MIDI-only send from channel **8 → 1** to a separate drum instrument in REAPER. The default kit uses General MIDI note numbers. Use **Kit mapping** in the Drums settings to select a voice and enter a MIDI note from 0 to 127, or `-1` to disable it.
 
 Choose a **Groove** or press **Regenerate** to step through the list. Bass and kick share selected accents and leave space for independent notes. **Four on the Floor** keeps a quarter-note kick pattern in Endless playback at full density. **Energy** adds detail, **Space** leaves room for the other Orbitals, and **Evolution** brings in alternate notes and occasional fills. Genesis can choose a different groove, density and velocity trim.
 
-Hi-hats keep a regular subdivision through each groove. Dub Ambient uses offbeat quarters, After Hours uses swung eighths, and Broken Beat uses sixteenths. Accents shift across the bar and soften at the start of an answering bar. Open hats accent individual hits. Lowering Density brings the subdivision down to eighths or quarters, and breakdowns leave the hat pulse out entirely.
+Hi-hats keep a regular subdivision through each groove. Dub Ambient uses offbeat quarters, After Hours uses swung eighths, and Broken Beat uses sixteenths. In breakdowns, two quiet closed hats per bar keep the groove's timing. They also carry the beat between widely spaced kicks as Journey introduces and withdraws the drums. Density at zero silences the part. Imported MIDI keeps its own rests.
+
+A soft crash (GM 49) can mark the return after a 32-bar phrase. At Evolution 60 or higher, a lighter ride (GM 51) can mark selected halfway points. Energy, Space, Density and Journey can thin these accents. Use **Kit mapping → Crash** to remap the note or enter `-1` to mute it.
 
 Half-time and the Trip-hop grooves use quiet pickups into selected backbeats. Increasing Energy brings up the main drum strokes while keeping the ghost notes soft. Evolution adds short phrase-ending fills, with a second hit in some grooves at higher settings. Journey keeps fills for the expansion.
 
+**Chord changes.** Bass and Drums share occasional pickups into a new chord root, at least eight bars apart. The bass can add a scale step into its existing pickup. Drums use one or two quiet strokes, leaving existing eight-bar endings and breakdowns alone. Try **Evolution 50** for the first stroke or **70** for occasional pairs. These pickups need Energy of at least 43, Space of 65 or less and Density of at least 50. Journey reserves them for Expansion. The Director can leave a pickup out during a Breath.
+
+**Motif and backbeat.** The first hat gets a slight lift when a Motif phrase comes in. In Journey's Expansion, the main side stick becomes a light snare (GM 38) and returns to side stick (GM 37) in Resolution. Ghost strokes keep their original voices. Endless keeps its usual backbeat. These changes work with Musical Director on or off and leave imported drum templates alone.
+
+In [Atomsphere-Chord-Pickups-AB.rpp](examples/Atomsphere-Chord-Pickups-AB.rpp), start at **9:15** and press **T** with both rhythm items selected to compare Dub Bounce before and after. Listen for the pickup at **9:21.8**, the Motif at **9:34.2** and the rim at **9:46.9**. Replace the Drums track's ReaSynth guide with a GM kit for percussion sounds.
+
 Open **Rhythm presets** in the Orbital settings to apply a matched Bass and Drums pair. **Submerged** pairs Dub bass with offbeat hats and rim shots. **After Hours** pairs melodic Trip-hop bass with swung hats and a delayed snare. **Emergence** pairs a Progressive ostinato with percussion that builds and dissolves, and switches on Journey at the current duration. Presets use the active Bass and Drums slots or enable their default slots 7 and 8 when available. Match the MIDI sends in REAPER to the slots' output channels.
 
-Saved Bass variation values 1, 2 and 3 now play Dub, Trip-hop and Progressive. Existing Drum groove automation keeps its original seven choices and positions. The three added grooves use the **Drum style** automation parameter, and older sessions and Universe files open with the default kit mapping.
+Saved Bass variation values 1, 2 and 3 play Dub, Trip-hop and Progressive. The **Bass style** automation parameter selects **Use Variation**, **Dub Bounce** or **Ambient Flow**. Existing Drum groove automation keeps its original seven choices and positions. The three added grooves use the **Drum style** automation parameter, and older sessions and Universe files open with the default kit mapping.
+
+In [Atomsphere-Rhythm-AB.rpp](examples/Atomsphere-Rhythm-AB.rpp), press **T** with both rhythm items selected. Takes A and B compare Dub with Dub Bounce. C and D compare Progressive with Ambient Flow. A and C use the earlier drum patterns. Start at **5:48.75** and listen for the breakdown at **5:56.25** and return at **6:00**. Replace the Drums track's pitched ReaSynth guide with a GM kit for drum sounds.
 
 ### Import a MIDI drum template
 
@@ -55,6 +67,20 @@ Queued controls can run at the next beat, four-beat bar, four-bar phrase, chord 
 Commands take effect at their MIDI or musical boundary during playback. Completed changes update the existing DAW parameters. A later manual edit or automation change takes authority and rearms CC pickup. The Conductor table shows live values during ramps and momentary holds. Gestures can change shared macros and shape unlocked Orbitals. Active profiles are project-specific, can be named and exported as versioned JSON, and stay in place when opening a Universe.
 
 Conductor’s restart command starts its Journey clock at the current play position. Use the DAW transport to start playback. Map **Mark MIDI capture** to drop a marker into the retrospective MIDI export, then use **Save MIDI capture** to write the file.
+
+## Musical Director
+
+Switch on **Musical Director** beside **Journey mode** in the bottom row. It works in Endless and Journey playback. The **Focus** readout shows which part leads the current bar. With the switch off, including when loading older projects and Universes, playback keeps its previous arrangement.
+
+The Director looks at eight bars at a time. It gives Motif room, lets Particles or Ethereal answer, and brings Pulse forward through melodic gaps. **Breath** signals a pause before a returning phrase. In the last two beats, selected Particle, Pulse, bass and percussion details may rest. Foundation, Drone, rhythm anchors, imported drum templates and locked Orbitals retain their usual performance. Space and Evolution shape the contrast. Thematic and Reply to Motif are optional.
+
+Open the [Afterglow Director comparison](examples/Atomsphere-Musical-Director-AB.rpp) at **8:00**. Take A has the Director off. Press `T` with the six upper items selected to switch to B, then replay. Listen at **8:06** for Pulse and Particles to drop away just before the three-note Motif returns. Both takes use the same harmony and instruments.
+
+The CLI accepts `--director` with `ensemble`. To recreate take B, run
+
+```powershell
+atomsphere_cli ensemble --preset afterglow --bars 240 --bpm 64 --journey --director --energy 71 --space 45 --evolution 45 --motif-style "Short phrases" --motif-take 2 --thematic-motif --particle-replies --rhythm after-hours --output director.mid
+```
 
 ## Journey mode
 

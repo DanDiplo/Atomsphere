@@ -33,6 +33,40 @@ Phrase phraseAt(int bar, int bars, std::uint32_t seed)
     return { bar, bars, group != 0 && variation != 0 };
 }
 
+enum class LeadIn { none, single, pair };
+
+// Bass and drums consult the same harmony and seed, even when chosen independently.
+// Leave at least eight bars between gestures and keep the breakdown clear.
+std::vector<LeadIn> chordLeadIns(const Composition& harmony, std::uint32_t seed)
+{
+    std::vector<LeadIn> result(harmony.totalTicks / ticksPerBar);
+    Random choice(seed ^ 0x3d29ad71u);
+    int nextAllowed = 4;
+    for (std::size_t i = 1; i < harmony.chords.size(); ++i)
+    {
+        const auto& arrival = harmony.chords[i];
+        const int bar = arrival.startBar;
+        if (bar < nextAllowed || bar >= static_cast<int>(result.size()) || bar % 32 == 0
+            || arrival.chord.root == harmony.chords[i - 1].chord.root)
+            continue;
+        const auto draw = choice.next(4);
+        if (draw == 0)
+            continue;
+        result[bar - 1] = draw == 1 ? LeadIn::pair : LeadIn::single;
+        nextAllowed = bar + 8;
+    }
+    return result;
+}
+
+void coordinatePickup(PerformanceNote& note, bool extra)
+{
+    note.role = Role::leadIn;
+    note.minimumEnergy = 43;
+    note.maximumSpace = 65;
+    note.minimumEvolution = extra ? 68 : 45;
+    note.minimumDensity = extra ? 75 : 50;
+}
+
 enum class Tone { root, fifth, octave, third, seventh, passing, approach, pickup, pedal, ghost };
 
 struct BassStep
@@ -57,6 +91,37 @@ constexpr std::array<BassStep, 5> progressive {{
     BassStep { 0, 418, Tone::root, 77, Role::anchor }, { 5, 225, Tone::octave, 67 },
     { 8, 232, Tone::root, 74 }, { 11, 130, Tone::fifth, 64, Role::colour },
     { 14, 154, Tone::seventh, 58, Role::colour }
+}};
+
+// Leave beat three clear for the side stick. The first bar leans into the late
+// Dub Ambient kick, then the answer hangs back over the missing kick.
+constexpr std::array<BassStep, 4> dubBounce {{
+    BassStep { 0, 462, Tone::root, 80, Role::anchor }, { 6, 158, Tone::fifth, 65 },
+    { 10, 62, Tone::ghost, 38, Role::colour }, { 11, 398, Tone::root, 76 }
+}};
+constexpr std::array<BassStep, 4> dubAnswer {{
+    BassStep { 0, 588, Tone::root, 77, Role::anchor }, { 7, 94, Tone::third, 58 },
+    { 10, 306, Tone::fifth, 70 }, { 15, 88, Tone::approach, 52, Role::colour }
+}};
+// A 3+3+2 eighth-note figure, displaced in the second bar to make room
+// for the quarter-note kick and to anticipate the next harmony.
+constexpr std::array<BassStep, 4> ambientFlow {{
+    BassStep { 0, 610, Tone::root, 75, Role::anchor }, { 6, 465, Tone::fifth, 66 },
+    { 12, 228, Tone::third, 61 }, { 15, 78, Tone::passing, 44, Role::colour }
+}};
+constexpr std::array<BassStep, 4> flowAnswer {{
+    BassStep { 0, 486, Tone::root, 73, Role::anchor }, { 5, 354, Tone::third, 59 },
+    { 10, 357, Tone::fifth, 68 }, { 14, 200, Tone::seventh, 54, Role::colour }
+}};
+
+struct BassPattern
+{
+    std::span<const BassStep> first, second;
+    int bars, offset;
+};
+constexpr std::array<BassPattern, bassStyleCount> bassPatterns {{
+    { dub, dub, 4, 0 }, { tripHop, tripHop, 2, 9 }, { progressive, progressive, 8, -5 },
+    { dubBounce, dubAnswer, 4, 10 }, { ambientFlow, flowAnswer, 8, -4 }
 }};
 
 int nearest(int target, PitchClasses allowed)
@@ -115,6 +180,37 @@ int bassPitch(Tone tone, int direction, int previous, const Chord& chord, const 
         case Tone::ghost: return previous;
     }
     return anchor;
+}
+
+// Approach the existing pickup (or the next root) by one scale step. Only use
+// an actual gap, so turning Evolution down restores the full original gates.
+void addBassLeadIn(std::vector<PerformanceNote>& notes, int bar, int offset, const Chord& next, PitchClasses scale)
+{
+    const int start = bar * ticksPerBar + 13 * subdivision + offset;
+    const auto following = std::ranges::lower_bound(notes, start, {}, &PerformanceNote::start);
+    if (following == notes.begin() || std::prev(following)->end > start - 2
+        || (following != notes.end() && following->start < start + 100))
+        return;
+    const int root = nearest(32, pitchClass(next.root) & scale);
+    if (root < 0)
+        return;
+    const int target = following == notes.end() ? root : following->pitch;
+    const int previous = std::prev(following)->pitch;
+    const auto& range = layerRoutes[static_cast<std::size_t>(Layer::bass)];
+    const int direction = previous < target || (previous == target && target < root) ? -1 : 1;
+    for (int sign : { direction, -direction })
+    {
+        int pitch = target + sign;
+        while (pitch >= range.low && pitch <= range.high && !containsPitch(scale, pitch))
+            pitch += sign;
+        if (pitch < range.low || pitch > range.high || pitch == previous || std::abs(pitch - previous) > 5
+            || (pitch == root && target != root))
+            continue;
+        PerformanceNote note { start, start + 94, pitch, 49 };
+        coordinatePickup(note, false);
+        notes.insert(following, note);
+        return;
+    }
 }
 
 struct DrumHit
@@ -215,11 +311,8 @@ bool hat(int pitch) { return pitch == 42 || pitch == 44 || pitch == 46; }
 
 std::vector<PerformanceNote> planBass(const Preset& preset, const Composition& harmony, BassStyle style)
 {
-    const std::array<std::span<const BassStep>, 3> patterns { dub, tripHop, progressive };
-    const auto steps = patterns[static_cast<std::size_t>(style)];
-    constexpr std::array lengths { 4, 2, 8 };
-    constexpr std::array pockets { 0, 9, -5 };
-    const auto styleIndex = static_cast<std::size_t>(style);
+    const auto& pattern = bassPatterns.at(static_cast<std::size_t>(style));
+    const auto leads = chordLeadIns(harmony, preset.harmony.seed);
     const auto scale = preset.harmony.strictScale ? scalePitchClasses(preset.harmony.root, preset.harmony.scale)
                                                 : static_cast<PitchClasses>(0xfff);
     auto chord = harmony.chords.begin();
@@ -234,9 +327,9 @@ std::vector<PerformanceNote> planBass(const Preset& preset, const Composition& h
         const auto following = std::next(chord);
         const auto* nextChord = following != harmony.chords.end() && following->startBar == bar + 1
             ? &following->chord : nullptr;
-        const auto phrase = phraseAt(bar, lengths[styleIndex], preset.harmony.seed);
+        const auto phrase = phraseAt(bar, pattern.bars, preset.harmony.seed);
         const int direction = phrase.answer() ? 1 : -1;
-        for (auto step : steps)
+        for (auto step : bar % 2 == 0 ? pattern.first : pattern.second)
         {
             if (phrase.breakdown() && step.role != Role::anchor)
                 continue;
@@ -244,9 +337,13 @@ std::vector<PerformanceNote> planBass(const Preset& preset, const Composition& h
                 continue;
             if (step.tone == Tone::approach && nextChord == nullptr && !phrase.answer())
                 continue;
-            if (style == BassStyle::progressive && nextChord != nullptr && step.step == 14)
+            if ((style == BassStyle::progressive || style == BassStyle::ambientFlow) && nextChord != nullptr && step.step == 14)
                 step.tone = Tone::pickup;
-            if (phrase.answer() && phrase.alternate && step.step == 7)
+            if (style == BassStyle::dubBounce && phrase.answer() && phrase.alternate && step.step == 10)
+                step.tone = Tone::octave;
+            if (style == BassStyle::ambientFlow && step.step == 15 && !phrase.alternate)
+                continue;
+            if (style == BassStyle::dub && phrase.answer() && phrase.alternate && step.step == 7)
             {
                 step.step += 1;
                 step.tone = Tone::octave;
@@ -260,7 +357,7 @@ std::vector<PerformanceNote> planBass(const Preset& preset, const Composition& h
                 step.tone = Tone::pedal;
             if (style == BassStyle::progressive && phrase.answer() && step.step == 11)
                 step.step = 10;
-            const int offset = step.role == Role::anchor ? 0 : pockets[styleIndex]
+            const int offset = step.role == Role::anchor ? 0 : pattern.offset
                 + static_cast<int>(humanise.next(5)) - 2;
             const int start = bar * ticksPerBar + std::max(0, step.step * subdivision + offset);
             const int end = std::min(start + step.length, (bar + 1) * ticksPerBar - 4);
@@ -280,24 +377,30 @@ std::vector<PerformanceNote> planBass(const Preset& preset, const Composition& h
             notes.push_back(note);
             previous = pitch;
         }
+        if (nextChord && leads[bar] != LeadIn::none)
+            addBassLeadIn(notes, bar, pattern.offset, *nextChord, scale);
     }
     return notes;
 }
 
-std::vector<PerformanceNote> planDrums(const Preset& preset, int totalTicks, DrumGroove style)
+std::vector<PerformanceNote> planDrums(const Preset& preset, const Composition& harmony, DrumGroove style)
 {
     const auto& pattern = drumPatterns.at(static_cast<std::size_t>(style));
+    const auto leads = chordLeadIns(harmony, preset.harmony.seed);
     const auto seed = preset.harmony.seed ^ (static_cast<std::uint32_t>(style) * 0x9e3779b9u);
     Random humanise(seed ^ 0xb22a7325u);
     Random hatHumanise(seed ^ 0x9ddf4e23u);
+    Random accentsHumanise(seed ^ 0x445dc753u);
+    Random pickupHumanise(seed ^ 0xb31cf52bu);
     std::vector<PerformanceNote> notes;
-    for (int bar = 0; bar < totalTicks / ticksPerBar; ++bar)
+    for (int bar = 0; bar < harmony.totalTicks / ticksPerBar; ++bar)
     {
+        const auto barStart = notes.size();
         const auto phrase = phraseAt(bar, pattern.bars, preset.harmony.seed);
-        const auto add = [&](DrumHit hit, int minimumDensity = 0, int minimumEvolution = 0)
+        const bool reduced = phrase.breakdown() || (style == DrumGroove::sparse && bar % 2 != 0);
+        const auto add = [&](DrumHit hit, Random& random, int minimumDensity = 0, int minimumEvolution = 0, bool timekeeper = false)
         {
             const int swing = hit.step % 4 == 2 ? pattern.swing : 0;
-            auto& random = minimumDensity > 0 ? hatHumanise : humanise;
             const int jitter = minimumDensity > 0 || hit.pitch == 82 ? static_cast<int>(random.next(5)) - 2 : 0;
             const int start = bar * ticksPerBar + std::max(0, hit.step * subdivision + hit.offset + swing + jitter);
             const int length = hit.pitch == 46 ? ticksPerBeat / 2 : hit.pitch == drumKick ? 54 : 38;
@@ -308,6 +411,9 @@ std::vector<PerformanceNote> planDrums(const Preset& preset, int totalTicks, Dru
             note.role = hit.role;
             note.minimumEvolution = minimumEvolution;
             note.minimumDensity = minimumDensity;
+            note.timekeeper = timekeeper;
+            if (hit.pitch == drumRim && hit.role == Role::figure && !phrase.breakdown())
+                note.expansionPitch = drumSnare;
             notes.push_back(note);
         };
 
@@ -327,26 +433,63 @@ std::vector<PerformanceNote> planDrums(const Preset& preset, int totalTicks, Dru
                 hit.pitch = 39;
             if (style == DrumGroove::progressive && hit.pitch == drumKick && hit.step == 4 && bar % 2 == 0)
                 continue;
-            add(hit);
+            add(hit, humanise);
         }
         if (phrase.fill())
         {
             for (std::size_t index = 0; index < pattern.ending.size(); ++index)
-                add(pattern.ending[index], 0, index + 1 == pattern.ending.size() ? 50 : 68);
+                add(pattern.ending[index], humanise, 0, index + 1 == pattern.ending.size() ? 50 : 68);
         }
         else if (phrase.answer() && !phrase.breakdown() && pattern.pickup.step >= 0)
         {
-            add(pattern.pickup);
+            add(pattern.pickup, humanise);
         }
 
-        if (phrase.breakdown() || (style == DrumGroove::sparse && bar % 2 != 0))
-            continue;
+        // An existing phrase ending already answers the bass. Else tuck a soft
+        // stroke into an unoccupied sixteenth, avoiding kick, rim and shaker flams.
+        if (leads[bar] != LeadIn::none && !phrase.fill())
+        {
+            const auto freeStep = [&](int step) {
+                const int tick = bar * ticksPerBar + step * subdivision;
+                return std::none_of(notes.begin() + barStart, notes.end(), [tick](const auto& n) {
+                    return std::abs(n.start - tick) < subdivision / 2;
+                });
+            };
+            const bool snare = style == DrumGroove::tripHop || style == DrumGroove::afterHours
+                            || style == DrumGroove::brokenBeat;
+            const bool early = freeStep(13);
+            if (early || freeStep(15))
+            {
+                add({ early ? 13 : 15, snare ? drumSnare : drumRim, 36, Role::leadIn, snare ? 12 : 6 }, pickupHumanise);
+                coordinatePickup(notes.back(), false);
+                if (early && leads[bar] == LeadIn::pair && style != DrumGroove::sparse && freeStep(15))
+                {
+                    add({ 15, 45, 41, Role::leadIn, 9 }, pickupHumanise);
+                    coordinatePickup(notes.back(), true);
+                }
+            }
+        }
+
+        // Keep extra strokes on their own stream so the rest of the kit stays in its pocket.
+        if (bar > 0 && bar % 32 == 0)
+            add({ 0, drumCrash, style == DrumGroove::sparse ? 44 : 55, Role::colour }, accentsHumanise, 0, 30);
+        else if (bar % 32 == 16 && phrase.alternate && style != DrumGroove::lazyShuffle)
+            add({ 0, 51, 46, Role::colour }, accentsHumanise, 0, 60);
+
         const auto& hats = pattern.hats;
         const int openStep = phrase.answer() && phrase.alternate ? (hats.openStep + 8) % 16 : hats.openStep;
         constexpr std::array accents { 7, -8, 0, -5 };
         constexpr std::array handTiming { 0, 3, -3, 2 };
         for (int step = hats.firstStep; step < 16; step += hats.spacing)
         {
+            const bool timekeeper = (step - hats.firstStep) % 8 == 0;
+            if (reduced)
+            {
+                if (timekeeper)
+                    add({ step, drumHat, hats.velocity - (step < 8 ? 5 : 10), Role::figure, hats.offset },
+                        accentsHumanise, 1, 0, true);
+                continue;
+            }
             const int division = (step - hats.firstStep) % 4;
             const bool open = step == openStep && (style != DrumGroove::sparse || bar % 4 == 2);
             const bool pedal = step == hats.pedalStep && bar % 2 == 0;
@@ -354,9 +497,9 @@ std::vector<PerformanceNote> planDrums(const Preset& preset, int totalTicks, Dru
             const int accent = open ? 25 : pedal ? -3 : accents[division];
             const int beat = step / 4;
             const int phraseAccent = phrase.answer() ? (beat < 2 ? -3 : 2) : 0;
-            const int density = division % 2 != 0 ? 85 : division == 2 ? 52 : bar % 2 == 0 ? 1 : 26;
+            const int density = division % 2 != 0 ? 85 : division == 2 ? 52 : timekeeper || bar % 2 == 0 ? 1 : 26;
             const int velocity = hats.velocity + accent + hats.beatAccents[beat] + phraseAccent;
-            add({ step, pitch, velocity, Role::figure, hats.offset + handTiming[division] }, density);
+            add({ step, pitch, velocity, Role::figure, hats.offset + handTiming[division] }, hatHumanise, density, 0, timekeeper);
         }
     }
 

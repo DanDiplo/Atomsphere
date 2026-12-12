@@ -36,6 +36,7 @@ private:
     void showDrumTemplateMenu();
     void importDrumTemplate(std::size_t slot);
     void setDrumGroove(std::size_t slot, int groove);
+    void setBassStyle(std::size_t slot, int style);
 
     using ButtonAttachment = juce::AudioProcessorValueTreeState::ButtonAttachment;
     using SliderAttachment = juce::AudioProcessorValueTreeState::SliderAttachment;
@@ -53,7 +54,7 @@ private:
     std::size_t currentSlot = 0;
     juce::Label title, selected, orbitalsLabel, tonalLabel, harmonyLabel, harmonyValue,
                 tempoLabel, tempoValue, typeLabel, channelLabel, variationLabel, seedLabel, captureStatus, journeyStatus, templateName;
-    juce::ComboBox preset, rootPicker, scalePicker, type, channel, variation, drumGroove, captureWindow, ccShape;
+    juce::ComboBox preset, rootPicker, scalePicker, type, channel, variation, bassStyle, drumGroove, captureWindow, ccShape;
     juce::ComboBox motifStyle, pulseStyle;
     juce::Slider seed, journeyMinutes;
     juce::ToggleButton generate { "Generate notes" }, cc { "Test CC1" };
@@ -65,7 +66,7 @@ private:
     juce::TextButton saveUniverse { "Save Universe" }, openUniverse { "Open Universe" }, helpButton { "Help" };
     juce::ToggleButton details { "Orbital settings" }, reducedMotion { "Reduced motion" };
     juce::ToggleButton showConductor { "Conductor" };
-    juce::ToggleButton journey { "Journey mode" };
+    juce::ToggleButton director { "Musical Director" }, journey { "Journey mode" };
     juce::ToggleButton ccEnabled { "CC modulation" };
     juce::ToggleButton thematicMotif { "Thematic" };
     juce::ToggleButton particleReplies { "Reply to Motif" };
@@ -81,7 +82,7 @@ private:
     std::unique_ptr<ComboAttachment> rootAttachment, scaleAttachment, ccShapeAttachment;
     std::unique_ptr<ComboAttachment> motifStyleAttachment, pulseStyleAttachment;
     std::unique_ptr<ButtonAttachment> generateAttachment, ccAttachment, enabledAttachment, soloAttachment, lockAttachment,
-                                      ccEnabledAttachment, motionAttachment, journeyAttachment;
+                                      ccEnabledAttachment, motionAttachment, directorAttachment, journeyAttachment;
     std::unique_ptr<ButtonAttachment> thematicMotifAttachment, particleRepliesAttachment;
     std::unique_ptr<SliderAttachment> seedAttachment, journeyMinutesAttachment;
     std::array<std::unique_ptr<SliderAttachment>, 3> macroAttachments;

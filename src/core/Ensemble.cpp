@@ -622,9 +622,16 @@ LayerScore indexNotes(std::vector<PerformanceNote> notes)
     std::ranges::stable_sort(notes, {}, &PerformanceNote::start);
     score.notes = std::move(notes);
     score.boundaries.reserve(score.notes.size() * 2);
+    int densityIndex = 0;
     for (std::size_t index = 0; index < score.notes.size(); ++index)
     {
-        const auto note = score.notes[index];
+        auto& note = score.notes[index];
+        if (note.role != PerformanceNote::Role::leadIn)
+        {
+            if (index != static_cast<std::size_t>(densityIndex))
+                note.densityIndex = densityIndex;
+            ++densityIndex;
+        }
         score.boundaries.push_back({ note.start, index, true });
         score.boundaries.push_back({ note.end, index, false });
         score.longestNote = std::max(score.longestNote, note.end - note.start);
@@ -670,7 +677,7 @@ std::span<const Preset> ensemblePresets()
 int performancePitch(const PerformanceNote& note, const PerformanceControls& controls) noexcept
 {
     if (controls.energy < note.minimumEnergy || controls.space > note.maximumSpace || controls.evolution < note.minimumEvolution)
-        return -1;
+        return note.timekeeper ? drumHat : -1;
     return controls.evolution >= note.evolutionThreshold ? note.evolvedPitch : note.pitch;
 }
 
@@ -679,6 +686,8 @@ int performanceVelocity(const PerformanceNote& note, Layer layer, const Performa
     if (layer != Layer::drums || note.importedDrumHit)
         return note.velocity;
     const int energy = controls.energy - PerformanceControls{}.energy;
+    if (note.timekeeper && (controls.energy < note.minimumEnergy || controls.space > note.maximumSpace))
+        return std::clamp(std::min(note.velocity, 40) + energy / 5 - 8, 1, 127);
     const int trim = energy / (note.role >= PerformanceNote::Role::colour ? 12 : 5);
     return std::clamp(note.velocity + trim, 1, 127);
 }
@@ -712,12 +721,24 @@ LayerScore composePulseStyle(const Preset& preset, const Composition& harmony, P
     return indexNotes(styledPulse(preset, harmony, style, take));
 }
 
+LayerScore composeBassStyle(const Preset& preset, const Composition& harmony, BassStyle style)
+{
+    if (static_cast<int>(style) < 0 || static_cast<int>(style) >= bassStyleCount)
+        throw std::invalid_argument("Unknown bass style.");
+    return indexNotes(planBass(preset, harmony, style));
+}
+
 LayerScore composeDrumGroove(const Preset& preset, int totalTicks, DrumGroove groove)
+{
+    return composeDrumGroove(preset, Composition { {}, {}, totalTicks }, groove);
+}
+
+LayerScore composeDrumGroove(const Preset& preset, const Composition& harmony, DrumGroove groove)
 {
     const int index = static_cast<int>(groove);
     if (index < 0 || index >= drumGrooveCount)
         throw std::invalid_argument("Unknown drum groove.");
-    return indexNotes(planDrums(preset, totalTicks, groove));
+    return indexNotes(planDrums(preset, harmony, groove));
 }
 
 EnsembleScore composeEnsemble(const Preset& preset, int bars, int variation)
@@ -738,13 +759,13 @@ EnsembleScore composeEnsemble(const Preset& preset, const Composition& harmony, 
     auto pulse = pulseNotes(performance, harmony, motif);
     auto ethereal = etherealNotes(performance, harmony, motif);
     auto drone = droneNotes(performance, harmony);
-    auto bass = planBass(preset, harmony, static_cast<BassStyle>(variation));
-    auto drums = composeDrumGroove(preset, harmony.totalTicks, static_cast<DrumGroove>(variation));
+    auto bass = composeBassStyle(preset, harmony, static_cast<BassStyle>(variation));
+    auto drums = composeDrumGroove(preset, harmony, static_cast<DrumGroove>(variation));
     auto foundation = foundationNotes(harmony, variation);
     return { harmony.totalTicks, harmony.chords, {
         indexNotes(std::move(foundation)), indexNotes(std::move(drone)), indexNotes(std::move(particles)),
         indexNotes(std::move(motif)), indexNotes(std::move(pulse)), indexNotes(std::move(ethereal)),
-        indexNotes(std::move(bass)), std::move(drums)
+        std::move(bass), std::move(drums)
     } };
 }
 }

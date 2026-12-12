@@ -1,6 +1,7 @@
 #include "core/MidiFile.h"
 #include "core/Journey.h"
 #include "core/Foreground.h"
+#include "core/MusicalDirector.h"
 #include "core/DrumTemplate.h"
 
 #include <algorithm>
@@ -247,7 +248,7 @@ void checkForeground()
     PerformanceNote lead { 480, 840, 74, 55, 40, 70 };
     lead.recallPitch = PerformanceNote::recallRest;
     const auto track = indexNotes({ lead });
-    std::array parts { MotifPart { &track, motif }, MotifPart {} };
+    std::array parts { PartView { Layer::motif, &track }, PartView {} };
     const auto trim = [&](Layer type, int tick, PerformanceControls controls = {}, JourneyBlock clock = {}) {
         return foregroundTrim(parts, type, tick, 76, 60, controls, clock);
     };
@@ -271,6 +272,68 @@ void checkForeground()
     check(trim(Layer::particles, 480, {}, clock) == 0, "A Journey rest occupied the foreground.");
     parts[0].locked = true;
     check(trim(Layer::particles, 480, {}, clock) > 0, "A locked Motif lost its foreground.");
+}
+
+void checkMusicalDirector()
+{
+    constexpr int entry = 8 * ticksPerBar;
+    const auto theme = indexNotes({ { entry, entry + 100, 67, 55, 40 }, { entry + 240, entry + 400, 71, 51, 40 },
+                                    { entry + 960, entry + 1200, 69, 50, 40 } });
+    const auto pulse = indexNotes({ { 0, 80, 55, 40 }, { ticksPerBar, ticksPerBar + 80, 55, 40 },
+                                    { entry - 120, entry - 60, 55, 40 } });
+    const auto reply = indexNotes({ { entry + ticksPerBar, entry + ticksPerBar + 120, 86, 44 } });
+    const auto sustain = indexNotes({ { 10 * ticksPerBar, 12 * ticksPerBar, 88, 42 } });
+    MusicalDirector setup;
+    setup.parts[0] = { Layer::pulse, &pulse };
+    setup.parts[2] = { Layer::particles, &reply };
+    setup.parts[5] = { Layer::ethereal, &sustain };
+    setup.parts[7] = { Layer::motif, &theme };
+    auto director = setup;
+    const auto first = director.at(0, {}, {});
+    const auto second = director.at(ticksPerBar, {}, {});
+    check(first.focus == Focus::pulse && second.focus == Focus::pulse && first.lift < second.lift,
+          "Pulse did not build across a melodic gap.");
+    const auto breath = director.at(entry - 120, {}, {});
+    const auto statement = director.at(entry, {}, {});
+    check(breath.focus == Focus::breath && statement.focus == Focus::motif && statement.returning,
+          "The Director missed a return across an eight-bar boundary.");
+    check(director.at(entry + ticksPerBar, {}, {}).focus == Focus::particles
+          && director.at(entry + 2 * ticksPerBar, {}, {}).focus == Focus::ethereal, "Missing melodic handoff.");
+    check(director.at(entry - 120, {}, {}) == breath && director.at(entry, {}, {}) == statement,
+          "Seeking changed the arrangement.");
+    auto detail = pulse.notes.back();
+    check(breath.velocity(Layer::pulse, detail, 40) == 0 && breath.velocity(Layer::particles, detail, 40, true) == 40
+          && breath.velocity(Layer::bass, detail, 40) == 40 && breath.velocity(Layer::drums, detail, 40) == 40,
+          "A breath must keep explicit replies and rhythm anchors.");
+    detail.role = PerformanceNote::Role::fill;
+    check(breath.velocity(Layer::drums, detail, 40) == 0, "A fill masked the returning melody.");
+    detail.importedDrumHit = true;
+    check(breath.velocity(Layer::drums, detail, 40) == 40, "The Director edited an imported hit.");
+    auto muted = setup;
+    muted.parts[7].density = 0;
+    auto quiet = setup;
+    auto opening = setup;
+    const JourneyBlock clock { 30.0, 900.0, 1.0 / 512, 84291 };
+    check(muted.at(entry - 120, {}, {}).focus == Focus::pulse
+          && quiet.at(entry - 120, { 30, 25, 50 }, {}).focus == Focus::pulse
+          && opening.at(entry, {}, clock).focus != Focus::motif, "A filtered phrase took the lead.");
+    auto locked = setup;
+    locked.parts[7].locked = true;
+    check(locked.at(entry, {}, clock).focus == Focus::motif, "The Director ignored an audible locked phrase.");
+    MusicalDirector solo;
+    solo.parts[7] = setup.parts[7];
+    check(solo.at(entry, {}, {}) == Direction{}, "The Director altered a solo performance.");
+
+    const auto score = composeEnsemble(ensemblePresets()[1], 240);
+    const EnsembleExport off { .includeRhythm = true, .journey = true, .particleReplies = true };
+    auto on = off;
+    on.director = true;
+    const auto midi = encodeEnsembleMidi(score, {}, 64, on);
+    check(midi != encodeEnsembleMidi(score, {}, 64, off) && midi == encodeEnsembleMidi(score, {}, 64, on),
+          "The Director had no effect or changed on replay.");
+    for (const auto layer : { Layer::foundation, Layer::drone })
+        check(renderEnsembleLayer(score, layer, {}, 64, on) == renderEnsembleLayer(score, layer, {}, 64, off),
+              "The Director changed the sustained bed.");
 }
 
 void checkThematicResolution()
@@ -382,7 +445,7 @@ void checkHiHatPulse()
             if (note.pitch != drumHat && note.pitch != 44 && note.pitch != 46)
                 continue;
             const int bar = note.start / ticksPerBar;
-            const int gridTick = first + hits[bar] * spacing;
+            const int gridTick = first + hits[bar] * (bar == 31 ? ticksPerBar / 2 : spacing);
             const int offset = gridTick % ticksPerBeat == ticksPerBeat / 2 ? swing : 0;
             check(std::abs(note.start % ticksPerBar - gridTick - offset) <= 10, "A hi-hat hit fell outside its pocket.");
             check(note.start >= previousEnd && note.end > note.start, "Hi-hat voices overlapped or played a zero-length note.");
@@ -401,10 +464,55 @@ void checkHiHatPulse()
         for (int bar = 0; bar < bars; ++bar)
         {
             if (bar == 31)
-                check(hits[bar] == 0, "The breakdown did not rest the hi-hats.");
+                check(hits[bar] == 2 && opens[bar] == 0, "The breakdown lost its quiet half-bar pulse.");
             else
                 check(hits[bar] == hitsPerBar && quarters[bar] == 4 && eighths[bar] == std::min(8, hitsPerBar)
                       && opens[bar] == 1, "Hi-hat accents or density broke the subdivision.");
+        }
+    }
+}
+
+void checkDrumContinuity()
+{
+    constexpr int bars = 100;
+    constexpr auto slot = static_cast<std::size_t>(Layer::drums);
+    const auto& preset = ensemblePresets().front();
+    const PerformanceControls thin { 8, 95, 70 };
+    for (int i = 0; i < drumGrooveCount; ++i)
+    {
+        const auto groove = static_cast<DrumGroove>(i);
+        EnsembleScore score { bars * ticksPerBar, {}, {} };
+        auto& kit = score.layers[slot];
+        kit = composeDrumGroove(preset, score.totalTicks, groove);
+        std::array<int, bars> ticks{}, crashes{};
+        for (const auto& note : kit.notes)
+        {
+            const int bar = note.start / ticksPerBar;
+            if (note.timekeeper)
+            {
+                check(performancePitch(note, thin) == drumHat && performanceVelocity(note, Layer::drums, thin) <= 32,
+                      "An exposed timekeeping hit should be a soft closed hat.");
+                check(passesDensity(0, slot, 1, note.minimumDensity) && !passesDensity(0, slot, 0, note.minimumDensity),
+                      "The pulse should follow Density down to silence.");
+                ++ticks[bar];
+            }
+            if (note.pitch == drumCrash || (note.pitch == 51 && note.start % ticksPerBar == 0))
+            {
+                check(note.start % ticksPerBar == 0 && bar > 0 && bar % 32 == (note.pitch == drumCrash ? 0 : 16)
+                      && performancePitch(note, thin) < 0 && performancePitch(note, { 80, 25, 0 }) < 0,
+                      "A cymbal accent crowded the phrase or ignored the controls.");
+                crashes[bar] += note.pitch == drumCrash;
+            }
+        }
+        std::array<int, bars> journeyHats{};
+        for (const auto& event : renderEnsembleLayer(score, Layer::drums, thin, 64, { true, true }))
+            if (event.velocity && event.pitch == drumHat)
+                ++journeyHats[event.tick / ticksPerBar];
+        for (int bar = 0; bar < bars; ++bar)
+        {
+            check(ticks[bar] == 2 && journeyHats[bar] == (bar >= 15 && bar < 90 ? 2 : 0),
+                  "Journey lost the pulse or played through its silent edges.");
+            check(crashes[bar] == (bar > 0 && bar % 32 == 0 ? 1 : 0), "Expected one crash after each breakdown.");
         }
     }
 }
@@ -499,10 +607,30 @@ void checkRhythmPresets()
     constexpr auto bassType = static_cast<std::size_t>(Layer::bass);
     constexpr auto drumsType = static_cast<std::size_t>(Layer::drums);
     const PerformanceControls controls { 75, 25, 70 };
+    preset.harmony.bars = bars;
+    const auto harmony = compose(preset.harmony);
     for (const auto& rhythm : rhythmPresets)
     {
-        auto score = composeEnsemble(preset, bars, static_cast<int>(rhythm.bass));
-        score.layers[drumsType] = composeDrumGroove(preset, score.totalTicks, rhythm.drums);
+        auto score = composeEnsemble(preset, harmony, 0);
+        score.layers[bassType] = composeBassStyle(preset, harmony, rhythm.bass);
+        const auto& line = score.layers[bassType].notes;
+        check(line == composeBassStyle(preset, harmony, rhythm.bass).notes, "Bass style was not repeatable.");
+        if (rhythm.bass == BassStyle::dubBounce || rhythm.bass == BassStyle::ambientFlow)
+        {
+            const auto attack = [&](int bar, int step) {
+                const int grid = bar * ticksPerBar + step * ticksPerBeat / 4;
+                return std::ranges::any_of(line, [grid](const auto& note) { return std::abs(note.start - grid) <= 12; });
+            };
+            if (rhythm.bass == BassStyle::dubBounce)
+                check(attack(0, 11) && !attack(1, 11) && attack(1, 10) && !attack(0, 8),
+                      "Dub Bounce lost its late kick or crowded the side stick.");
+            else
+                check(attack(0, 6) && attack(0, 12) && attack(1, 5) && attack(1, 10),
+                      "Ambient Flow lost its rolling figure or answer.");
+            check(std::ranges::count_if(line, [](const auto& n) { return n.start / ticksPerBar == 31; }) == 1,
+                  "The bass played through the drum breakdown.");
+        }
+        score.layers[drumsType] = composeDrumGroove(preset, harmony, rhythm.drums);
         checkTracks(score, preset, controls);
         const auto bass = renderEnsembleLayer(score, Layer::bass, controls, 64);
         const auto drums = renderEnsembleLayer(score, Layer::drums, controls, 64);
@@ -534,9 +662,9 @@ void checkRhythmPresets()
               "Rhythm preset needs both shared attacks and independent Bass and kick notes.");
         check(std::ranges::count(pitches, true) > 3 && std::ranges::count(voices, true) >= 5,
               "Rhythm preset did not use its pitch and kit vocabulary.");
-        if (rhythm.bass == BassStyle::progressive)
+        if (rhythm.bass == BassStyle::progressive || rhythm.bass == BassStyle::ambientFlow)
         {
-            check(pickups > 0, "The Progressive Bass did not anticipate harmony changes.");
+            check(pickups > 0, "The bass did not anticipate harmony changes.");
             const EnsembleExport journey { true, true };
             const auto midi = encodeEnsembleMidi(score, controls, 64, journey);
             check(midi.at(11) == 9 && midi == encodeEnsembleMidi(score, controls, 64, journey),
@@ -546,11 +674,112 @@ void checkRhythmPresets()
             for (const auto& note : performance)
                 if (note.velocity > 0)
                     phaseVoices[static_cast<std::size_t>(journeyPhase(static_cast<double>(note.tick) / score.totalTicks))][note.pitch] = true;
-            check(std::ranges::count(phaseVoices[0], true) == 0 && std::ranges::count(phaseVoices[4], true) == 1
+            check(std::ranges::count(phaseVoices[0], true) == 0 && std::ranges::count(phaseVoices[4], true) == 2
+                  && phaseVoices[4][drumHat] && phaseVoices[4][drumKick]
                   && std::ranges::count(phaseVoices[1], true) < std::ranges::count(phaseVoices[2], true),
                   "Journey did not introduce and withdraw drum voices.");
         }
     }
+}
+
+void checkChordPickups()
+{
+    using Role = PerformanceNote::Role;
+    auto preset = ensemblePresets().front();
+    preset.harmony.bars = 240;
+    const auto harmony = compose(preset.harmony);
+    const auto scale = scalePitchClasses(preset.harmony.root, preset.harmony.scale);
+    const auto verify = [&](const PerformanceNote& note) {
+        const int bar = note.start / ticksPerBar;
+        const auto chord = std::ranges::lower_bound(harmony.chords, bar + 1, {}, &ChordSpan::startBar);
+        check(chord != harmony.chords.end() && chord != harmony.chords.begin() && chord->startBar == bar + 1
+              && chord->chord.root != std::prev(chord)->chord.root && bar % 32 != 31,
+              "Pickup without a root change or inside a breakdown.");
+        check(note.start % ticksPerBar >= 3 * ticksPerBeat && note.end < (bar + 1) * ticksPerBar
+              && note.velocity <= 50 && performancePitch(note, { 80, 25, 80 }) >= 0
+              && performancePitch(note, { 80, 25, 20 }) < 0 && performancePitch(note, { 80, 90, 80 }) < 0
+              && !passesDensity(0, 0, 35, note.minimumDensity), "Pickup ignored timing or performance controls.");
+        for (const auto phase : { 0.1, 0.3, 0.5, 0.7, 0.9 })
+            check(journeyPerformanceNote(Layer::drums, note, 7, 0, 0, phase, false).play == (phase == 0.5),
+                  "A pickup escaped Expansion.");
+    };
+    int shared = 0;
+    for (const auto& rhythm : rhythmPresets)
+    {
+        const auto drums = composeDrumGroove(preset, harmony, rhythm.drums);
+        const auto plain = composeDrumGroove(preset, harmony.totalTicks, rhythm.drums);
+        const auto bass = composeBassStyle(preset, harmony, rhythm.bass);
+        std::size_t original = 0;
+        int lastBar = -8, strokes = 0, runs = 0;
+        for (std::size_t i = 0; i < drums.notes.size(); ++i)
+        {
+            const auto& hit = drums.notes[i];
+            if (hit.role != Role::leadIn)
+            {
+                const auto& base = plain.notes.at(original);
+                check(hit.start == base.start && hit.pitch == base.pitch && hit.velocity == base.velocity
+                      && performanceKey(Layer::drums, hit, i) == original, "A fill reshuffled the underlying groove.");
+                ++original;
+                continue;
+            }
+            verify(hit);
+            const int bar = hit.start / ticksPerBar;
+            if (bar != lastBar)
+            {
+                check(bar - lastBar >= 8 && bar % 8 != 7, "A lead-in crowded another fill.");
+                lastBar = bar;
+                strokes = 0;
+            }
+            check(++strokes <= 2, "Too many strokes in the lead-in.");
+        }
+        check(original == plain.notes.size() && lastBar >= 0, "Missing groove or change fills.");
+        for (std::size_t i = 1; i < bass.notes.size(); ++i)
+        {
+            const auto& note = bass.notes[i];
+            if (note.role != Role::leadIn)
+                continue;
+            verify(note);
+            ++runs;
+            const auto& previous = bass.notes[i - 1];
+            const auto& next = bass.notes.at(i + 1);
+            check(note.start > previous.end && note.end < next.start && containsPitch(scale, note.pitch)
+                  && std::abs(note.pitch - previous.pitch) <= 5 && note.pitch != previous.pitch
+                  && std::abs(next.pitch - note.pitch) <= 3 && note.pitch != next.pitch, "Bass run lost its stepwise approach.");
+            shared += std::ranges::any_of(drums.notes, [&](const auto& hit) {
+                return hit.role == Role::leadIn && std::abs(note.start - hit.start) < 20;
+            });
+        }
+        check(runs > 0, "Bass never led into a chord change.");
+    }
+    check(shared > 0, "Bass and drums did not coordinate any pickups.");
+}
+
+void checkDrumResponses()
+{
+    const auto kit = composeDrumGroove(ensemblePresets().front(), ticksPerBar, DrumGroove::dubAmbient);
+    const auto stick = *std::ranges::find(kit.notes, drumRim, &PerformanceNote::pitch);
+    const auto hat = *std::ranges::find(kit.notes, true, &PerformanceNote::timekeeper);
+    const auto shape = [&](const auto& hit, double progress, bool locked = false) {
+        return journeyPerformanceNote(Layer::drums, hit, 7, 0, 0, progress, locked);
+    };
+    const auto main = shape(stick, 0.5);
+    check(main.play && main.pitchOverride == drumSnare && main.velocityFor(stick, 60) < 60
+          && shape(stick, 0.3).pitchOverride < 0 && shape(stick, 0.65).pitchOverride < 0
+          && shape(stick, 0.5, true).pitchOverride < 0, "The light snare must give way to the rim.");
+    auto imported = stick;
+    imported.importedDrumHit = true;
+    check(shape(imported, 0.5).pitchOverride < 0, "Journey revoiced an imported side stick.");
+
+    const auto phrase = indexNotes({ { 240, 360, 67, 64, 60 }, { 600, 720, 69, 54, 60 } });
+    MusicalDirector director;
+    director.parts[1] = director.parts[3] = { Layer::motif, &phrase };
+    const auto attack = [&](const auto& hit, int energy) {
+        return director.performanceAttack({}, Layer::drums, hit, hit.pitch, 50, false, { energy, 25, 50 }, {});
+    };
+    check(attack(hat, 65) == 54 && attack(hat, 55) == 50 && attack(stick, 65) == 50,
+          "Only one first-hat accent should accompany an audible Motif entry.");
+    director.parts[1].density = director.parts[3].density = 0;
+    check(attack(hat, 65) == 50, "A muted Motif triggered an accent.");
 }
 
 void checkDrumTemplate()
@@ -579,6 +808,11 @@ void checkDrumTemplate()
     const EnsembleExport journey { true, true };
     const PerformanceControls controls { 95, 45, 75 };
     const auto rendered = renderEnsembleLayer(score, Layer::drums, controls, 64, journey);
+    score.layers[motif] = composeEnsemble(ensemblePresets().front(), 64).layers[motif];
+    auto directed = journey;
+    directed.director = true;
+    check(renderEnsembleLayer(score, Layer::drums, controls, 64, directed) == rendered,
+          "Musical Director changed the imported groove.");
     std::array<int, 64> onsets{};
     for (const auto& event : rendered)
     {
@@ -611,9 +845,13 @@ int main()
         checkThematicResolution();
         checkParticleReplies();
         checkForeground();
+        checkMusicalDirector();
         checkHiHatPulse();
+        checkDrumContinuity();
         checkDrumPhrasing();
         checkRhythmPresets();
+        checkChordPickups();
+        checkDrumResponses();
         checkDrumTemplate();
         auto custom = ensemblePresets().front();
         for (int root = 0; root < 12; ++root)
@@ -622,8 +860,25 @@ int main()
             for (const auto& scale : scales())
             {
                 custom.harmony.scale = scale;
-                const auto score = composeEnsemble(custom, 16);
+                custom.harmony.bars = 16;
+                const auto harmony = compose(custom.harmony);
+                const auto score = composeEnsemble(custom, harmony, 0);
                 const auto allowed = scalePitchClasses(root, scale);
+                const auto& range = layerRoutes[static_cast<std::size_t>(Layer::bass)];
+                for (auto style : { BassStyle::dubBounce, BassStyle::ambientFlow })
+                {
+                    const auto bass = composeBassStyle(custom, harmony, style);
+                    int end = 0;
+                    for (const auto& note : bass.notes)
+                    {
+                        check(note.start >= end && note.end > note.start && note.end <= harmony.totalTicks,
+                              "A syncopated bass note overlapped or crossed the end of the score.");
+                        end = note.end;
+                        for (const int pitch : { note.pitch, performancePitch(note, { 100, 0, 100 }) })
+                            check(pitch >= range.low && pitch <= range.high && containsPitch(allowed, pitch),
+                                  "A syncopated bass note left its register or scale.");
+                    }
+                }
                 check(!score.chords.empty(), "An editable root and scale combination produced no harmony.");
                 for (const auto& span : score.chords)
                 {

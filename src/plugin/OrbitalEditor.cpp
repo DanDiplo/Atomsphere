@@ -133,6 +133,7 @@ OrbitalEditor::OrbitalEditor(juce::AudioProcessor& processor, juce::AudioProcess
     motifStyle.setTitle("Motif style");
     pulseStyle.setTitle("Pulse style");
     drumGroove.setTitle("Drum groove");
+    bassStyle.setTitle("Bass style");
     for (const auto& item : ensemblePresets())
         preset.addItem(displayText(item.name), preset.getNumItems() + 1);
     rootPicker.addItem("Preset root", 1);
@@ -145,6 +146,8 @@ OrbitalEditor::OrbitalEditor(juce::AudioProcessor& processor, juce::AudioProcess
         type.addItem(displayText(route.name), type.getNumItems() + 1);
     for (int i = 1; i <= 16; ++i)
         channel.addItem(juce::String(i), i);
+    for (const auto* name : bassStyleNames)
+        bassStyle.addItem(name, bassStyle.getNumItems() + 1);
     for (const auto* groove : drumGrooveNames)
         drumGroove.addItem(groove, drumGroove.getNumItems() + 1);
     for (const auto* name : motifStyleNames)
@@ -172,7 +175,7 @@ OrbitalEditor::OrbitalEditor(juce::AudioProcessor& processor, juce::AudioProcess
         ccShape.addItem(shape, ccShape.getNumItems() + 1);
     for (const int minutes : captureMinutes)
         captureWindow.addItem("Last " + juce::String(minutes) + " min", captureWindow.getNumItems() + 1);
-    for (auto* box : { &preset, &rootPicker, &scalePicker, &type, &channel, &variation, &drumGroove, &captureWindow, &ccShape })
+    for (auto* box : { &preset, &rootPicker, &scalePicker, &type, &channel, &variation, &bassStyle, &drumGroove, &captureWindow, &ccShape })
         addAndMakeVisible(*box);
     addChildComponent(motifStyle);
     addChildComponent(pulseStyle);
@@ -180,7 +183,7 @@ OrbitalEditor::OrbitalEditor(juce::AudioProcessor& processor, juce::AudioProcess
     thematicMotif.setTooltip("Develop this take with occasional fragments, alternate endings and held tones across chord changes.");
     addChildComponent(particleReplies);
     particleReplies.setTooltip("Occasionally use an existing Particle note to answer a Motif phrase.");
-    for (auto* button : { &generate, &cc, &enabled, &solo, &locked, &ccEnabled, &details, &reducedMotion, &journey, &showConductor })
+    for (auto* button : { &generate, &cc, &enabled, &solo, &locked, &ccEnabled, &details, &reducedMotion, &director, &journey, &showConductor })
         addAndMakeVisible(*button);
     for (auto* button : { &regenerate, &rhythmPreset, &drumKit, &drumTemplateButton, &genesisButton, &rollSeed, &captureButton, &saveUniverse, &openUniverse, &helpButton })
         addAndMakeVisible(*button);
@@ -294,6 +297,7 @@ OrbitalEditor::OrbitalEditor(juce::AudioProcessor& processor, juce::AudioProcess
     seedAttachment = std::make_unique<SliderAttachment>(state, "genesisSeed", seed);
     captureAttachment = std::make_unique<ComboAttachment>(state, "captureLength", captureWindow);
     motionAttachment = std::make_unique<ButtonAttachment>(state, "reducedMotion", reducedMotion);
+    directorAttachment = std::make_unique<ButtonAttachment>(state, directorId, director);
     journeyAttachment = std::make_unique<ButtonAttachment>(state, "journeyEnabled", journey);
     journeyMinutesAttachment = std::make_unique<SliderAttachment>(state, "journeyMinutes", journeyMinutes);
     preset.setTooltip("Choose the harmonic palette and seeded performance.");
@@ -306,6 +310,7 @@ OrbitalEditor::OrbitalEditor(juce::AudioProcessor& processor, juce::AudioProcess
     seed.setTooltip("Repeat the same seed to recreate its Genesis choices. The seed also shapes Journey playback.");
     rollSeed.setTooltip("Choose a new seed for the next Genesis or for Journey playback.");
     reducedMotion.setTooltip("Refresh the MIDI timeline in one-second steps.");
+    director.setTooltip("Pass the lead between Orbitals and leave space before a returning phrase. Locked parts keep their notes and dynamics.");
     saveUniverse.setTooltip("Save this configuration as a named file for reuse in other projects.");
     openUniverse.setTooltip("Apply a configuration previously saved by Atomsphere.");
     details.setTooltip("Show the selected Orbital's routing, variation, and modulation settings.");
@@ -317,6 +322,7 @@ OrbitalEditor::OrbitalEditor(juce::AudioProcessor& processor, juce::AudioProcess
     type.setTooltip("Choose the musical role this Orbital generates.");
     channel.setTooltip("Set the MIDI channel to match the source channel on its REAPER send.");
     drumGroove.setTooltip("Choose a drum pattern. Regenerate advances to the next groove.");
+    bassStyle.setTooltip("Choose a bass line. Try Dub Bounce for a late kick or Ambient Flow for a rolling pulse.");
     motifStyle.setTooltip("Choose how Motif phrases are shaped. Regenerate changes the take within the selected style.");
     pulseStyle.setTooltip("Choose the rhythm of Pulse. Regenerate changes the pattern within the selected style.");
     regenerate.setTooltip("Advance to the next variation for the selected Orbital.");
@@ -337,6 +343,11 @@ OrbitalEditor::OrbitalEditor(juce::AudioProcessor& processor, juce::AudioProcess
         };
         addAndMakeVisible(slots[i]);
     }
+    bassStyle.onChange = [this]
+    {
+        if (bassStyle.getSelectedId() > 0 && parameterValue(state, currentSlot, Setting::locked) == 0)
+            setBassStyle(currentSlot, bassStyle.getSelectedId() - 1);
+    };
     drumGroove.onChange = [this]
     {
         if (drumGroove.getSelectedId() > 0 && parameterValue(state, currentSlot, Setting::locked) == 0)
@@ -356,6 +367,12 @@ OrbitalEditor::OrbitalEditor(juce::AudioProcessor& processor, juce::AudioProcess
                                              parameterValue(state, currentSlot, Setting::drumRhythm));
             const int next = (static_cast<int>(groove) + 1) % drumGrooveCount;
             setDrumGroove(currentSlot, next);
+            refreshVariationControls();
+        }
+        else if (parameterValue(state, currentSlot, Setting::type) == static_cast<int>(Layer::bass))
+        {
+            const int style = bassStyleFor(current, parameterValue(state, currentSlot, Setting::bassStyle));
+            setBassStyle(currentSlot, (style + 1) % bassStyleCount);
             refreshVariationControls();
         }
         else
@@ -473,6 +490,7 @@ void OrbitalEditor::refreshVariationControls()
     const auto imported = isDrums ? drumTemplates.snapshot()[currentSlot] : nullptr;
     regenerate.setEnabled(editable && !imported);
     variation.setEnabled(editable);
+    bassStyle.setEnabled(editable);
     drumGroove.setEnabled(editable);
     motifStyle.setEnabled(editable);
     pulseStyle.setEnabled(editable);
@@ -482,7 +500,8 @@ void OrbitalEditor::refreshVariationControls()
     particleReplies.setVisible(showingDetails && generator == Layer::particles);
     motifStyle.setVisible(showingDetails && isMotif);
     pulseStyle.setVisible(showingDetails && isPulse);
-    variation.setVisible(showingDetails && !isDrums && !hasMelodicStyle);
+    variation.setVisible(showingDetails && !isDrums && !isBass && !hasMelodicStyle);
+    bassStyle.setVisible(showingDetails && isBass);
     drumGroove.setVisible(details.getToggleState() && isDrums && !imported);
     drumKit.setVisible(details.getToggleState() && isDrums);
     drumTemplateButton.setVisible(details.getToggleState() && isDrums);
@@ -501,17 +520,20 @@ void OrbitalEditor::refreshVariationControls()
                                             : juce::String("Regenerate"));
     regenerate.setTooltip(hasMelodicStyle ? "Play the next take in this style."
                                            : "Advance to the next variation for the selected Orbital.");
-    if (!isDrums && !hasMelodicStyle && variationGenerator != generator)
+    if (isBass)
+    {
+        const int style = bassStyleFor(take - 1, parameterValue(state, currentSlot, Setting::bassStyle));
+        bassStyle.setSelectedId(style + 1, juce::dontSendNotification);
+    }
+    else if (!isDrums && !hasMelodicStyle && variationGenerator != generator)
     {
         variationGenerator = generator;
-        const auto& names = isBass ? bassStyleNames
-            : generator == Layer::foundation ? foundationVariations : seededVariations;
+        const auto& names = generator == Layer::foundation ? foundationVariations : seededVariations;
         variation.clear(juce::dontSendNotification);
         for (int index = 0; index < orbitalVariations; ++index)
             variation.addItem(names[index], index + 1);
         variation.setSelectedId(parameterValue(state, currentSlot, Setting::variation) + 1, juce::dontSendNotification);
-        variation.setTooltip(isBass ? "Choose the bass line's rhythmic style."
-            : generator == Layer::foundation ? "Looser and Loosest add progressively more note staggering and velocity variation to the same chords."
+        variation.setTooltip(generator == Layer::foundation ? "Looser and Loosest add progressively more note staggering and velocity variation to the same chords."
             : "Choose a seeded alternate for this part. The alternates share the same harmony and have no fixed density order.");
     }
     if (isDrums)
@@ -524,6 +546,13 @@ void OrbitalEditor::refreshVariationControls()
             drumGroove.setSelectedId(static_cast<int>(groove) + 1, juce::dontSendNotification);
         }
     }
+}
+
+void OrbitalEditor::setBassStyle(std::size_t slot, int style)
+{
+    if (style < orbitalVariations)
+        setParameter(state, parameterId(slot, Setting::variation), style);
+    setParameter(state, parameterId(slot, Setting::bassStyle), std::max(0, style - orbitalVariations + 1));
 }
 
 void OrbitalEditor::setDrumGroove(std::size_t slot, int groove)
@@ -641,7 +670,7 @@ void OrbitalEditor::selectRhythmPreset()
             }
             const auto& rhythm = rhythmPresets[static_cast<std::size_t>(choice - 1)];
             setParameter(state, parameterId(slots[0], Setting::type), static_cast<int>(Layer::bass));
-            setParameter(state, parameterId(slots[0], Setting::variation), static_cast<int>(rhythm.bass));
+            editor->setBassStyle(slots[0], static_cast<int>(rhythm.bass));
             setParameter(state, parameterId(slots[1], Setting::type), static_cast<int>(Layer::drums));
             editor->setDrumGroove(slots[1], static_cast<int>(rhythm.drums));
             for (const auto slot : slots)
@@ -759,6 +788,11 @@ void OrbitalEditor::genesis()
             if (part.enabled && !part.locked && !imported[slot])
                 setDrumGroove(slot, part.variant);
         }
+        else if (part.type == Layer::bass)
+        {
+            if (part.enabled && !part.locked)
+                setBassStyle(slot, part.variant);
+        }
         else
             setParameter(state, parameterId(slot, Setting::variation), part.variant);
         setParameter(state, parameterId(slot, Setting::density), part.density);
@@ -776,6 +810,7 @@ void OrbitalEditor::showHelp()
         "Drag a dial, click its value to type, or double-click the ring to reset.\n\n"
         "ORBITALS\nDouble-click a card to edit it. On REAPER sends, map the Orbital's MIDI channel to channel 1 of its instrument. "
         "CC modulation defaults to the mod wheel (CC1). Choose a waveform and cycle length in beats.\n\n"
+        "MUSICAL DIRECTOR\nShare the lead across the ensemble. Watch the focus below the switch. Breath leaves room before Motif returns.\n\n"
         "JOURNEY MODE\nEnable Journey mode, set the duration and play from the start of the project. "
         "The arrangement builds and thins out. Unlocked notes release gradually before the end while REAPER keeps playing.\n\n"
         "GENESIS AND CAPTURE\nGenesis varies your current preset. Save MIDI capture exports playback. Save Universe stores your setup.",
@@ -904,6 +939,12 @@ void OrbitalEditor::timerCallback()
         journeyText = percent == 100 ? juce::String("Journey complete")
             : juce::String(phases[static_cast<std::size_t>(phase)]) + " " + juce::String(percent) + "%";
     }
+    if (live && director.getToggleState())
+    {
+        const auto focus = performance.focus.load(std::memory_order_relaxed);
+        journeyText = juce::String("Focus  ") + focusNames[static_cast<std::size_t>(focus)]
+                    + (journeyText.isEmpty() ? juce::String{} : "     |     " + journeyText);
+    }
     journeyStatus.setText(journeyText, juce::dontSendNotification);
 
     if (performanceView.isShowing())
@@ -990,7 +1031,8 @@ void OrbitalEditor::resized()
     reducedMotion.setBounds(footerActions.removeFromRight(133));
     journeyMinutes.setBounds(footerActions.removeFromRight(88).reduced(2));
     journey.setBounds(footerActions.removeFromRight(119));
-    journeyStatus.setBounds(footer.removeFromRight(327).reduced(3, 0));
+    director.setBounds(footerActions.removeFromRight(150));
+    journeyStatus.setBounds(footer.removeFromRight(370).reduced(3, 0));
     captureStatus.setBounds(footer);
 
     auto toolbar = area.removeFromTop(30);
@@ -1047,6 +1089,7 @@ void OrbitalEditor::layoutControls(juce::Rectangle<int> area)
         box->setBounds(row.reduced(2));
     }
     drumGroove.setBounds(variation.getBounds());
+    bassStyle.setBounds(variation.getBounds());
     motifStyle.setBounds(variation.getBounds());
     pulseStyle.setBounds(variation.getBounds());
     templateName.setBounds(variation.getBounds());

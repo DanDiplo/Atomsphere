@@ -9,14 +9,15 @@ namespace atomsphere::plugin
 enum class Setting : std::size_t {
     enabled, type, channel, solo, density, octave, velocity, locked, variation,
     ccEnabled, ccNumber, ccMinimum, ccMaximum, ccPeriod, ccShape, drumGroove, drumRhythm,
-    kick, rim, snare, clap, closedHat, pedalHat, openHat, lowTom, ride, tambourine, shaker,
-    motifStyle, pulseStyle, thematicMotif, particleReplies, count
+    kick, rim, snare, clap, closedHat, pedalHat, openHat, lowTom, ride, tambourine, shaker, crash,
+    motifStyle, pulseStyle, thematicMotif, particleReplies, bassStyle, count
 };
 inline constexpr auto slotSettings = static_cast<std::size_t>(Setting::count);
 inline constexpr auto rootOverrideId = "rootOverride";
 inline constexpr auto scaleOverrideId = "scaleOverride";
 inline constexpr auto tensionId = "tension";
 inline constexpr auto gravityId = "gravity";
+inline constexpr auto directorId = "musicalDirector";
 inline constexpr int usePresetHarmony = -1;
 inline constexpr std::array rootNames { "C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B" };
 
@@ -83,7 +84,9 @@ inline juce::String parameterId(std::size_t slot, Setting setting)
     constexpr std::array suffixes { "Enabled", "Type", "Channel", "Solo", "Density", "Octave", "Velocity", "Lock", "Variation",
                                     "CcEnabled", "CcNumber", "CcMinimum", "CcMaximum", "CcPeriod", "CcShape", "DrumGroove",
                                     "DrumRhythm", "Kick", "Rim", "Snare", "Clap", "ClosedHat", "PedalHat", "OpenHat",
-                                    "LowTom", "Ride", "Tambourine", "Shaker", "MotifStyle", "PulseStyle", "ThematicMotif", "ParticleReplies" };
+                                    "LowTom", "Ride", "Tambourine", "Shaker", "Crash", "MotifStyle", "PulseStyle",
+                                    "ThematicMotif", "ParticleReplies", "BassStyle" };
+    static_assert(suffixes.size() == slotSettings);
     return "orbital" + juce::String(static_cast<int>(slot + 1)) + suffixes.at(static_cast<std::size_t>(setting));
 }
 
@@ -95,6 +98,11 @@ inline int parameterValue(const juce::AudioProcessorValueTreeState& state, std::
 inline Setting drumMappingSetting(std::size_t voice) noexcept
 {
     return static_cast<Setting>(static_cast<std::size_t>(Setting::kick) + voice);
+}
+
+inline int bassStyleFor(int variation, int extended) noexcept
+{
+    return extended > 0 ? orbitalVariations + extended - 1 : variation;
 }
 
 inline DrumGroove drumGrooveFor(int savedGroove, int legacyVariation, int rhythm) noexcept

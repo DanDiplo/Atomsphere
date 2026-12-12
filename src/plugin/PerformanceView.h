@@ -2,6 +2,7 @@
 
 #include "plugin/OrbitalParameters.h"
 #include "core/PerformanceNotes.h"
+#include "core/MusicalDirector.h"
 
 namespace atomsphere::plugin
 {
@@ -11,6 +12,7 @@ struct PerformanceStatus
     std::atomic<int> tempoTenths { 0 };
     std::atomic<int> phase { -1 }; // -1 while stopped or in Endless mode.
     std::atomic<int> journeyPercent { 0 };
+    std::atomic<Focus> focus { Focus::ensemble };
     enum class HarmonyState { ready, preparing, unavailable };
     std::atomic<HarmonyState> harmonyState { HarmonyState::ready };
 };

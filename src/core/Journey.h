@@ -32,6 +32,16 @@ struct JourneyDecision
     bool play;
     int velocityTrim;
     int pitchOverride = -1;
+
+    int velocityFor(const PerformanceNote& note, int velocity) const noexcept
+    {
+        // Cap the actual attack after Energy and Space have shaped it.
+        if (note.timekeeper && pitchOverride == drumHat)
+            velocity = std::min(velocity, 38);
+        if (note.pitch == drumRim && pitchOverride == drumSnare)
+            velocity = velocity * 4 / 5;
+        return velocity + velocityTrim;
+    }
 };
 
 inline double journeyTailStart(double duration) noexcept
@@ -119,6 +129,10 @@ inline JourneyDecision journeyPerformanceNote(Layer layer, const PerformanceNote
     using Role = PerformanceNote::Role;
     const int bar = note.start / ticksPerBar;
     const auto phase = journeyPhase(progress);
+    // Keep the groove's half-bar pulse between the widely spaced entrance and exit kicks.
+    if (note.timekeeper && ((phase == JourneyPhase::emergence && progress < 0.22)
+                            || (phase == JourneyPhase::dissolution && progress < 0.90)))
+        return { true, decision.velocityTrim, drumHat };
     switch (phase)
     {
         case JourneyPhase::opening:
@@ -131,6 +145,8 @@ inline JourneyDecision journeyPerformanceNote(Layer layer, const PerformanceNote
             break;
         case JourneyPhase::expansion:
             decision.play = true;
+            if (layer == Layer::drums && !note.importedDrumHit)
+                decision.pitchOverride = note.expansionPitch;
             break;
         case JourneyPhase::resolution:
             decision.play = note.role <= Role::figure || (progress < 0.74 && note.role == Role::colour);

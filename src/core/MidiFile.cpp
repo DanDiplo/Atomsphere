@@ -2,6 +2,7 @@
 #include "core/DrumTemplate.h"
 #include "core/Journey.h"
 #include "core/Foreground.h"
+#include "core/MusicalDirector.h"
 #include "core/GrooveEngine.h"
 
 #include <algorithm>
@@ -145,7 +146,12 @@ std::vector<MidiEvent> renderEnsembleLayer(const EnsembleScore& score, Layer typ
     const auto audibleMotif = options.particleReplies && type == Layer::particles
         ? renderEnsembleLayer(score, Layer::motif, controls, bpm, options) : std::vector<MidiEvent>{};
     const auto& motif = score.layers[static_cast<std::size_t>(Layer::motif)];
-    const std::array parts { MotifPart { &motif, static_cast<std::size_t>(Layer::motif) } };
+    MusicalDirector director;
+    director.chords = score.chords;
+    const auto count = options.includeRhythm ? layerRoutes.size() : defaultLayerCount;
+    for (std::size_t i = 0; i < count; ++i)
+        if (!score.layers[i].notes.empty())
+            director.parts[i] = { layerRoutes[i].layer, &score.layers[i] };
     auto heard = audibleMotif.begin();
     ParticleReplies replies;
     for (std::size_t index = 0; index < layer.notes.size(); ++index)
@@ -162,15 +168,14 @@ std::vector<MidiEvent> renderEnsembleLayer(const EnsembleScore& score, Layer typ
             if (onset >= tailStart)
                 continue;
             const int anchorTick = type == Layer::motif ? motifPhraseStart(note) : note.start;
-            const unsigned key = type == Layer::motif ? static_cast<unsigned>(anchorTick / ticksPerBar)
-                                                      : static_cast<unsigned>(index);
+            const unsigned key = performanceKey(type, note, index);
             const auto decision = journeyPerformanceNote(type, note, slot, options.journeySeed, key,
                                                           static_cast<double>(anchorTick) / score.totalTicks, false);
             if (!decision.play)
                 continue;
             if (decision.pitchOverride >= 0)
                 pitch = decision.pitchOverride;
-            velocity = std::clamp(velocity + decision.velocityTrim, 1, 127);
+            velocity = std::clamp(decision.velocityFor(note, velocity), 1, 127);
             const auto voice = std::ranges::find_if(heldUntil, [&](int tick) { return tick <= note.start; });
             if (voice == heldUntil.end())
                 continue;
@@ -197,7 +202,10 @@ std::vector<MidiEvent> renderEnsembleLayer(const EnsembleScore& score, Layer typ
         }
         const JourneyBlock atNote { note.start * secondsPerTick, options.journey ? duration : 0.0,
                                     secondsPerTick, options.journeySeed };
-        velocity -= foregroundTrim(parts, type, note.start, pitch, velocity, controls, atNote);
+        const auto direction = options.director ? director.at(note.start, controls, atNote) : Direction{};
+        velocity = director.performanceAttack(direction, type, note, pitch, velocity, reply >= 0, controls, atNote);
+        if (velocity == 0)
+            continue;
         events.push_back({ note.start, pitch, velocity });
         events.push_back({ end, pitch, 0 });
     }

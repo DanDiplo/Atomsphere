@@ -34,11 +34,11 @@ void printUsage()
         << "  atomsphere_cli generate --output example.mid [--report chords.csv] [options]\n"
         << "  atomsphere_cli ensemble --output ensemble.mid [--preset <id>]\n"
         << "      [--bars 128] [--bpm 64] [--energy 55] [--space 25] [--evolution 50]\n"
-        << "      [--rhythm submerged|after-hours|emergence] [--drums \"Four on the Floor\"]\n"
+        << "      [--rhythm submerged|after-hours|emergence|dub-bounce|ambient-flow] [--drums \"Four on the Floor\"]\n"
         << "      [--drum-template loop.mid]\n"
         << "      [--motif-style \"Short phrases\"] [--pulse-style Triplet]\n"
         << "      [--motif-take 1] [--pulse-take 1] [--thematic-motif] [--particle-replies]\n"
-        << "      [--journey] [--report rhythm.csv] [--seed N]\n"
+        << "      [--journey] [--director] [--report rhythm.csv] [--seed N]\n"
         << "  atomsphere_cli simulate --report metrics.csv [--seeds 100] [--all-scales] [options]\n\n"
         << "  --key D             Root name (C through B, # or b accepted)\n"
         << "  --scale dorian      One of:";
@@ -350,6 +350,7 @@ void generateEnsemble(int argc, char** argv)
     {
         const std::string_view option = argv[i];
         if (option == "--journey") { options.journey = true; continue; }
+        if (option == "--director") { options.director = true; continue; }
         if (option == "--thematic-motif") { thematicMotif = true; continue; }
         if (option == "--particle-replies") { options.particleReplies = true; continue; }
         if (i + 1 == argc)
@@ -435,10 +436,9 @@ void generateEnsemble(int argc, char** argv)
     if (rhythm != nullptr)
     {
         if (rhythm->bass != BassStyle::dub)
-            score.layers[static_cast<std::size_t>(Layer::bass)] = std::move(composeEnsemble(palette, harmony,
-                static_cast<int>(rhythm->bass)).layers[static_cast<std::size_t>(Layer::bass)]);
+            score.layers[static_cast<std::size_t>(Layer::bass)] = composeBassStyle(palette, harmony, rhythm->bass);
         if (drumMidi.empty())
-            score.layers[static_cast<std::size_t>(Layer::drums)] = composeDrumGroove(palette, score.totalTicks, drums.value_or(rhythm->drums));
+            score.layers[static_cast<std::size_t>(Layer::drums)] = composeDrumGroove(palette, harmony, drums.value_or(rhythm->drums));
     }
     if (!drumMidi.empty())
     {

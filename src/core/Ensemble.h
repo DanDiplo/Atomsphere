@@ -13,8 +13,9 @@ enum class MotifStyle { classic, shortPhrases, longPhrases, callAndResponse };
 enum class PulseStyle { classic, straight, triplet, syncopated };
 inline constexpr std::array motifStyleNames { "Classic", "Short phrases", "Long phrases", "Call and response" };
 inline constexpr std::array pulseStyleNames { "Classic", "Straight", "Triplet", "Syncopated" };
-enum class BassStyle { dub, tripHop, progressive };
-inline constexpr std::array bassStyleNames { "Dub", "Trip-hop", "Progressive" };
+enum class BassStyle { dub, tripHop, progressive, dubBounce, ambientFlow };
+inline constexpr std::array bassStyleNames { "Dub", "Trip-hop", "Progressive", "Dub Bounce", "Ambient Flow" };
+inline constexpr auto bassStyleCount = static_cast<int>(bassStyleNames.size());
 enum class DrumGroove { sparse, halfTime, syncopated, fourOnFloor, tripHop, brokenBeat, lazyShuffle,
                         dubAmbient, afterHours, progressive };
 inline constexpr std::array drumGrooveNames {
@@ -25,20 +26,24 @@ inline constexpr auto drumGrooveCount = static_cast<int>(drumGrooveNames.size())
 inline constexpr int legacyDrumGrooveCount = 7;
 inline constexpr int drumKick = 36;
 inline constexpr int drumRim = 37;
+inline constexpr int drumSnare = 38;
 inline constexpr int drumHat = 42;
+inline constexpr int drumCrash = 49;
 struct DrumVoice { const char* name; int pitch; };
 inline constexpr std::array drumVoices {
-    DrumVoice { "Kick", drumKick }, DrumVoice { "Side stick", drumRim }, DrumVoice { "Snare", 38 },
+    DrumVoice { "Kick", drumKick }, DrumVoice { "Side stick", drumRim }, DrumVoice { "Snare", drumSnare },
     DrumVoice { "Clap", 39 }, DrumVoice { "Closed hi-hat", drumHat }, DrumVoice { "Pedal hi-hat", 44 },
     DrumVoice { "Open hi-hat", 46 }, DrumVoice { "Low tom", 45 }, DrumVoice { "Ride", 51 },
-    DrumVoice { "Tambourine", 54 }, DrumVoice { "Shaker", 82 }
+    DrumVoice { "Tambourine", 54 }, DrumVoice { "Shaker", 82 }, DrumVoice { "Crash", drumCrash }
 };
 
 struct RhythmPreset { std::string_view id, name; BassStyle bass; DrumGroove drums; };
 inline constexpr std::array rhythmPresets {
     RhythmPreset { "submerged", "Submerged", BassStyle::dub, DrumGroove::dubAmbient },
     RhythmPreset { "after-hours", "After Hours", BassStyle::tripHop, DrumGroove::afterHours },
-    RhythmPreset { "emergence", "Emergence", BassStyle::progressive, DrumGroove::progressive }
+    RhythmPreset { "emergence", "Emergence", BassStyle::progressive, DrumGroove::progressive },
+    RhythmPreset { "dub-bounce", "Dub Bounce", BassStyle::dubBounce, DrumGroove::dubAmbient },
+    RhythmPreset { "ambient-flow", "Ambient Flow", BassStyle::ambientFlow, DrumGroove::progressive }
 };
 
 struct LayerRoute
@@ -90,22 +95,31 @@ struct PerformanceNote
     int maximumSpace = 100;
     int evolvedPitch = -1;
     int evolutionThreshold = 101;
-    enum class Role { anchor, figure, colour, fill };
+    enum class Role { anchor, figure, colour, fill, leadIn };
     Role role = Role::anchor;
     int minimumEvolution = 0;
-    int minimumDensity = 0; // Hat subdivisions use a threshold instead of per-note thinning.
+    int minimumDensity = 0; // Hat subdivisions and coordinated pickups use a threshold.
     bool importedDrumHit = false;
     // Journey can rest an inner note or recall a prepared Motif pitch on the same gate.
     static constexpr int recallRest = -2;
     std::int8_t recallPitch = -1;
     std::int8_t expansionPitch = -1;
+    bool timekeeper = false;
     int phraseStart = -1; // A shared gate for all notes in an explicitly planned Motif phrase.
+    int densityIndex = -1; // Optional pickups must not reshuffle the underlying pattern.
     bool operator==(const PerformanceNote&) const = default;
 };
 
 inline int motifPhraseStart(const PerformanceNote& note) noexcept
 {
     return note.phraseStart >= 0 ? note.phraseStart : note.start - note.start % ticksPerBar;
+}
+
+inline unsigned performanceKey(Layer layer, const PerformanceNote& note, std::size_t index) noexcept
+{
+    if (layer == Layer::motif)
+        return static_cast<unsigned>(motifPhraseStart(note) / ticksPerBar);
+    return note.densityIndex >= 0 ? static_cast<unsigned>(note.densityIndex) : static_cast<unsigned>(index);
 }
 
 // A negative pitch means the controls leave this note silent.
@@ -155,6 +169,8 @@ EnsembleScore composeEnsemble(const Preset& preset, const Composition& harmony, 
 LayerScore composeMotifStyle(const Preset&, const Composition&, MotifStyle, int take);
 LayerScore composeThematicMotif(const Preset&, const Composition&, MotifStyle, int take);
 LayerScore composePulseStyle(const Preset&, const Composition&, PulseStyle, int take);
+LayerScore composeBassStyle(const Preset&, const Composition&, BassStyle);
 LayerScore composeDrumGroove(const Preset& preset, int totalTicks, DrumGroove groove);
+LayerScore composeDrumGroove(const Preset&, const Composition&, DrumGroove);
 LayerScore indexNotes(std::vector<PerformanceNote> notes);
 }

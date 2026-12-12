@@ -46,7 +46,8 @@ inline GenesisSettings generateUniverse(GenesisSettings settings, std::uint32_t 
         auto& slot = settings.slots[index];
         if (!slot.enabled || slot.locked)
             continue;
-        const auto count = slot.type == Layer::drums ? drumGrooveCount : orbitalVariations;
+        const auto count = slot.type == Layer::drums ? drumGrooveCount
+                         : slot.type == Layer::bass ? bassStyleCount : orbitalVariations;
         slot.variant = static_cast<int>(part.next(static_cast<std::uint32_t>(count)));
         const bool bed = slot.type == Layer::foundation || slot.type == Layer::drone;
         slot.density = bed ? 100 : 62 + static_cast<int>(part.next(32));
