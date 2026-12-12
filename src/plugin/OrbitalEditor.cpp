@@ -2,6 +2,7 @@
 #include "plugin/TakeRecorder.h"
 #include "plugin/UniverseFiles.h"
 #include "core/Genesis.h"
+#include "core/Expression.h"
 #include "core/Journey.h"
 #include "core/MidiFile.h"
 #include "core/Modulation.h"
@@ -108,9 +109,10 @@ private:
 
 OrbitalEditor::OrbitalEditor(juce::AudioProcessor& processor, juce::AudioProcessorValueTreeState& parameters,
                              const std::atomic<unsigned>& playing, const TakeRecorder& takes,
-                             const PerformanceStatus& nowPlaying, DrumTemplateStore& templates, ConductorState& controls)
+                             const PerformanceStatus& nowPlaying, DrumTemplateStore& templates, ConductorState& controls,
+                             UniverseComparison& snapshots)
     : AudioProcessorEditor(processor), state(parameters), activity(playing), recorder(takes), performance(nowPlaying),
-      drumTemplates(templates), conductor(controls), conductorPanel(state, conductor)
+      drumTemplates(templates), conductor(controls), comparison(snapshots), conductorPanel(state, conductor)
 {
     setLookAndFeel(&look);
     title.setText("ATOMSPHERE", juce::dontSendNotification);
@@ -188,6 +190,25 @@ OrbitalEditor::OrbitalEditor(juce::AudioProcessor& processor, juce::AudioProcess
     for (auto* button : { &regenerate, &rhythmPreset, &drumKit, &drumTemplateButton, &genesisButton, &rollSeed, &captureButton, &saveUniverse, &openUniverse, &helpButton })
         addAndMakeVisible(*button);
     genesisButton.setColour(juce::TextButton::buttonColourId, theme::accent);
+    addAndMakeVisible(arc);
+    arc.setTooltip("In Journey, build harmonic tension, recall the opening chords in Resolution and come home at the end.");
+    for (auto* side : { &sideA, &sideB })
+    {
+        side->setColour(juce::TextButton::buttonOnColourId, theme::accent);
+        side->setColour(juce::TextButton::textColourOnId, theme::background);
+        addAndMakeVisible(*side);
+    }
+    addAndMakeVisible(copySide);
+    sideA.setTooltip("Switch to A and keep your edits on B.");
+    sideB.setTooltip("Switch to B and keep your edits on A. The first switch starts with a copy of A.");
+    copySide.setTooltip("Overwrite the other side with the current musical settings.");
+    sideA.onClick = [this] { selectComparison(false); };
+    sideB.onClick = [this] { selectComparison(true); };
+    copySide.onClick = [this] {
+        comparison.copyToOther(state, drumTemplates);
+        captureStatus.setText(comparison.isB() ? "Copied B to A" : "Copied A to B", juce::dontSendNotification);
+        getAudioProcessor()->updateHostDisplay(juce::AudioProcessor::ChangeDetails{}.withNonParameterStateChanged(true));
+    };
     genesisButton.setColour(juce::TextButton::textColourOffId, theme::background);
     generate.getProperties().set("primaryAction", true);
     addAndMakeVisible(performanceView);
@@ -289,6 +310,21 @@ OrbitalEditor::OrbitalEditor(juce::AudioProcessor& processor, juce::AudioProcess
         addAndMakeVisible(ccLabels[i]);
         addAndMakeVisible(ccSliders[i]);
     }
+    for (std::size_t i = 0; i < expressionSliders.size(); ++i)
+    {
+        configureSlider(expressionSliders[i]);
+        addChildComponent(expressionLabels[i]);
+        addChildComponent(expressionSliders[i]);
+    }
+    for (auto* button : { &expressionPage, &natural, &resetFeel })
+        addChildComponent(button);
+    expressionPage.setClickingTogglesState(true);
+    expressionPage.setTooltip("Switch between Expression and CC settings. Both continue playing.");
+    expressionPage.onClick = [this] { refreshVariationControls(); };
+    natural.setTooltip("Apply gentle expression tailored to this instrument or drum groove.");
+    natural.onClick = [this] { applyExpression(true); };
+    resetFeel.setTooltip("Set all five expression amounts to zero for this Orbital.");
+    resetFeel.onClick = [this] { applyExpression(false); };
     presetAttachment = std::make_unique<ComboAttachment>(state, "preset", preset);
     rootAttachment = std::make_unique<ComboAttachment>(state, rootOverrideId, rootPicker);
     scaleAttachment = std::make_unique<ComboAttachment>(state, scaleOverrideId, scalePicker);
@@ -298,6 +334,7 @@ OrbitalEditor::OrbitalEditor(juce::AudioProcessor& processor, juce::AudioProcess
     captureAttachment = std::make_unique<ComboAttachment>(state, "captureLength", captureWindow);
     motionAttachment = std::make_unique<ButtonAttachment>(state, "reducedMotion", reducedMotion);
     directorAttachment = std::make_unique<ButtonAttachment>(state, directorId, director);
+    arcAttachment = std::make_unique<ButtonAttachment>(state, arcId, arc);
     journeyAttachment = std::make_unique<ButtonAttachment>(state, "journeyEnabled", journey);
     journeyMinutesAttachment = std::make_unique<SliderAttachment>(state, "journeyMinutes", journeyMinutes);
     preset.setTooltip("Choose the harmonic palette and seeded performance.");
@@ -459,19 +496,14 @@ void OrbitalEditor::showDetails(bool visible)
         macroLabels[i].setVisible(!visible);
         macroSliders[i].setVisible(!visible);
     }
-    for (juce::Component* component : std::array<juce::Component*, 9> {
-            &typeLabel, &channelLabel, &variationLabel, &type, &channel, &regenerate, &ccEnabled, &cc, &ccShape })
+    for (juce::Component* component : std::array<juce::Component*, 7> {
+            &typeLabel, &channelLabel, &variationLabel, &type, &channel, &regenerate, &cc })
         component->setVisible(visible);
     rhythmPreset.setVisible(visible);
     for (std::size_t i = 0; i < settingSliders.size(); ++i)
     {
         settingLabels[i].setVisible(visible);
         settingSliders[i].setVisible(visible);
-    }
-    for (std::size_t i = 0; i < ccSliders.size(); ++i)
-    {
-        ccLabels[i].setVisible(visible);
-        ccSliders[i].setVisible(visible);
     }
     refreshVariationControls();
     resized();
@@ -486,6 +518,26 @@ void OrbitalEditor::refreshVariationControls()
     const bool isPulse = generator == Layer::pulse;
     const bool hasMelodicStyle = isMotif || isPulse;
     const bool showingDetails = details.getToggleState();
+    if (editingDrums != isDrums || !expressionAttachments.front())
+        bindExpression(isDrums);
+    const bool showExpression = showingDetails && expressionPage.getToggleState();
+    const bool showCC = showingDetails && !showExpression;
+    expressionPage.setVisible(showingDetails);
+    expressionPage.setButtonText(showExpression ? "CC settings" : "Expression");
+    natural.setVisible(showExpression);
+    resetFeel.setVisible(showExpression);
+    for (std::size_t i = 0; i < expressionSliders.size(); ++i)
+    {
+        expressionLabels[i].setVisible(showExpression);
+        expressionSliders[i].setVisible(showExpression);
+    }
+    ccEnabled.setVisible(showCC);
+    ccShape.setVisible(showCC);
+    for (std::size_t i = 0; i < ccSliders.size(); ++i)
+    {
+        ccLabels[i].setVisible(showCC);
+        ccSliders[i].setVisible(showCC);
+    }
     const bool editable = !locked.getToggleState();
     const auto imported = isDrums ? drumTemplates.snapshot()[currentSlot] : nullptr;
     regenerate.setEnabled(editable && !imported);
@@ -738,6 +790,8 @@ void OrbitalEditor::bindSlot(std::size_t slot)
         attachment.reset();
     for (auto& attachment : ccSliderAttachments)
         attachment.reset();
+    for (auto& attachment : expressionAttachments)
+        attachment.reset();
 
     currentSlot = slot;
     conductor.selectedSlot.store(static_cast<int>(slot), std::memory_order_relaxed);
@@ -761,6 +815,59 @@ void OrbitalEditor::bindSlot(std::size_t slot)
     for (std::size_t i = 0; i < modulation.size(); ++i)
         ccSliderAttachments[i] = std::make_unique<SliderAttachment>(state, parameterId(slot, modulation[i]), ccSliders[i]);
     timerCallback();
+}
+
+void OrbitalEditor::bindExpression(bool drums)
+{
+    constexpr std::array pitchedTips {
+        "Shape velocity with the beat and the contour of a phrase.",
+        "Add repeatable variations in touch and timing. Timing changes take effect next bar.",
+        "Increase separation by shortening selected notes. Natural keeps held chords connected.",
+        "Shape volume with MIDI Expression (CC11). Paused on a shared channel or when CC modulation uses CC11.",
+        "Build channel pressure after the attack and relax it before release. Requires a dedicated channel and a responsive instrument."
+    };
+    constexpr std::array drumTips {
+        "Emphasise strong beats and soften ghost notes and subdivisions.",
+        "Vary touch and timing around a steady kick. Timing changes take effect next bar.",
+        "Negative plays ahead of the beat. Positive sits behind it. The kick stays put. Changes take effect next bar.",
+        "Lift existing strokes at chord changes, Motif entries, fills and eight-bar boundaries.",
+        "Vary the touch of alternating hi-hats, shakers and cymbals."
+    };
+    editingDrums = drums;
+    const auto& settings = drums ? drumExpressionSettings : expressionSettings;
+    const auto& names = drums ? drumExpressionNames : expressionNames;
+    const auto& tips = drums ? drumTips : pitchedTips;
+    for (std::size_t i = 0; i < settings.size(); ++i)
+    {
+        expressionAttachments[i].reset();
+        expressionLabels[i].setText(names[i], juce::dontSendNotification);
+        auto& slider = expressionSliders[i];
+        slider.setTitle(names[i]);
+        slider.setTooltip(tips[i]);
+        expressionAttachments[i] = std::make_unique<SliderAttachment>(state, parameterId(currentSlot, settings[i]), slider);
+    }
+}
+
+void OrbitalEditor::applyExpression(bool useNatural)
+{
+    const auto layer = static_cast<Layer>(parameterValue(state, currentSlot, Setting::type));
+    const auto& settings = layer == Layer::drums ? drumExpressionSettings : expressionSettings;
+    std::array<int, expressionSettings.size()> values{};
+    if (useNatural && layer == Layer::drums)
+    {
+        const auto groove = drumGrooveFor(parameterValue(state, currentSlot, Setting::drumGroove),
+                                         parameterValue(state, currentSlot, Setting::variation),
+                                         parameterValue(state, currentSlot, Setting::drumRhythm));
+        const auto d = drumTemplates.snapshot()[currentSlot] ? naturalTemplate : naturalDrums(groove);
+        values = { d.dynamics, d.humanise, d.feel, d.accent, d.finesse };
+    }
+    else if (useNatural)
+    {
+        const auto p = naturalExpression(layer);
+        values = { p.dynamics, p.humanise, p.articulation, p.swell, p.aftertouch };
+    }
+    for (std::size_t i = 0; i < settings.size(); ++i)
+        setParameter(state, parameterId(currentSlot, settings[i]), values[i]);
 }
 
 void OrbitalEditor::genesis()
@@ -809,7 +916,9 @@ void OrbitalEditor::showHelp()
         "These harmony changes take effect at a bar boundary. "
         "Drag a dial, click its value to type, or double-click the ring to reset.\n\n"
         "ORBITALS\nDouble-click a card to edit it. On REAPER sends, map the Orbital's MIDI channel to channel 1 of its instrument. "
-        "CC modulation defaults to the mod wheel (CC1). Choose a waveform and cycle length in beats.\n\n"
+        "CC modulation defaults to the mod wheel (CC1). Choose a waveform and cycle length in beats. "
+        "Open Expression and try Natural. On Drums, use Feel to play ahead of or behind the beat. "
+        "For pitched parts, map CC11 and channel pressure on the receiving instrument.\n\n"
         "MUSICAL DIRECTOR\nShare the lead across the ensemble. Watch the focus below the switch. Breath leaves room before Motif returns.\n\n"
         "JOURNEY MODE\nEnable Journey mode, set the duration and play from the start of the project. "
         "The arrangement builds and thins out. Unlocked notes release gradually before the end while REAPER keeps playing.\n\n"
@@ -886,8 +995,34 @@ void OrbitalEditor::universeFile(bool save)
         });
 }
 
+void OrbitalEditor::selectComparison(bool b)
+{
+    if (comparison.isB() == b)
+        return;
+    if (!comparison.select(b, state, drumTemplates))
+    {
+        captureStatus.setText("Could not load comparison", juce::dontSendNotification);
+        return;
+    }
+    captureStatus.setText(b ? "Selected B" : "Selected A", juce::dontSendNotification);
+    getAudioProcessor()->updateHostDisplay(juce::AudioProcessor::ChangeDetails{}.withNonParameterStateChanged(true));
+    timerCallback();
+}
+
+void OrbitalEditor::refreshComparison()
+{
+    const bool b = comparison.isB();
+    if (sideA.getToggleState() == !b && sideB.getToggleState() == b)
+        return;
+    sideA.setToggleState(!b, juce::dontSendNotification);
+    sideB.setToggleState(b, juce::dontSendNotification);
+    copySide.setButtonText(b ? "B > A" : "A > B");
+}
+
 void OrbitalEditor::timerCallback()
 {
+    refreshComparison();
+    arc.setEnabled(journey.getToggleState());
     const unsigned playing = activity.load(std::memory_order_relaxed);
     std::array<PerformanceView::Orbital, orbitalSlots> orbitals;
     for (std::size_t i = 0; i < slots.size(); ++i)
@@ -992,6 +1127,10 @@ void OrbitalEditor::resized()
     openUniverse.setBounds(header.removeFromRight(114).reduced(0, 4));
     header.removeFromRight(8);
     preset.setBounds(header.removeFromRight(std::clamp(getWidth() / 5, 175, 250)).reduced(0, 4));
+    header.removeFromRight(10);
+    copySide.setBounds(header.removeFromRight(52).reduced(1, 7));
+    sideB.setBounds(header.removeFromRight(32).reduced(1, 7));
+    sideA.setBounds(header.removeFromRight(32).reduced(1, 7));
     title.setBounds(header.withTrimmedLeft(42));
     area.removeFromTop(gap);
 
@@ -1021,7 +1160,7 @@ void OrbitalEditor::resized()
     layoutControls(controlsPanel.reduced(14, 9));
     area.removeFromTop(8);
 
-    footerPanel = area.removeFromBottom(58);
+    footerPanel = area.removeFromBottom(66);
     area.removeFromBottom(gap);
     auto footer = footerPanel.reduced(10, 4);
     auto footerActions = footer.removeFromTop(31);
@@ -1032,7 +1171,9 @@ void OrbitalEditor::resized()
     journeyMinutes.setBounds(footerActions.removeFromRight(88).reduced(2));
     journey.setBounds(footerActions.removeFromRight(119));
     director.setBounds(footerActions.removeFromRight(150));
-    journeyStatus.setBounds(footer.removeFromRight(370).reduced(3, 0));
+    arc.setBounds(footer.withX(journey.getX()).withWidth(135));
+    footer.setRight(journey.getX() - 8);
+    journeyStatus.setBounds(footer.removeFromRight(310).reduced(3, 0));
     captureStatus.setBounds(footer);
 
     auto toolbar = area.removeFromTop(30);
@@ -1106,8 +1247,20 @@ void OrbitalEditor::layoutControls(juce::Rectangle<int> area)
     }
     auto outputRow = voicing.removeFromTop(rowHeight);
     cc.setBounds(outputRow.removeFromLeft(outputRow.getWidth() / 2));
-    drumKit.setBounds(outputRow.reduced(2));
-    drumTemplateButton.setBounds(voicing.removeFromTop(rowHeight).reduced(2));
+    auto drumTools = thematicMotif.getBounds();
+    drumKit.setBounds(drumTools.removeFromLeft(drumTools.getWidth() / 2).reduced(2, 0));
+    drumTemplateButton.setBounds(drumTools.reduced(2, 0));
+    expressionPage.setBounds(outputRow.reduced(2));
+    auto actions = voicing.removeFromTop(rowHeight).reduced(2);
+    natural.setBounds(actions.removeFromLeft(actions.getWidth() / 2).reduced(2, 0));
+    resetFeel.setBounds(actions.reduced(2, 0));
+    auto expressionArea = modulation;
+    for (std::size_t i = 0; i < expressionSliders.size(); ++i)
+    {
+        auto row = expressionArea.removeFromTop(rowHeight);
+        expressionLabels[i].setBounds(row.removeFromLeft(102));
+        expressionSliders[i].setBounds(row);
+    }
     auto modulationHeader = modulation.removeFromTop(rowHeight);
     ccEnabled.setBounds(modulationHeader.removeFromLeft(125));
     ccShape.setBounds(modulationHeader.reduced(2, 1));

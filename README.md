@@ -1,6 +1,37 @@
 # Atomsphere
 
-Atomsphere generates ambient MIDI in REAPER and exports performances from the standalone CLI.
+Atomsphere is a VST3 plug-in that generates ambient MIDI. REAPER is the tested host. The standalone CLI can also export performances as MIDI files.
+
+The [Atomsphere User Manual](docs/user-manual.md) covers setup, MIDI routing, performance controls and export.
+
+## Compare two Universes
+
+Start with **A** in the header. Click **B** to try a change. The first switch copies A, then each side remembers its own edits whenever you switch. **A > B** replaces B with A and **B > A** replaces A with B. Both sides travel with the DAW project. **Save Universe** exports only the selected side.
+
+Snapshots include harmony, Journey, macros, the Genesis seed, Orbital settings, routing and imported drum templates. Conductor, Generate notes, Test CC1, Reduced motion and the capture window stay shared. Existing DAW automation still applies. For a matched comparison, replay the same section at the same tempo.
+
+## Expression
+
+Double-click **Motif** (Orbital 4 by default), open **Expression** and select **Natural**. This applies a starting point for the selected instrument. Try it on **Foundation** for slower volume swells or on **Bass** for a little variation around the anchors. **Reset** clears the five amounts on this Orbital. **CC settings** switches the view while expression keeps playing.
+
+- **Dynamics** shapes velocity with the beat or phrase. **Humanise** adds repeatable variations in touch and timing. Timing changes take effect at the next bar. Bass anchors and on-beat Pulse attacks stay on the grid.
+- **Note length** adds space between notes as you raise it. Motif endings keep their full release. Natural leaves Foundation and Drone gates connected.
+- **Swell (CC11)** moves MIDI Expression over two bars for Motif and Pulse, four for other parts. The main volume fader (CC7) stays untouched. **Aftertouch** sends channel pressure that rises after the attack and relaxes before release, following the strongest note in a chord.
+
+Use a separate MIDI channel for each part and map CC11 to gain and channel pressure to a subtle filter or vibrato change on the receiving instrument. Both gestures pause on shared output channels. A custom CC11 modulation lane takes priority over Swell.
+
+All five amounts default to zero and are saved with the project, Universes and A/B snapshots. **Save MIDI capture** includes the performed notes, swells and pressure. To compare the same passage, copy A to B, select B, apply Natural and replay from the same bar.
+
+### Drum expression
+
+Double-click **Drums** (Orbital 8 by default), enable it, choose **Dub Ambient**, then open **Expression** and press **Natural**. Listen for the rim and hats sitting just behind the kick. Switch to **Progressive Ambient** and press **Natural** again for a tighter feel. Each of the ten grooves has its own starting values. Imported loops get a lighter touch with Feel centred. Changing grooves keeps your edits until you choose Natural or Reset.
+
+- **Dynamics** brings out strong beats and softens ghost notes and subdivisions.
+- **Humanise** varies touch and timing repeatably. **Feel** moves strokes ahead of the beat (negative) or behind it (positive). The kick keeps its original timing. Timing changes take effect at the next bar and stay within 12 ticks at 480 ticks per beat.
+- **Accent** lifts existing strokes at chord changes, Motif entries, fills and eight-bar boundaries.
+- **Finesse** varies the strength of alternating hats, shakers and cymbals.
+
+Drum expression changes note timing and velocity only. It leaves the kit mapping and the separate CC modulation lane alone. **Reset** restores the original groove, including its built-in swing and accents. Each Orbital remembers pitched and drum expression separately.
 
 ## Key, scale and factory presets
 
@@ -90,7 +121,13 @@ Bass begins with occasional anchors. Rhythmic figures and backbeats arrive next,
 
 The current preset supplies the harmony. The **Genesis seed** also drives the Journey's note selection. Use **Lock variation** to keep an Orbital's normal density and velocity through the piece. Locked parts still stop at the Journey end. The performance view shows the current phase and progress. Seeking follows the host's project time. The mode and duration are saved in the project and in Universe files.
 
-This first Journey uses one preset throughout. The saved-Universe transition described in the specification is a separate follow-on.
+### Harmonic arc
+
+Enable **Journey mode**, then **Harmonic arc** below it. This optional setting favours open, settled chords early on and more tension in Expansion. At Resolution it brings back up to three opening chords, choosing new voicings where they fit. The last chord returns to the opening harmony. All pitched parts and rhythmic pickups follow the same progression. The default setting is off.
+
+The plug-in prepares the score in the background from the Journey duration and host tempo at playback start or seek. Use a steady tempo for precise alignment with the phases. Live harmony changes can take until the next bar after preparation. For a CLI export, add `--journey --harmonic-arc` to `ensemble` and specify the total number of bars.
+
+Try [Dorian Drift, 15 minutes at 64 BPM](examples/Atomsphere-Harmonic-Arc-AB.rpp). Start at **9:37.5** and press **T** with all eight items selected to switch from classic harmony to Harmonic arc. On B, compare the opening with **9:45** and **13:30**. The Drums track uses a pitched ReaSynth guide that you can replace with a GM kit.
 
 ## M5 performance view
 

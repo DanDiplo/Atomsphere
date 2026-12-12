@@ -12,6 +12,9 @@ inline constexpr std::uint8_t captureTempo = 0xff;
 inline constexpr std::uint8_t captureMeter = 0xfe;
 inline constexpr std::uint8_t captureReset = 0xfd;
 inline constexpr std::uint8_t captureMarker = 0xfc;
+// The high bit of a CC's value is unused in MIDI. Mark generated swells so
+// a clipped take can restore CC11 without overriding a user's custom CC lane.
+inline constexpr std::uint32_t captureSwellFlag = 1u << 23;
 
 struct CaptureEvent
 {

@@ -1,0 +1,1 @@
+For MIDI drum examples see D:\Audio\MIDI Drums

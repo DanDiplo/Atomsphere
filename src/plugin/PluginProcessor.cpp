@@ -1,7 +1,9 @@
 #include "plugin/OrbitalEditor.h"
 #include "plugin/DrumTemplateStore.h"
+#include "plugin/UniverseFiles.h"
 #include "plugin/ConductorParameters.h"
 #include "core/Genesis.h"
+#include "core/Expression.h"
 #include "plugin/TakeRecorder.h"
 #include "core/Modulation.h"
 #include "core/Journey.h"
@@ -159,6 +161,22 @@ juce::AudioProcessorValueTreeState::ParameterLayout makeParameters()
         parameters.add(std::make_unique<juce::AudioParameterInt>(
             juce::ParameterID { parameterId(slot, Setting::crash), 8 }, prefix + "Crash MIDI note", -1, 127, drumCrash));
     }
+    parameters.add(std::make_unique<juce::AudioParameterBool>(
+        juce::ParameterID { arcId, 9 }, "Harmonic arc", false));
+    for (std::size_t slot = 0; slot < orbitalSlots; ++slot)
+        for (std::size_t i = 0; i < expressionSettings.size(); ++i)
+            parameters.add(std::make_unique<juce::AudioParameterInt>(
+                juce::ParameterID { parameterId(slot, expressionSettings[i]), 10 },
+                "Orbital " + juce::String(static_cast<int>(slot + 1)) + " " + expressionNames[i], 0, 100, 0));
+    for (std::size_t slot = 0; slot < orbitalSlots; ++slot)
+        for (std::size_t i = 0; i < drumExpressionSettings.size(); ++i)
+        {
+            const auto setting = drumExpressionSettings[i];
+            parameters.add(std::make_unique<juce::AudioParameterInt>(
+                juce::ParameterID { parameterId(slot, setting), 11 },
+                "Orbital " + juce::String(static_cast<int>(slot + 1)) + " Drum " + drumExpressionNames[i],
+                setting == Setting::drumFeel ? -100 : 0, 100, 0));
+        }
     return parameters;
 }
 
@@ -193,7 +211,8 @@ struct PresetScores
 PresetScores composeScores(const Preset& preset)
 {
     auto settings = preset.harmony;
-    settings.bars = scoreBars;
+    if (!settings.harmonicArc)
+        settings.bars = scoreBars;
     const auto harmony = compose(settings);
     PresetScores scores{};
     for (int i = 0; i < orbitalVariations; ++i)
@@ -294,11 +313,11 @@ private:
     void run() override
     {
         using Status = PerformanceStatus::HarmonyState;
-        int lastKey = -1;
+        std::int64_t lastKey = -1;
         while (!threadShouldExit())
         {
             delete retired.exchange(nullptr, std::memory_order_acq_rel);
-            const int key = requestedKey.load(std::memory_order_relaxed);
+            const auto key = requestedKey.load(std::memory_order_relaxed);
             if (key != lastKey)
             {
                 lastKey = key;
@@ -316,6 +335,9 @@ private:
                         palette.harmony.scale = scales()[selection.scale];
                         palette.harmony.tension = selection.tension;
                         palette.harmony.gravity = selection.gravity;
+                        palette.harmony.harmonicArc = selection.arcBars > 0;
+                        if (selection.arcBars > 0)
+                            palette.harmony.bars = selection.arcBars;
                         auto score = std::make_unique<Score>(Score { selection, composeScores(palette) });
                         delete offered.exchange(score.release(), std::memory_order_acq_rel);
                         performance.harmonyState.store(Status::ready, std::memory_order_relaxed);
@@ -333,8 +355,8 @@ private:
 
     PerformanceStatus& performance;
     std::atomic<Score*> offered { nullptr }, retired { nullptr };
-    std::atomic<int> requestedKey { -1 };
-    std::atomic<int> failedKey { -1 };
+    std::atomic<std::int64_t> requestedKey { -1 };
+    std::atomic<std::int64_t> failedKey { -1 };
     Score* waiting = nullptr;
     Score* active = nullptr;
 };
@@ -361,6 +383,8 @@ struct Playback
     bool locked = false;
     bool replies = false;
     const PreparedDrumTemplate* drumTemplate = nullptr;
+    Expression expression{};
+    DrumExpression drums{};
 };
 
 struct PlayingParts
@@ -386,6 +410,12 @@ struct HeldNote
     std::size_t index = 0;
     int pitch = -1;
     int channel = 1;
+    PressureVoice pressure{};
+};
+
+struct ExpressionLane
+{
+    int channel = 0, volume = -1, pressure = 0;
 };
 
 struct PendingBoundary
@@ -395,6 +425,7 @@ struct PendingBoundary
     std::size_t slot;
     int sample;
     std::int64_t tick;
+    NoteFeel feel;
 };
 
 class AtomsphereProcessor final : public juce::AudioProcessor, private ConductorActions, private juce::Timer
@@ -428,7 +459,7 @@ public:
 
     juce::AudioProcessorEditor* createEditor() override
     {
-        return new OrbitalEditor(*this, state, activity, recorder, performance, drumTemplates, conductorState);
+        return new OrbitalEditor(*this, state, activity, recorder, performance, drumTemplates, conductorState, comparison);
     }
 
     bool isBusesLayoutSupported(const BusesLayout& layout) const override
@@ -545,6 +576,9 @@ public:
         if (!position || !position->getIsPlaying() || effective(Control::generate, generate) == 0)
         {
             pendingHarmony.reset();
+            const double tempo = position ? position->getBpm().orFallback(0.0) : 0.0;
+            if (std::isfinite(tempo) && tempo > 0 && tempo <= 1000)
+                arcTempo = tempo;
             customScores.request(currentTonality());
             stop(midi);
             return;
@@ -559,9 +593,12 @@ public:
             return;
         }
 
-        const double begin = *ppq * ticksPerBeat;
+        const double begin = (*ppq - arcOriginBeat()) * ticksPerBeat;
         const double step = *bpm * ticksPerBeat / (60.0 * samplesPerSecond);
         const bool continuous = nextTick && std::abs(begin - *nextTick) <= 2.0 * step;
+        // Size the score once per run. Tempo automation must not rebuild it every block.
+        if (!continuous || playingTonality.arcBars == 0)
+            arcTempo = *bpm;
         const auto first = static_cast<std::int64_t>(std::floor(begin - step + step * sampleTolerance)) + 1;
         const auto firstPlayable = std::max<std::int64_t>(0, first);
         const auto bar = firstPlayable / ticksPerBar;
@@ -653,7 +690,7 @@ public:
         nextTick = begin + samples * step;
 
         const auto last = static_cast<std::int64_t>(std::floor(begin + (playableSamples - 1 + sampleTolerance) * step));
-        const auto playbacks = readSlots(drumTemplates.play());
+        auto playbacks = readSlots(drumTemplates.play());
         PlayingParts parts;
         parts.directed = read(directorEnabled) != 0;
         parts.director.chords = variations.front().chords;
@@ -688,9 +725,21 @@ public:
         {
             const auto routing = playbacks[slot].route;
             changed[slot] = restart || routing != previousRouting[slot]
-                || (harmonyChanged && routing.type != static_cast<int>(Layer::drums));
+                || (harmonyChanged && !playbacks[slot].drumTemplate);
             if (changed[slot])
                 stopSlot(slot, midi, 0);
+            // Keep offsets stable across buffers, even during timing automation.
+            auto& expression = playbacks[slot].expression;
+            auto& drums = playbacks[slot].drums;
+            auto& humanise = routing.type == static_cast<int>(Layer::drums) ? drums.humanise : expression.humanise;
+            if (changed[slot] || newBar)
+            {
+                barHumanise[slot] = humanise;
+                barFeel[slot] = drums.feel;
+            }
+            humanise = barHumanise[slot];
+            drums.feel = barFeel[slot];
+            resetExpression(slot, expression, 0, midi);
             previousRouting[slot] = routing;
         }
         const auto lead = std::ranges::find_if(playbacks, [](const auto& playback) {
@@ -716,35 +765,61 @@ public:
         // These slots can share a MIDI destination, so merge their events before updating note ownership.
         std::array<PendingBoundary, 256> pending{};
         std::size_t count = 0;
+        bool hasExpression = false;
         for (std::size_t slot = 0; slot < orbitalSlots; ++slot)
         {
             const auto routing = playbacks[slot].route;
             if (!routing.enabled)
                 continue;
+            const auto layer = static_cast<Layer>(routing.type);
+            const auto& expression = playbacks[slot].expression;
+            if (expression.controllers() && firstPlayable <= last)
+            {
+                hasExpression = true;
+                expressionLanes[slot].channel = routing.channel;
+                if (expression.swell && expressionLanes[slot].volume < 0)
+                    updateSwell(slot, layer, expression.swell, firstPlayable, 0, midi);
+            }
             const auto* drumTemplate = playbacks[slot].drumTemplate;
             const auto& track = drumTemplate != nullptr ? drumTemplate->score
                 : playingScores->layer(static_cast<Layer>(routing.type), routing.variation, routing.style, routing.thematic);
             const int trackCycle = drumTemplate != nullptr ? drumTemplate->cycleTicks : cycleLength;
             if (!panicked && changed[slot] && first >= 0 && playableSamples > 0 && (!inTail || playbacks[slot].locked)
                 && routing.type != static_cast<int>(Layer::drums))
-                chase(track, slot, static_cast<int>(first % cycleLength), playbacks[slot], controls, journey, parts, sendProbe(routing), midi);
+                chase(track, slot, first, static_cast<int>(first % cycleLength), playbacks[slot], controls, journey, parts, sendProbe(routing), midi);
             if (firstPlayable > last)
                 continue;
 
             // Preceding-cycle releases can share a tick with the next cycle's first note-ons.
+            const auto& drums = playbacks[slot].drums;
+            const bool moveHits = drums.humanise || drums.feel;
+            const int lookBack = expression.humanise || moveHits ? maxExpressionDelay : 0;
+            const int lookAhead = expression.articulation ? maxExpressionTrim : moveHits ? maxExpressionDelay : 0;
             const auto firstCycle = std::max<std::int64_t>(0, firstPlayable - 1) / trackCycle * trackCycle;
             for (auto cycle = firstCycle; cycle <= last; cycle += trackCycle)
             {
-                auto event = std::ranges::lower_bound(track.boundaries, firstPlayable - cycle, {}, &NoteBoundary::tick);
-                for (; event != track.boundaries.end() && event->tick <= last - cycle; ++event)
+                const auto from = firstPlayable - cycle - lookBack;
+                const auto to = last - cycle + lookAhead;
+                auto event = std::ranges::lower_bound(track.boundaries, from, {}, &NoteBoundary::tick);
+                for (; event != track.boundaries.end() && event->tick <= to; ++event)
                 {
+                    const auto feel = layer == Layer::drums
+                        ? (event->onset ? drumFeel(track, event->note, drums) : NoteFeel{})
+                        : noteFeel(track, event->note, layer, expression);
+                    auto tick = cycle + event->tick + (event->onset ? feel.delay : -feel.trim);
+                    // A larger trim can move a release into a previous buffer. The original
+                    // boundary still closes any remaining owner in that case.
+                    if (!event->onset && tick < firstPlayable)
+                        tick = cycle + event->tick;
+                    if (tick < firstPlayable || tick > last)
+                        continue;
                     if (count == pending.size())
                     {
                         stop(midi);
                         return;
                     }
-                    const auto sample = static_cast<int>(std::ceil((cycle + event->tick - begin) / step - sampleTolerance));
-                    pending[count++] = { &track, *event, slot, std::clamp(sample, 0, samples - 1), cycle + event->tick };
+                    const auto sample = static_cast<int>(std::ceil((tick - begin) / step - sampleTolerance));
+                    pending[count++] = { &track, *event, slot, std::clamp(sample, 0, samples - 1), tick, feel };
                 }
             }
         }
@@ -756,8 +831,18 @@ public:
             if (a.slot != b.slot) return a.slot < b.slot;
             return a.boundary.note < b.boundary.note;
         });
+        auto nextExpression = (firstPlayable + expressionInterval - 1) / expressionInterval * expressionInterval;
+        const auto advanceExpression = [&](std::int64_t through)
+        {
+            for (; hasExpression && nextExpression <= through; nextExpression += expressionInterval)
+            {
+                const int sample = static_cast<int>(std::ceil((nextExpression - begin) / step - sampleTolerance));
+                updateExpression(playbacks, nextExpression, std::clamp(sample, 0, playableSamples - 1), midi);
+            }
+        };
         for (const auto& event : scheduled)
         {
+            advanceExpression(event.tick);
             releaseJourneyTail(playbacks, journey, event.sample, midi);
             const auto& playback = playbacks[event.slot];
             const auto layer = static_cast<Layer>(playback.route.type);
@@ -765,12 +850,13 @@ public:
             {
                 if (!panicked || event.sample > 0)
                     startNote(*event.score, event.boundary.note, event.slot, event.sample,
-                              playback, controls, journey, parts, 0, sendProbe(playback.route), midi, event.tick);
+                              playback, controls, journey, parts, 0, sendProbe(playback.route), midi, event.tick, event.feel);
             }
             else if (playback.locked || !sustainsThroughJourneyTail(layer) || !inJourney
                      || journey.seconds + event.sample / samplesPerSecond < journeyTailStart(journey.duration))
                 endNote(event.boundary.note, event.slot, event.sample, midi);
         }
+        advanceExpression(last);
         if (playableSamples > 0)
             releaseJourneyTail(playbacks, journey, playableSamples - 1, midi);
         if (playableSamples < samples)
@@ -800,6 +886,7 @@ public:
         if (const auto xml = state.copyState().createXml())
         {
             appendDrumTemplates(*xml, drumTemplates.snapshot());
+            comparison.save(*xml);
             xml->createNewChildElement(conductorTag)->addTextElement(encodeConductorProfile(conductorState.snapshot()));
             copyXmlToBinary(*xml, data);
         }
@@ -821,6 +908,9 @@ public:
                 }
                 xml->deleteAllChildElementsWithTagName(conductorTag);
                 xml->deleteAllChildElementsWithTagName(drumTemplateTag);
+                auto savedComparison = std::unique_ptr<juce::XmlElement>(xml->getChildByName(UniverseComparison::tag));
+                if (savedComparison)
+                    xml->removeChildElement(savedComparison.get(), false);
                 auto restored = juce::ValueTree::fromXml(*xml);
                 const auto restoreDefaultIfMissing = [&](const juce::String& id, int value) {
                     if (!restored.getChildWithProperty("id", id).isValid())
@@ -834,9 +924,14 @@ public:
                 for (const auto* id : { tensionId, gravityId })
                     restoreDefaultIfMissing(id, usePresetHarmony);
                 restoreDefaultIfMissing(directorId, 0);
+                restoreDefaultIfMissing(arcId, 0);
                 for (std::size_t slot = 0; slot < orbitalSlots; ++slot)
                 {
                     restoreDefaultIfMissing(parameterId(slot, Setting::crash), drumCrash);
+                    for (const auto setting : expressionSettings)
+                        restoreDefaultIfMissing(parameterId(slot, setting), 0);
+                    for (const auto setting : drumExpressionSettings)
+                        restoreDefaultIfMissing(parameterId(slot, setting), 0);
                     for (const auto style : { Setting::motifStyle, Setting::pulseStyle, Setting::thematicMotif,
                                               Setting::particleReplies, Setting::bassStyle })
                         restoreDefaultIfMissing(parameterId(slot, style), 0);
@@ -845,6 +940,7 @@ public:
                 state.replaceState(restored);
                 drumTemplates.replace(std::move(templates));
                 conductorState.replace(profile);
+                comparison.restore(savedComparison.get());
                 rebaseConductor.store(true, std::memory_order_release);
             }
             catch (const std::exception&)
@@ -901,6 +997,8 @@ private:
 
     std::optional<double> nextChordBeat(double beat)
     {
+        const double start = arcOriginBeat();
+        beat -= start;
         const auto selected = currentTonality();
         const auto* palette = selected.samePresetAndKey(playingTonality) ? playingScores
             : selected.isFactory() ? &scores[selected.preset] : nullptr;
@@ -911,7 +1009,7 @@ private:
         const double cycle = std::floor(beat / length) * length;
         const int bar = static_cast<int>((beat - cycle) / beatsPerBar);
         const auto next = std::ranges::upper_bound(score.chords, bar, {}, &ChordSpan::startBar);
-        return cycle + (next == score.chords.end() ? length : next->startBar * beatsPerBar);
+        return start + cycle + (next == score.chords.end() ? length : next->startBar * beatsPerBar);
     }
 
     void renderWithConductor(int samples, const Position& position, juce::MidiBuffer& midi)
@@ -950,6 +1048,7 @@ private:
         if (playing && startJourneyOnPlay)
         {
             journeyOrigin = songSeconds;
+            journeyBeat = beat;
             startJourneyOnPlay = false;
         }
         conductorNextBeat = playing ? std::optional<double>(beat + samples * beatStep) : std::nullopt;
@@ -1171,6 +1270,7 @@ private:
                 if (clock.playing)
                 {
                     journeyOrigin = clock.seconds;
+                    journeyBeat = clock.beat;
                     nextTick.reset();
                 }
                 else
@@ -1239,13 +1339,88 @@ private:
         if (anySolo)
             for (std::size_t slot = 0; slot < orbitalSlots; ++slot)
                 result[slot].route.enabled = solo[slot];
+        for (std::size_t slot = 0; slot < orbitalSlots; ++slot)
+        {
+            auto& part = result[slot];
+            if (!part.route.enabled)
+                continue;
+            if (part.route.type == static_cast<int>(Layer::drums))
+            {
+                part.drums = { read(slot, Setting::drumDynamics), read(slot, Setting::drumHumanise),
+                               read(slot, Setting::drumFeel), read(slot, Setting::drumAccent), read(slot, Setting::drumFinesse) };
+                continue;
+            }
+            part.expression = { read(slot, Setting::dynamics), read(slot, Setting::humanise),
+                                read(slot, Setting::articulation), read(slot, Setting::swell), read(slot, Setting::aftertouch) };
+            // Channel-wide gestures would also affect other parts on the same destination.
+            if (part.expression.controllers() && std::ranges::any_of(result, [&](const auto& other) {
+                    return &part != &other && other.route.enabled && other.route.channel == part.route.channel;
+                }))
+                part.expression.swell = part.expression.aftertouch = 0;
+            if (read(slot, Setting::ccEnabled) && read(slot, Setting::ccNumber) == 11)
+                part.expression.swell = 0;
+        }
         return result;
     }
 
-    void sendController(std::size_t slot, int channel, int cc, int value, int sample, juce::MidiBuffer& midi)
+    void sendController(std::size_t slot, int channel, int cc, int value, int sample, juce::MidiBuffer& midi,
+                        std::uint32_t captureFlags = 0)
     {
         midi.addEvent(juce::MidiMessage::controllerEvent(channel, cc, value), sample);
-        recorder.event(sample, captureMessage(0xb0 | (channel - 1), cc, value, static_cast<unsigned>(slot)));
+        recorder.event(sample, captureMessage(0xb0 | (channel - 1), cc, value, static_cast<unsigned>(slot)) | captureFlags);
+    }
+
+    void sendPressure(std::size_t slot, int value, int sample, juce::MidiBuffer& midi)
+    {
+        auto& lane = expressionLanes[slot];
+        if (lane.pressure == value)
+            return;
+        lane.pressure = value;
+        midi.addEvent(juce::MidiMessage::channelPressureChange(lane.channel, value), sample);
+        recorder.event(sample, captureMessage(0xd0 | (lane.channel - 1), value, 0, static_cast<unsigned>(slot)));
+    }
+
+    void resetExpression(std::size_t slot, const Expression& keep, int sample, juce::MidiBuffer& midi)
+    {
+        auto& lane = expressionLanes[slot];
+        if (!keep.aftertouch)
+            sendPressure(slot, 0, sample, midi);
+        if (!keep.swell && lane.volume >= 0)
+        {
+            if (lane.volume != 127)
+                sendController(slot, lane.channel, 11, 127, sample, midi);
+            lane.volume = -1;
+        }
+    }
+
+    void updateSwell(std::size_t slot, Layer layer, int depth, std::int64_t tick, int sample, juce::MidiBuffer& midi)
+    {
+        auto& lane = expressionLanes[slot];
+        const int value = expressionVolume(tick, layer, depth);
+        if (value != lane.volume)
+        {
+            sendController(slot, lane.channel, 11, value, sample, midi, captureSwellFlag);
+            lane.volume = value;
+        }
+    }
+
+    void updateExpression(const std::array<Playback, orbitalSlots>& playbacks, std::int64_t tick,
+                          int sample, juce::MidiBuffer& midi)
+    {
+        for (std::size_t slot = 0; slot < orbitalSlots; ++slot)
+        {
+            const auto& part = playbacks[slot];
+            if (part.expression.swell)
+                updateSwell(slot, static_cast<Layer>(part.route.type), part.expression.swell, tick, sample, midi);
+            if (const int peak = part.expression.aftertouch)
+            {
+                int value = 0;
+                for (const auto& held : active[slot])
+                    if (held.pitch >= 0)
+                        value = std::max(value, held.pressure.value(tick, peak));
+                sendPressure(slot, value, sample, midi);
+            }
+        }
     }
 
     unsigned modulate(const std::array<Playback, orbitalSlots>& playbacks, bool restart, double begin, double step,
@@ -1306,13 +1481,15 @@ private:
 
     void startNote(const LayerScore& track, std::size_t index, std::size_t slot, int sample,
                    const Playback& playback, const PerformanceControls& controls, const JourneyBlock& journey,
-                   PlayingParts& parts, int chaseTicks, bool sendCc, juce::MidiBuffer& midi, std::int64_t tick = -1)
+                   PlayingParts& parts, int chaseTicks, bool sendCc, juce::MidiBuffer& midi, std::int64_t tick, NoteFeel feel)
     {
         const auto& note = track.notes[index];
         int original = performancePitch(note, controls);
         if (original < 0)
             return;
         const auto layer = static_cast<Layer>(playback.route.type);
+        const int elapsed = chaseTicks ? chaseTicks : feel.delay;
+        const auto scoreTick = tick - elapsed;
         if (!playback.locked && !rhythmNoteHasSpace(note, layer, parts.pulse, controls))
             return;
         // Gate whole Motif phrases together. Other types can thin individual note attacks.
@@ -1327,7 +1504,7 @@ private:
             if (!playback.locked && journey.seconds + sample / samplesPerSecond >= journeyTailStart(journey.duration))
                 return;
             const double onset = journey.seconds + sample / samplesPerSecond
-                - (chaseTicks + note.start - anchor) * journey.secondsPerTick;
+                - (elapsed + note.start - anchor) * journey.secondsPerTick;
             const auto shaped = journeyPerformanceNote(layer, note, slot, journey.seed, key,
                                                       std::max(0.0, onset) / journey.duration, playback.locked);
             if (!shaped.play)
@@ -1350,9 +1527,9 @@ private:
             return;
 
         bool replying = false;
-        if (tick >= 0 && slot == replyOrbital)
+        if (!chaseTicks && slot == replyOrbital)
         {
-            const int reply = particleReplies.pitchFor(note, tick, original, controls.space, playingScores->variations.front().chords);
+            const int reply = particleReplies.pitchFor(note, scoreTick, original, controls.space, playingScores->variations.front().chords);
             const int transposed = reply + playback.route.octave * 12;
             replying = reply >= 0 && transposed >= 0 && transposed <= 127;
             if (replying)
@@ -1365,7 +1542,7 @@ private:
             && (parts.directed || note.timekeeper || layer == Layer::particles || layer == Layer::ethereal))
         {
             auto atNote = journey;
-            atNote.seconds += sample / samplesPerSecond - chaseTicks * journey.secondsPerTick;
+            atNote.seconds += sample / samplesPerSecond - elapsed * journey.secondsPerTick;
             const auto direction = parts.directed ? parts.director.at(note.start, controls, atNote) : Direction{};
             if (parts.directed && !chaseTicks)
                 performance.focus.store(direction.focus, std::memory_order_relaxed);
@@ -1374,6 +1551,16 @@ private:
                 return;
         }
 
+        if (playback.drums.accent)
+        {
+            auto clock = journey;
+            clock.seconds += sample / samplesPerSecond - elapsed * journey.secondsPerTick;
+            // An imported drum loop can repeat many times within one harmonic cycle.
+            const int at = static_cast<int>(scoreTick % playingScores->variations.front().totalTicks);
+            const int lift = parts.director.drumAccent(at, note, controls, clock);
+            feel.velocity += (lift * playback.drums.accent + 50) / 100;
+        }
+        velocity = std::clamp(velocity + feel.velocity, 1, 127);
         for (auto& held : active[slot])
         {
             if (held.pitch >= 0)
@@ -1387,12 +1574,12 @@ private:
                     sendController(slot, channel, 1, 64, sample, midi);
                 midi.addEvent(juce::MidiMessage::noteOn(channel, pitch, static_cast<juce::uint8>(velocity)), sample);
                 recorder.event(sample, captureMessage(0x90 | (channel - 1), pitch, velocity, static_cast<unsigned>(slot)));
-                if (tick >= 0 && slot == replyLead && replyOrbital < orbitalSlots)
-                    particleReplies.hearMotif(track, index, tick, original);
+                if (!chaseTicks && slot == replyLead && replyOrbital < orbitalSlots)
+                    particleReplies.hearMotif(track, index, scoreTick, original);
                 if (replying)
-                    particleReplies.answered(tick);
+                    particleReplies.answered(scoreTick);
             }
-            held = { index, pitch, channel };
+            held = { index, pitch, channel, { scoreTick + feel.delay, scoreTick + note.end - note.start - feel.trim, velocity } };
             return;
         }
     }
@@ -1402,7 +1589,7 @@ private:
     {
         if (journey.duration <= 0.0 || journey.seconds + throughSample / samplesPerSecond < journeyTailStart(journey.duration))
             return;
-        struct Release { HeldNote* note; int sample; };
+        struct Release { HeldNote* note; int sample; std::size_t slot; };
         std::array<Release, orbitalSlots * maximumDrumTemplatePolyphony> releases;
         std::size_t count = 0;
         for (std::size_t slot = 0; slot < orbitalSlots; ++slot)
@@ -1418,7 +1605,7 @@ private:
                     continue;
                 const double offset = (journeyReleaseTime(journey.duration, layer, voice) - journey.seconds) * samplesPerSecond;
                 if (offset <= throughSample + sampleTolerance)
-                    releases[count++] = { &held, static_cast<int>(std::ceil(std::max(0.0, offset - sampleTolerance))) };
+                    releases[count++] = { &held, static_cast<int>(std::ceil(std::max(0.0, offset - sampleTolerance))), slot };
             }
         }
         // A shared pitch releases at the last owner's deadline, even if the host sends a large block.
@@ -1426,28 +1613,31 @@ private:
         if (count > 1)
             std::ranges::sort(due, {}, &Release::sample);
         for (const auto& release : due)
-            releaseNote(*release.note, midi, release.sample);
+            releaseNote(*release.note, release.slot, midi, release.sample);
     }
 
     void endNote(std::size_t index, std::size_t slot, int sample, juce::MidiBuffer& midi)
     {
         for (auto& held : active[slot])
             if (held.pitch >= 0 && held.index == index)
-                releaseNote(held, midi, sample);
+                releaseNote(held, slot, midi, sample);
     }
 
-    void chase(const LayerScore& track, std::size_t slot, int tick, const Playback& playback,
+    void chase(const LayerScore& track, std::size_t slot, std::int64_t absolute, int tick, const Playback& playback,
                const PerformanceControls& controls, const JourneyBlock& journey, PlayingParts& parts,
                bool sendCc, juce::MidiBuffer& midi)
     {
         auto note = std::ranges::lower_bound(track.notes, tick - track.longestNote, {}, &PerformanceNote::start);
         for (; note != track.notes.end() && note->start < tick; ++note)
-            if (note->end > tick)
-                startNote(track, static_cast<std::size_t>(note - track.notes.begin()), slot, 0, playback, controls,
-                          journey, parts, tick - note->start, sendCc, midi);
+        {
+            const auto index = static_cast<std::size_t>(note - track.notes.begin());
+            const auto feel = noteFeel(track, index, static_cast<Layer>(playback.route.type), playback.expression);
+            if (note->start + feel.delay < tick && note->end - feel.trim > tick)
+                startNote(track, index, slot, 0, playback, controls, journey, parts, tick - note->start, sendCc, midi, absolute, feel);
+        }
     }
 
-    void releaseNote(HeldNote& held, juce::MidiBuffer& midi, int sample)
+    void releaseNote(HeldNote& held, std::size_t slot, juce::MidiBuffer& midi, int sample)
     {
         if (--owners[held.channel - 1][held.pitch] == 0)
         {
@@ -1455,13 +1645,16 @@ private:
             recorder.event(sample, captureMessage(0x80 | (held.channel - 1), held.pitch, 0, origin[held.channel - 1][held.pitch]));
         }
         held.pitch = -1;
+        if (expressionLanes[slot].pressure && std::ranges::none_of(active[slot], [](auto& n) { return n.pitch >= 0; }))
+            sendPressure(slot, 0, sample, midi);
     }
 
     void stopSlot(std::size_t slot, juce::MidiBuffer& midi, int sample)
     {
         for (auto& held : active[slot])
             if (held.pitch >= 0)
-                releaseNote(held, midi, sample);
+                releaseNote(held, slot, midi, sample);
+        resetExpression(slot, {}, sample, midi);
     }
 
     void stop(juce::MidiBuffer& midi, int sample = 0)
@@ -1498,6 +1691,7 @@ private:
     const std::atomic<float>& gravity = *state.getRawParameterValue(gravityId);
     const std::atomic<float>& journeyEnabled = *state.getRawParameterValue("journeyEnabled");
     const std::atomic<float>& directorEnabled = *state.getRawParameterValue(directorId);
+    const std::atomic<float>& arcEnabled = *state.getRawParameterValue(arcId);
     const std::atomic<float>& journeyMinutes = *state.getRawParameterValue("journeyMinutes");
     const std::atomic<float>& genesisSeed = *state.getRawParameterValue("genesisSeed");
     const std::atomic<float>& conductorEnabled = *state.getRawParameterValue(conductorEnabledId);
@@ -1510,9 +1704,13 @@ private:
     ParticleReplies particleReplies;
     std::size_t replyLead = orbitalSlots, replyOrbital = orbitalSlots;
     std::array<Modulation, orbitalSlots> modulationLanes{};
+    std::array<ExpressionLane, orbitalSlots> expressionLanes{};
+    std::array<int, orbitalSlots> barHumanise{};
+    std::array<int, orbitalSlots> barFeel{};
     std::array<int, orbitalSlots> lastModulationValue{};
     TakeRecorder recorder;
     DrumTemplateStore drumTemplates;
+    UniverseComparison comparison;
     ConductorState conductorState;
     ConductorParameters conductorParameters { state };
     Conductor conductor { *this };
@@ -1525,6 +1723,7 @@ private:
     bool conductorActive = false, panicRequested = false, markCaptureRequested = false, startJourneyOnPlay = false;
     double conductorElapsed = 0.0;
     std::optional<double> conductorNextBeat, journeyOrigin;
+    double arcTempo = 64.0, journeyBeat = 0.0;
     std::atomic<unsigned> activity { 0 };
     PerformanceStatus performance;
     juce::Optional<double> nextTick;
@@ -1536,10 +1735,18 @@ private:
     bool wasInJourney = false;
     bool wasDirected = false;
     std::uint32_t currentJourneySeed = 0;
+    bool useArc() const noexcept
+    {
+        return read(arcEnabled) && effective(Control::journey, journeyEnabled);
+    }
+    double arcOriginBeat() const noexcept { return journeyOrigin && useArc() ? journeyBeat : 0.0; }
     Tonality currentTonality() const
     {
-        return tonality(read(preset), read(rootOverride), read(scaleOverride),
-                        effective(Control::tension, tension), effective(Control::gravity, gravity));
+        auto result = tonality(read(preset), read(rootOverride), read(scaleOverride),
+                               effective(Control::tension, tension), effective(Control::gravity, gravity));
+        if (useArc())
+            result.arcBars = std::clamp(static_cast<int>(std::ceil(arcTempo * read(journeyMinutes) / beatsPerBar)), 1, maxBars);
+        return result;
     }
     CustomScores customScores { performance };
 };

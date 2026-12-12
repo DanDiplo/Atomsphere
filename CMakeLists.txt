@@ -87,3 +87,12 @@ target_link_libraries(Atomsphere PRIVATE
     AtomsphereFonts
     juce::juce_audio_processors
     juce::juce_recommended_config_flags)
+
+if(BUILD_TESTING)
+    add_executable(atomsphere_editor_tests tests/unit/EditorTests.cpp)
+    target_compile_features(atomsphere_editor_tests PRIVATE cxx_std_20)
+    target_include_directories(atomsphere_editor_tests PRIVATE $<TARGET_PROPERTY:Atomsphere,INCLUDE_DIRECTORIES>)
+    target_compile_definitions(atomsphere_editor_tests PRIVATE $<TARGET_PROPERTY:Atomsphere,COMPILE_DEFINITIONS>)
+    target_link_libraries(atomsphere_editor_tests PRIVATE Atomsphere juce::juce_recommended_config_flags)
+    add_test(NAME atomsphere_editor_tests COMMAND atomsphere_editor_tests)
+endif()

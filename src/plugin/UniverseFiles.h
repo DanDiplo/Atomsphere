@@ -32,7 +32,8 @@ inline juce::String encodeUniverse(const juce::AudioProcessorValueTreeState& sta
     return root.toString();
 }
 
-inline bool decodeUniverse(juce::AudioProcessorValueTreeState& state, DrumTemplateStore& drums, const juce::String& text)
+inline bool decodeUniverse(juce::AudioProcessorValueTreeState& state, DrumTemplateStore& drums, const juce::String& text,
+                           bool comparison = false)
 {
     const auto root = juce::XmlDocument::parse(text);
     if (root == nullptr || !root->hasTagName("AtomsphereUniverse"))
@@ -50,6 +51,8 @@ inline bool decodeUniverse(juce::AudioProcessorValueTreeState& state, DrumTempla
             return false;
         const auto id = entry->getStringAttribute("id");
         if (id == conductorEnabledId || id == conductorChannelId)
+            continue;
+        if (comparison && (id == "generateNotes" || id == "sendTestCc" || id == "reducedMotion" || id == "captureLength"))
             continue;
         auto* parameter = state.getParameter(id);
         if (parameter == nullptr)
@@ -83,7 +86,7 @@ inline bool decodeUniverse(juce::AudioProcessorValueTreeState& state, DrumTempla
         if (std::ranges::none_of(changes, [parameter](const auto& change) { return change.first == parameter; }))
             changes.emplace_back(parameter, parameter->getDefaultValue());
     };
-    for (const auto* id : { tensionId, gravityId, directorId })
+    for (const auto* id : { tensionId, gravityId, directorId, arcId })
         restoreDefaultIfMissing(state.getParameter(id));
     // Older Universe files omit newer styles and kit settings.
     for (std::size_t slot = 0; slot < orbitalSlots; ++slot)
@@ -101,4 +104,55 @@ inline bool decodeUniverse(juce::AudioProcessorValueTreeState& state, DrumTempla
     drums.replace(std::move(templates));
     return true;
 }
+
+// The active side is always the live parameter state. Only its counterpart
+// needs storage. No snapshot serialisation or locking runs in processBlock.
+class UniverseComparison
+{
+public:
+    static constexpr auto tag = "UniverseComparison";
+
+    bool isB() const noexcept { return activeB.load(std::memory_order_relaxed); }
+
+    bool select(bool b, juce::AudioProcessorValueTreeState& state, DrumTemplateStore& drums)
+    {
+        const juce::ScopedLock guard(lock);
+        if (b == isB())
+            return true;
+        auto current = encodeUniverse(state, drums);
+        if (other.isNotEmpty() && !decodeUniverse(state, drums, other, true))
+            return false;
+        other = std::move(current);
+        activeB.store(b, std::memory_order_relaxed);
+        return true;
+    }
+
+    void copyToOther(const juce::AudioProcessorValueTreeState& state, const DrumTemplateStore& drums)
+    {
+        const juce::ScopedLock guard(lock);
+        other = encodeUniverse(state, drums);
+    }
+
+    void save(juce::XmlElement& project) const
+    {
+        const juce::ScopedLock guard(lock);
+        if (other.isEmpty())
+            return;
+        auto* saved = project.createNewChildElement(tag);
+        saved->setAttribute("activeB", isB());
+        saved->addTextElement(other);
+    }
+
+    void restore(const juce::XmlElement* saved)
+    {
+        const juce::ScopedLock guard(lock);
+        other = saved ? saved->getAllSubText() : juce::String{};
+        activeB.store(saved && saved->getBoolAttribute("activeB"), std::memory_order_relaxed);
+    }
+
+private:
+    mutable juce::CriticalSection lock;
+    std::atomic<bool> activeB { false };
+    juce::String other;
+};
 }

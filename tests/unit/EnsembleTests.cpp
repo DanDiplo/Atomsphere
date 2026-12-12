@@ -780,6 +780,15 @@ void checkDrumResponses()
           "Only one first-hat accent should accompany an audible Motif entry.");
     director.parts[1].density = director.parts[3].density = 0;
     check(attack(hat, 65) == 50, "A muted Motif triggered an accent.");
+    const auto entry = indexNotes({ { ticksPerBar + 240, ticksPerBar + 360, 67, 64, 60 } });
+    director.parts[3] = { Layer::motif, &entry };
+    check(director.drumAccent(ticksPerBar, hat, { 65, 25, 50 }, {}) > 0
+          && director.drumAccent(ticksPerBar, hat, { 55, 25, 50 }, {}) == 0, "Accent ignored audible Motif gate.");
+    const std::array<ChordSpan, 2> changes { ChordSpan { 0, 2, { 0, "", 1, 0 }, {} },
+                                             ChordSpan { 2, 2, { 5, "", 32, 0 }, {} } };
+    director.chords = changes;
+    check(director.drumAccent(2 * ticksPerBar, hat, {}, {}) > 0 && director.drumAccent(3 * ticksPerBar, hat, {}, {}) == 0
+          && director.drumAccent(8 * ticksPerBar, hat, {}, {}) > 0, "Chord or phrase accent missed.");
 }
 
 void checkDrumTemplate()

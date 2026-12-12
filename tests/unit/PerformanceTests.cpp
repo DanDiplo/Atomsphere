@@ -1,4 +1,5 @@
 #include "core/Genesis.h"
+#include "core/Expression.h"
 #include "core/Journey.h"
 #include "core/MidiFile.h"
 #include "core/Modulation.h"
@@ -23,6 +24,61 @@ bool hasBytes(const std::vector<std::uint8_t>& file, std::initializer_list<std::
     return std::search(file.begin(), file.end(), bytes.begin(), bytes.end()) != file.end();
 }
 
+void testExpression()
+{
+    LayerScore score{};
+    score.notes = { { 0, 480, 60, 70 }, { 480, 720, 67, 70 }, { 720, 960, 62, 70 } };
+    constexpr Expression full { 100, 100, 100, 100, 100 };
+    const auto middle = noteFeel(score, 1, Layer::motif, full);
+    check(middle.trim > 0 && middle.trim + middle.delay < 240 && middle.velocity > 0, "Motif needs shape and space.");
+    check(noteFeel(score, 2, Layer::motif, full).trim == 0, "Motif ending clipped.");
+    check(noteFeel(score, 1, Layer::bass, full).delay == 0, "Bass anchor shifted.");
+    check(noteFeel(score, 1, Layer::drums, full).velocity == 0, "Drum velocity altered.");
+    check(expressionVolume(0, Layer::motif, 100) == 67 && expressionVolume(ticksPerBar, Layer::motif, 100) == 127,
+          "Swell outside its range.");
+    const PressureVoice voice { 100, 300, 88 };
+    check(voice.value(100, 60) == 0 && voice.value(200, 60) == 60 && voice.value(300, 60) == 0,
+          "Pressure must return to zero.");
+}
+
+void testDrumExpression()
+{
+    const auto hits = indexNotes({ { 0, 54, drumKick, 80 }, { 120, 158, drumHat, 41 },
+                                   { 480, 518, drumSnare, 70 }, { 518, 524, drumSnare, 32 } });
+    constexpr DrumExpression early { 100, 0, -100, 0, 0 };
+    constexpr DrumExpression late { 100, 0, 100, 0, 0 };
+    check(drumFeel(hits, 0, late).delay == 0 && drumFeel(hits, 0, late).velocity > 0, "Kick lost its anchor.");
+    check(drumFeel(hits, 2, early).delay < 0 && drumFeel(hits, 2, late).delay > 0, "Feel direction.");
+    check(drumFeel(hits, 3, early).delay == 0 && drumFeel(hits, 3, late).velocity < 0, "Overlapping ghost stroke.");
+    constexpr DrumExpression finesse { 0, 0, 0, 0, 100 };
+    check(drumFeel(hits, 1, finesse).velocity < 0 && drumFeel(hits, 2, finesse).velocity == 0, "Finesse voice selection.");
+    check(naturalDrums(DrumGroove::dubAmbient).feel > 0 && naturalDrums(DrumGroove::progressive).feel < 0,
+          "Grooves lost their distinctive feel.");
+    for (int i = 0; i < drumGrooveCount; ++i)
+    {
+        const auto groove = static_cast<DrumGroove>(i);
+        const auto score = composeDrumGroove(ensemblePresets().front(), 64 * ticksPerBar, groove);
+        bool moved = false, shaped = false;
+        for (std::size_t index = 0; index < score.notes.size(); ++index)
+        {
+            const auto& n = score.notes[index];
+            const auto dry = drumFeel(score, index, {});
+            check(dry.delay == 0 && dry.velocity == 0, "Zeroed drum expression changed the groove.");
+            const auto feel = drumFeel(score, index, naturalDrums(groove));
+            moved |= feel.delay != 0;
+            shaped |= feel.velocity != 0;
+            for (const auto amount : { early, late, naturalDrums(groove) })
+            {
+                const auto offset = drumFeel(score, index, amount).delay;
+                check(std::abs(offset) <= maxExpressionDelay && n.start + offset < n.end
+                      && (n.start + offset) / ticksPerBar == n.start / ticksPerBar
+                      && (n.pitch != drumKick || !offset), "Unsafe drum timing.");
+            }
+        }
+        check(moved && shaped, "Natural left a groove unchanged.");
+    }
+}
+
 void testCapture()
 {
     CaptureHistory history(4);
@@ -45,19 +101,26 @@ void testCapture()
     add(0, captureMessage(captureMeter, 3, 2));
     add(1, captureMessage(0x91, 48, 55, 0));
     add(24, captureMessage(0xb1, 11, 32, 0));
+    add(25, captureMessage(0xd1, 16, 0, 0));
+    add(40, captureMessage(0xd1, 42, 0, 0));
     add(40, captureMessage(0xb1, 11, 73, 0));
     add(60, captureMessage(0x81, 48, 0, 0));
     add(100, captureTempo | (500'000u << 8));
     add(100, captureMessage(captureMeter, 5, 2));
     add(170, captureMarker);
     add(200, captureMessage(0x94, 84, 60, 2));
+    add(201, captureMessage(0xb4, 11, 109, 2) | captureSwellFlag);
     take.endTick = at(330);
     take.endMicros = 330'000'000;
     const auto encoded = encodeCapturedMidi(take, 5);
     check(encoded.at(9) == 1 && encoded.at(11) == 3, "Expected a conductor track and two occupied Orbital tracks.");
-    check(hasBytes(encoded, { 0x00, 0xb1, 11, 32, 0x00, 0x91, 48, 55 }), "Capture lost boundary controller or held-note state.");
+    check(hasBytes(encoded, { 0x00, 0xb1, 11, 32, 0x00, 0xd1, 16, 0x00, 0x91, 48, 55 }), "Capture lost boundary controller or held-note state.");
+    check(hasBytes(encoded, { 0xd1, 42, 0, 0xb1, 11, 73 }) && hasBytes(encoded, { 0xd1, 0, 0, 0xff, 0x2f }),
+          "Aftertouch must use two bytes and finish at zero.");
     check(hasBytes(encoded, { 0xb1, 11, 73 }) && hasBytes(encoded, { 0x81, 48, 0 }), "Capture lost emitted controller or note-off.");
     check(hasBytes(encoded, { 0x94, 84, 60 }) && hasBytes(encoded, { 0x84, 84, 0 }), "Export did not close the final held note.");
+    check(hasBytes(encoded, { 0xb4, 11, 109 }) && hasBytes(encoded, { 0xb4, 11, 127 }) && !hasBytes(encoded, { 0xb1, 11, 127 }),
+          "Only generated CC11 swells should reset at the end of a clip.");
     check(hasBytes(encoded, { 0xff, 0x51, 3, 0x0f, 0x42, 0x40 })
        && hasBytes(encoded, { 0xff, 0x51, 3, 0x07, 0xa1, 0x20 }), "Capture lost the tempo change.");
     check(hasBytes(encoded, { 0xff, 0x58, 4, 3, 2, 24, 8 })
@@ -179,6 +242,8 @@ int main()
                && modulationValue(period - interval, beats, 32, 96, Shape::fallingSaw) == 32,
                   "A saw ramp missed its endpoint or reset.");
         }
+        testExpression();
+        testDrumExpression();
         testCapture();
         testPerformanceNoteSpans();
         testGenesis();

@@ -152,6 +152,47 @@ void testVoiceLeading()
     check(semitones <= 3 * settings.voices * transitions, "The reference sequence moved more than three semitones per voice per change.");
 }
 
+void testHarmonicArc()
+{
+    int middle = 0, edges = 0, revoiced = 0;
+    for (const auto& preset : ensemblePresets())
+    {
+        auto settings = preset.harmony;
+        settings.bars = 240;
+        const auto classic = compose(settings);
+        settings.harmonicArc = true;
+        const auto arc = compose(settings);
+        checkComposition(arc, settings);
+        check(arc.chords != classic.chords && arc.events == compose(settings).events, "Arc must be distinct and repeatable.");
+        const auto& spans = arc.chords;
+        const auto returnAt = std::ranges::find(spans, 156, &ChordSpan::startBar);
+        check(spans.end() - returnAt >= 3, "Missing harmonic reprise.");
+        for (int i = 0; i < 3; ++i)
+        {
+            check(returnAt[i].chord == spans[i].chord, "The opening progression did not return.");
+            revoiced += returnAt[i].voicing != spans[i].voicing;
+        }
+        check(spans.front().chord.root == settings.root && spans.back().chord == spans.front().chord,
+              "Journey did not return to the opening harmony.");
+        for (int bar = 0; bar < 36; ++bar)
+        {
+            const auto tension = [&](int b) {
+                return std::prev(std::ranges::upper_bound(spans, b, {}, &ChordSpan::startBar))->chord.tension;
+            };
+            edges += tension(bar) + tension(204 + bar);
+            middle += 2 * tension(100 + bar);
+        }
+        for (int bars : { 1, 4, 16, 31, 513 })
+        {
+            settings.bars = bars;
+            checkComposition(compose(settings), settings);
+        }
+    }
+    check(middle > edges && revoiced > 0, "The arc lacked harmonic contrast or fresh voicings.");
+    std::cout << "Revoiced " << revoiced << " of 24 recalled chords. Mean tension, middle and edges: "
+              << middle / 576.0 << " / " << edges / 576.0 << '\n';
+}
+
 void testSettingsAndExportValidation()
 {
     HarmonySettings settings;
@@ -185,6 +226,7 @@ int main()
     {
         testScales();
         testVoiceLeading();
+        testHarmonicArc();
         testSettingsAndExportValidation();
         std::cout << "PASS: all 156 key/scale pairs, deterministic 30-minute MIDI, "
                      "voice-leading continuity, fixed rhythm, pedal point, and invalid inputs.\n";

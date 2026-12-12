@@ -28,6 +28,7 @@ public:
     std::span<const ChordSpan> chords;
 
     Direction at(int tick, const PerformanceControls&, JourneyBlock atTick) noexcept;
+    int drumAccent(int tick, const PerformanceNote&, const PerformanceControls&, const JourneyBlock&) const noexcept;
 
     int performanceAttack(const Direction&, Layer, const PerformanceNote&, int pitch, int velocity,
                           bool replying, const PerformanceControls&, const JourneyBlock&) const noexcept;
@@ -37,5 +38,6 @@ private:
     int section = -1;
     std::array<Direction, sectionBars> plan{};
     void arrange(const PerformanceControls&, const JourneyBlock& atSection) noexcept;
+    bool motifEnters(int tick, const PerformanceControls&, const JourneyBlock&) const noexcept;
 };
 }

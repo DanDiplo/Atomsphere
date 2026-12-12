@@ -1,4 +1,5 @@
 #include "core/Harmony.h"
+#include "core/JourneyForm.h"
 #include "core/Random.h"
 
 #include <algorithm>
@@ -212,7 +213,8 @@ struct Choice
 };
 
 Choice chooseHarmony(const std::vector<Harmony>& catalogue, const std::vector<ChordSpan>& history,
-                     const std::array<int, 12>& rootUses, const HarmonySettings& settings, int bar, Random& random)
+                     const std::array<int, 12>& rootUses, const HarmonySettings& settings, int bar, Random& random,
+                     const ChordSpan* recall)
 {
     const auto* previous = history.empty() ? nullptr : &history.back();
     const auto* previousVoicing = previous == nullptr ? nullptr : &previous->voicing;
@@ -220,7 +222,11 @@ Choice chooseHarmony(const std::vector<Harmony>& catalogue, const std::vector<Ch
         return harmony.chord.root == settings.root;
     });
     const int phase = bar % 64;
-    const int tension = std::clamp(settings.tension + (32 - std::abs(32 - phase)) * 3 / 4 - 12, 0, 100);
+    const int wave = (32 - std::abs(32 - phase)) * 3 / 4 - 12;
+    const auto section = journeyPhase(static_cast<double>(bar) / settings.bars);
+    constexpr std::array tensionShift { -18, -4, 22, -8, -24 };
+    const int tension = std::clamp(settings.tension + (settings.harmonicArc
+        ? tensionShift[static_cast<std::size_t>(section)] + wave / 2 : wave), 0, 100);
     constexpr std::array movementWeights { 78, 68, 105, 111, 112, 120, 49, 120, 111, 112, 105, 64 };
     constexpr std::array tonalWeights { 225, 56, 100, 111, 105, 122, 46, 127, 91, 102, 104, 64 };
 
@@ -238,7 +244,9 @@ Choice chooseHarmony(const std::vector<Harmony>& catalogue, const std::vector<Ch
         {
             if (previousVoicing != nullptr && candidate.notes == *previousVoicing)
                 continue;
-            const int cost = voicingCost(candidate, previousVoicing, chord.root);
+            int cost = voicingCost(candidate, previousVoicing, chord.root);
+            if (cost != std::numeric_limits<int>::max() && recall && candidate.notes == recall->voicing)
+                cost += 24; // Prefer a fresh inversion when the voice leading is comparable.
             if (cost < bestCost)
             {
                 best = &candidate.notes;
@@ -247,10 +255,27 @@ Choice chooseHarmony(const std::vector<Harmony>& catalogue, const std::vector<Ch
         }
         if (best == nullptr)
             continue;
+        if (recall && chord == recall->chord)
+            return { &harmony, best, 1 };
 
         const int relativeRoot = (chord.root - settings.root + 12) % 12;
         const int tonalBias = 100 + (tonalWeights[relativeRoot] - 100) * settings.gravity / 100;
         int weight = harmony.weight * tonalBias * 20 / (20 + std::abs(chord.tension - tension));
+        if (settings.harmonicArc)
+        {
+            if (section == JourneyPhase::expansion)
+            {
+                if (chord.tension >= 42 && relativeRoot != 0)
+                    weight *= 3;
+            }
+            else if (section == JourneyPhase::opening || section == JourneyPhase::dissolution)
+            {
+                if (relativeRoot == 0 || chord.suffix == "sus2" || chord.suffix == "sus4")
+                    weight *= 2;
+                if (chord.tension > 45)
+                    weight /= 4;
+            }
+        }
         if (previous != nullptr)
         {
             const int rootMotion = (chord.root - previous->chord.root + 12) % 12;
@@ -396,6 +421,9 @@ Composition compose(const HarmonySettings& settings)
     Composition composition;
     composition.totalTicks = settings.bars * beatsPerBar * ticksPerBeat;
     std::array<int, 12> rootUses{};
+    const int reprise = static_cast<int>(settings.bars * journeyPhaseEnds[2] + 0.5);
+    const int home = settings.bars - std::clamp(settings.bars / 8, 1, 24);
+    std::size_t recalled = 0;
 
     for (int bar = 0; bar < settings.bars;)
     {
@@ -406,8 +434,26 @@ Composition compose(const HarmonySettings& settings)
         if (settings.chordBars == 0 && settings.bars - bar - duration == 1)
             ++duration;
 
-        const bool hold = !composition.chords.empty() && random.next(100) < 13;
-        const auto choice = hold ? Choice {} : chooseHarmony(catalogue, composition.chords, rootUses, settings, bar, random);
+        const ChordSpan* recall = nullptr;
+        if (settings.harmonicArc)
+        {
+            // Align variable phrases to the return, then let the final tonic ring
+            // through the staggered Journey releases. Respect explicit chord lengths.
+            if (settings.chordBars == 0)
+            {
+                const int boundary = bar < reprise ? reprise : bar < home ? home : settings.bars;
+                const int remaining = boundary - bar;
+                if (bar >= home || remaining <= duration + 1)
+                    duration = remaining;
+            }
+            if (bar >= home && !composition.chords.empty())
+                recall = &composition.chords.front();
+            else if (bar >= reprise && recalled < 3 && recalled < composition.chords.size()
+                     && composition.chords[recalled].startBar < reprise)
+                recall = &composition.chords[recalled++];
+        }
+        const bool hold = !recall && !composition.chords.empty() && random.next(100) < 13;
+        const auto choice = hold ? Choice {} : chooseHarmony(catalogue, composition.chords, rootUses, settings, bar, random, recall);
         if (choice.voicing == nullptr)
         {
             composition.chords.back().bars += duration;

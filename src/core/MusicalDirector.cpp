@@ -136,29 +136,52 @@ void MusicalDirector::arrange(const PerformanceControls& controls, const Journey
     }
 }
 
+bool MusicalDirector::motifEnters(int tick, const PerformanceControls& controls, const JourneyBlock& clock) const noexcept
+{
+    const int barStart = tick - tick % ticksPerBar;
+    for (std::size_t slot = 0; slot < parts.size(); ++slot)
+    {
+        const auto& part = parts[slot];
+        if (!part.score || part.layer != Layer::motif || !part.density)
+            continue;
+        const auto& notes = part.score->notes;
+        const auto first = std::ranges::lower_bound(notes, barStart, {}, &PerformanceNote::start);
+        if (first != notes.end() && first->start < barStart + ticksPerBeat && motifPhraseStart(*first) == barStart
+            && projectedPitch(part, slot, static_cast<std::size_t>(first - notes.begin()), controls, clock, tick) >= 0)
+            return true;
+    }
+    return false;
+}
+
+int MusicalDirector::drumAccent(int tick, const PerformanceNote& note, const PerformanceControls& controls,
+                                const JourneyBlock& clock) const noexcept
+{
+    const int bar = tick / ticksPerBar;
+    const int position = tick % ticksPerBar;
+    if (note.role == PerformanceNote::Role::leadIn || note.role == PerformanceNote::Role::fill)
+        return 5;
+    if (position >= (note.timekeeper ? ticksPerBeat : ticksPerBeat / 8))
+        return 0;
+    // Use the strongest cue once, even when a new chord and a Motif arrive together.
+    if (bar % sectionBars == 0)
+        return 12;
+    const auto chord = std::ranges::lower_bound(chords, bar, {}, &ChordSpan::startBar);
+    if (chord != chords.begin() && chord != chords.end() && chord->startBar == bar
+        && chord->chord.pitchClasses != std::prev(chord)->chord.pitchClasses)
+        return 10;
+    return motifEnters(tick, controls, clock) ? 8 : 0;
+}
+
 int MusicalDirector::performanceAttack(const Direction& direction, Layer layer, const PerformanceNote& note,
                                        int pitch, int velocity, bool replying, const PerformanceControls& controls,
                                        const JourneyBlock& clock) const noexcept
 {
     // Lift just the first timekeeping stroke alongside an audible phrase head.
-    // The onset can be on either side of the hat, especially in Dub Ambient.
     if (layer == Layer::drums && note.timekeeper && !note.importedDrumHit
         && note.start % ticksPerBar < ticksPerBeat && controls.energy >= 40 && controls.space <= 65
-        && (clock.duration <= 0 || (clock.seconds >= 0.22 * clock.duration && clock.seconds < 0.84 * clock.duration)))
-    {
-        const int barStart = note.start - note.start % ticksPerBar;
-        for (std::size_t slot = 0; slot < parts.size(); ++slot)
-        {
-            const auto& part = parts[slot];
-            if (!part.score || part.layer != Layer::motif || !part.density)
-                continue;
-            const auto& notes = part.score->notes;
-            const auto first = std::ranges::lower_bound(notes, barStart, {}, &PerformanceNote::start);
-            if (first != notes.end() && first->start < barStart + ticksPerBeat && motifPhraseStart(*first) == barStart
-                && projectedPitch(part, slot, static_cast<std::size_t>(first - notes.begin()), controls, clock, note.start) >= 0)
-                return std::min(127, velocity + 4);
-        }
-    }
+        && (clock.duration <= 0 || (clock.seconds >= 0.22 * clock.duration && clock.seconds < 0.84 * clock.duration))
+        && motifEnters(note.start, controls, clock))
+        return std::min(127, velocity + 4);
     const int trim = foregroundTrim(parts, layer, note.start, pitch, velocity, controls, clock);
     return direction.velocity(layer, note, velocity, replying, trim);
 }

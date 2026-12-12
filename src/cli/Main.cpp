@@ -38,7 +38,7 @@ void printUsage()
         << "      [--drum-template loop.mid]\n"
         << "      [--motif-style \"Short phrases\"] [--pulse-style Triplet]\n"
         << "      [--motif-take 1] [--pulse-take 1] [--thematic-motif] [--particle-replies]\n"
-        << "      [--journey] [--director] [--report rhythm.csv] [--seed N]\n"
+        << "      [--journey [--harmonic-arc]] [--director] [--report rhythm.csv] [--seed N]\n"
         << "  atomsphere_cli simulate --report metrics.csv [--seeds 100] [--all-scales] [options]\n\n"
         << "  --key D             Root name (C through B, # or b accepted)\n"
         << "  --scale dorian      One of:";
@@ -339,6 +339,7 @@ void generateEnsemble(int argc, char** argv)
     PulseStyle pulseStyle = PulseStyle::classic;
     int motifTake = 1, pulseTake = 1;
     bool thematicMotif = false;
+    bool harmonicArc = false;
     EnsembleExport options;
     const auto styleIndex = [](std::string_view name, std::span<const char* const> names) {
         const auto found = std::ranges::find(names, name, [](const char* value) { return std::string_view(value); });
@@ -350,6 +351,7 @@ void generateEnsemble(int argc, char** argv)
     {
         const std::string_view option = argv[i];
         if (option == "--journey") { options.journey = true; continue; }
+        if (option == "--harmonic-arc") { harmonicArc = true; continue; }
         if (option == "--director") { options.director = true; continue; }
         if (option == "--thematic-motif") { thematicMotif = true; continue; }
         if (option == "--particle-replies") { options.particleReplies = true; continue; }
@@ -413,6 +415,9 @@ void generateEnsemble(int argc, char** argv)
 
     options.includeRhythm = rhythm != nullptr || !drumMidi.empty();
     auto palette = *preset;
+    if (harmonicArc && !options.journey)
+        throw std::invalid_argument("--harmonic-arc needs --journey.");
+    palette.harmony.harmonicArc = harmonicArc;
     if (seed)
     {
         palette.harmony.seed = *seed;

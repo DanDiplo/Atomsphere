@@ -40,6 +40,7 @@ struct HarmonySettings
     std::uint32_t seed = 84291;
     bool strictScale = true;
     bool pedalPoint = false;
+    bool harmonicArc = false;
 };
 
 struct Chord

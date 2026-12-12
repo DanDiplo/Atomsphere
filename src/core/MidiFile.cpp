@@ -259,7 +259,9 @@ std::vector<std::uint8_t> encodeCapturedMidi(const CaptureSnapshot& snapshot, in
     struct Note { std::int64_t start = 0; int velocity = 0; std::size_t slot = 0; };
     std::array<std::vector<TrackEvent>, orbitalSlots> tracks;
     std::array<std::array<Note, 128>, 16> active{};
-    std::array<std::array<std::uint32_t, 120>, 16> priorControllers{};
+    constexpr int pressure = 120; // One channel-pressure value alongside the 120 ordinary CCs.
+    std::array<std::array<std::uint32_t, pressure + 1>, 16> priorControllers{};
+    std::array<bool, 16> swelling{};
     Bytes conductor;
     trackName(conductor, "Atomsphere capture");
     delta(conductor, 0);
@@ -284,16 +286,28 @@ std::vector<std::uint8_t> encodeCapturedMidi(const CaptureSnapshot& snapshot, in
     const auto closeAll = [&](std::int64_t end)
     {
         for (int channel = 0; channel < 16; ++channel)
+        {
             for (int pitch = 0; pitch < 128; ++pitch)
                 closeNote(channel, pitch, end);
+            auto& message = priorControllers[channel][pressure];
+            const CaptureEvent last { 0, 0, message };
+            if (end >= firstTick && last.data1() > 0)
+                tracks[last.slot()].push_back({ static_cast<int>(end - firstTick), captureMessage(0xd0 | channel) });
+            message = 0;
+            if (swelling[channel])
+            {
+                const CaptureEvent swell { 0, 0, priorControllers[channel][11] };
+                if (end >= firstTick)
+                    tracks[swell.slot()].push_back({ static_cast<int>(end - firstTick), captureMessage(0xb0 | channel, 11, 127) });
+                priorControllers[channel][11] = 0;
+                swelling[channel] = false;
+            }
+        }
     };
     bool initialControllersAdded = false;
-    for (const auto& event : snapshot.events)
+    const auto addInitialControllers = [&]
     {
-        const auto status = event.status();
-        const int channel = status & 15;
-        const auto tick = std::min(event.tick, snapshot.endTick);
-        if (tick >= firstTick && !initialControllersAdded)
+        if (!initialControllersAdded)
         {
             for (const auto& controllers : priorControllers)
                 for (const auto message : controllers)
@@ -301,6 +315,20 @@ std::vector<std::uint8_t> encodeCapturedMidi(const CaptureSnapshot& snapshot, in
                         tracks[CaptureEvent { 0, 0, message }.slot()].push_back({ 0, message });
             initialControllersAdded = true;
         }
+    };
+    for (auto event : snapshot.events)
+    {
+        const auto status = event.status();
+        const int channel = status & 15;
+        if ((status & 0xf0) == 0xb0 && event.data1() == 11 && event.slot() < orbitalSlots)
+        {
+            const bool swell = (event.message & captureSwellFlag) != 0;
+            event.message &= ~captureSwellFlag;
+            swelling[channel] = swell && event.data2() < 127;
+        }
+        const auto tick = std::min(event.tick, snapshot.endTick);
+        if (tick >= firstTick)
+            addInitialControllers();
 
         if (status == captureTempo || status == captureMeter)
         {
@@ -343,15 +371,15 @@ std::vector<std::uint8_t> encodeCapturedMidi(const CaptureSnapshot& snapshot, in
                 if ((status & 0xf0) == 0x90 && event.data2() > 0)
                     active[channel][event.data1()] = { tick, event.data2(), event.slot() };
             }
-            else if ((status & 0xf0) == 0xb0 && event.data1() < 120)
+            else if (((status & 0xf0) == 0xb0 && event.data1() < 120) || (status & 0xf0) == 0xd0)
             {
-                if (tick < firstTick)
-                    priorControllers[channel][event.data1()] = event.message;
-                else
+                priorControllers[channel][(status & 0xf0) == 0xd0 ? pressure : event.data1()] = event.message;
+                if (tick >= firstTick)
                     tracks[event.slot()].push_back({ static_cast<int>(tick - firstTick), event.message });
             }
         }
     }
+    addInitialControllers();
     closeAll(snapshot.endTick);
 
     const auto used = std::ranges::count_if(tracks, [](const auto& track) { return !track.empty(); });
@@ -376,7 +404,9 @@ std::vector<std::uint8_t> encodeCapturedMidi(const CaptureSnapshot& snapshot, in
         {
             delta(track, item.tick - lastTick);
             const CaptureEvent event { 0, 0, item.message };
-            track.insert(track.end(), { event.status(), event.data1(), event.data2() });
+            track.insert(track.end(), { event.status(), event.data1() });
+            if ((event.status() & 0xf0) != 0xd0)
+                track.push_back(event.data2());
             lastTick = item.tick;
         }
         endTrack(track, total - lastTick);

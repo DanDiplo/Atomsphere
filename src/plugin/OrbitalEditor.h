@@ -9,12 +9,13 @@ namespace atomsphere::plugin
 class TakeRecorder;
 class DrumTemplateStore;
 class HarmonyMacroAttachment;
+class UniverseComparison;
 
 class OrbitalEditor final : public juce::AudioProcessorEditor, private juce::Timer
 {
 public:
     OrbitalEditor(juce::AudioProcessor&, juce::AudioProcessorValueTreeState&, const std::atomic<unsigned>&,
-                  const TakeRecorder&, const PerformanceStatus&, DrumTemplateStore&, ConductorState&);
+                  const TakeRecorder&, const PerformanceStatus&, DrumTemplateStore&, ConductorState&, UniverseComparison&);
     ~OrbitalEditor() override;
     void resized() override;
     void paint(juce::Graphics&) override;
@@ -23,11 +24,15 @@ public:
 
 private:
     void bindSlot(std::size_t slot);
+    void bindExpression(bool drums);
+    void applyExpression(bool useNatural);
     void timerCallback() override;
     void genesis();
     void saveCapture();
     void showHelp();
     void universeFile(bool save);
+    void selectComparison(bool b);
+    void refreshComparison();
     void showDetails(bool visible);
     void refreshVariationControls();
     void layoutControls(juce::Rectangle<int>);
@@ -48,10 +53,12 @@ private:
     const PerformanceStatus& performance;
     DrumTemplateStore& drumTemplates;
     ConductorState& conductor;
+    UniverseComparison& comparison;
     AtomsphereLookAndFeel look;
     PerformanceView performanceView;
     ConductorPanel conductorPanel;
     std::size_t currentSlot = 0;
+    bool editingDrums = false;
     juce::Label title, selected, orbitalsLabel, tonalLabel, harmonyLabel, harmonyValue,
                 tempoLabel, tempoValue, typeLabel, channelLabel, variationLabel, seedLabel, captureStatus, journeyStatus, templateName;
     juce::ComboBox preset, rootPicker, scalePicker, type, channel, variation, bassStyle, drumGroove, captureWindow, ccShape;
@@ -62,11 +69,14 @@ private:
     juce::TextButton regenerate { "Regenerate" };
     juce::TextButton rhythmPreset { "Rhythm presets" }, drumKit { "Kit mapping" };
     juce::TextButton drumTemplateButton { "MIDI template" };
+    juce::TextButton expressionPage { "Expression" }, natural { "Natural" }, resetFeel { "Reset" };
     juce::TextButton genesisButton { "Genesis" }, rollSeed { "Roll seed" }, captureButton { "Save MIDI capture" };
     juce::TextButton saveUniverse { "Save Universe" }, openUniverse { "Open Universe" }, helpButton { "Help" };
+    juce::TextButton sideA { "A" }, sideB { "B" }, copySide { "A > B" };
     juce::ToggleButton details { "Orbital settings" }, reducedMotion { "Reduced motion" };
     juce::ToggleButton showConductor { "Conductor" };
     juce::ToggleButton director { "Musical Director" }, journey { "Journey mode" };
+    juce::ToggleButton arc { "Harmonic arc" };
     juce::ToggleButton ccEnabled { "CC modulation" };
     juce::ToggleButton thematicMotif { "Thematic" };
     juce::ToggleButton particleReplies { "Reply to Motif" };
@@ -78,17 +88,20 @@ private:
     std::array<juce::Slider, 3> settingSliders;
     std::array<juce::Label, 4> ccLabels;
     std::array<juce::Slider, 4> ccSliders;
+    std::array<juce::Label, expressionSettings.size()> expressionLabels;
+    std::array<juce::Slider, expressionSettings.size()> expressionSliders;
     std::unique_ptr<ComboAttachment> presetAttachment, typeAttachment, channelAttachment, variationAttachment, captureAttachment;
     std::unique_ptr<ComboAttachment> rootAttachment, scaleAttachment, ccShapeAttachment;
     std::unique_ptr<ComboAttachment> motifStyleAttachment, pulseStyleAttachment;
     std::unique_ptr<ButtonAttachment> generateAttachment, ccAttachment, enabledAttachment, soloAttachment, lockAttachment,
-                                      ccEnabledAttachment, motionAttachment, directorAttachment, journeyAttachment;
+                                      ccEnabledAttachment, motionAttachment, directorAttachment, journeyAttachment, arcAttachment;
     std::unique_ptr<ButtonAttachment> thematicMotifAttachment, particleRepliesAttachment;
     std::unique_ptr<SliderAttachment> seedAttachment, journeyMinutesAttachment;
     std::array<std::unique_ptr<SliderAttachment>, 3> macroAttachments;
     std::array<std::unique_ptr<HarmonyMacroAttachment>, 2> harmonyMacroAttachments;
     std::array<std::unique_ptr<SliderAttachment>, 3> settingAttachments;
     std::array<std::unique_ptr<SliderAttachment>, 4> ccSliderAttachments;
+    std::array<std::unique_ptr<SliderAttachment>, expressionSettings.size()> expressionAttachments;
     std::unique_ptr<juce::FileChooser> chooser;
     juce::Rectangle<int> contextPanel, controlsPanel, footerPanel;
     std::optional<Layer> variationGenerator;

@@ -93,7 +93,7 @@ private:
     }
 
     CaptureHistory history;
-    std::array<Pending, 256> pending{};
+    std::array<Pending, 1024> pending{};
     std::size_t count = 0;
     int advancingSamples = 0;
     double elapsedTicks = 0.0;

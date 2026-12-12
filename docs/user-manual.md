@@ -1,0 +1,233 @@
+# Atomsphere User Manual
+
+Atomsphere generates ambient MIDI as your DAW plays. Its eight **Orbitals** can play sustained harmony, drones, melodies, rhythmic accents, bass and drums. They share the same harmonic palette, and you can route each one to a different instrument. The instruments supply the sound, envelopes and effects. Atomsphere follows the host tempo and phrases in 4/4.
+
+## Contents
+
+- [Get started in REAPER](#get-started-in-reaper)
+- [Use Atomsphere in another DAW](#use-atomsphere-in-another-daw)
+- [Shape the harmony and activity](#shape-the-harmony-and-activity)
+- [Set up your Orbitals](#set-up-your-orbitals)
+- [Add bass and drums](#add-bass-and-drums)
+- [Play a Journey](#play-a-journey)
+- [Perform with Conductor](#perform-with-conductor)
+- [Save settings and export MIDI](#save-settings-and-export-midi)
+- [Generate MIDI from the command line](#generate-midi-from-the-command-line)
+- [Troubleshooting](#troubleshooting)
+
+## Get started in REAPER
+
+### Load the VST3
+
+The setup below uses 64-bit REAPER on Windows. If you already have the Atomsphere VST3 bundle, start at step 2.
+
+1. To build from source, follow the [Windows build requirements](../README.md#build-the-vst3-on-windows) and run `./scripts/build-windows.ps1` in PowerShell from the Atomsphere folder.
+2. In REAPER, open **Options → Preferences → Plug-ins → VST**. Add the folder containing the `Atomsphere.vst3` bundle to the scan paths and rescan. For a Release build from this repository, that folder is `build/windows-x64/Atomsphere_artefacts/Release/VST3`.
+3. Open the [six-Orbital starter project](../templates/reaper/Atomsphere-M3.rpp). Open **FX** on the **Atomsphere** track and select the plug-in. Turn on **Generate notes** if needed and press **Play** in REAPER.
+4. Listen to the six ReaSynth tracks. Try raising **Space** to leave more room between events, then select **Motif** and use **Solo** to hear its phrases on their own. Turn Solo off to hear the full arrangement again.
+
+Replace the ReaSynth instances with instruments of your choice. Try a polyphonic pad for Foundation, a mellow sustained patch for Drone, and a pluck for Particles. Use the instrument's release and reverb settings to shape how the notes fade.
+
+You can also audition the [eight-minute Dorian Drift MIDI example](../examples/Atomsphere-Dorian-Drift-Six-Orbitals.mid) directly. Import it to separate tracks at 64 BPM and assign an instrument to each part.
+
+### Route MIDI in your own project
+
+1. Insert Atomsphere on a source track. Add an instrument on a separate receiving track for each part you want to hear.
+2. Open the source track's routing window and add a send to the receiving track. Set **Audio** to **None**. For Foundation at its default setting, set **MIDI** to **1 → 1**. For Drone, use **2 → 1**. Repeat with each Orbital's output channel on the left and the instrument's listening channel on the right.
+3. Press **Play** and check that each instrument receives its part. If you change an Orbital's **MIDI channel**, update the left-hand channel on its REAPER send. Use a separate output channel for each part you want to mix independently.
+
+### Read the performance view
+
+The header shows the current harmony and host tempo. The **Nucleus** visualises sounding Orbitals, and the **MIDI Field** shows the last 16 seconds of note activity in numbered lanes. Click an Orbital to select its lane and controls. **Reduced motion** holds the particle positions steady and refreshes the timeline once per second. **Help** opens a quick guide inside the plug-in.
+
+## Use Atomsphere in another DAW
+
+REAPER is the tested host and the bundled projects are REAPER templates. In another Windows DAW, look for support for loading 64-bit VST3 plug-ins and routing a plug-in's generated MIDI to an instrument. To route the full ensemble in one instance, the DAW also needs to preserve the MIDI output channels and let you route each channel to its own instrument.
+
+Start with one instrument. Load Atomsphere, solo Foundation, route the plug-in's MIDI output to the instrument, then turn on **Generate notes** and start the transport. Once that works, add the other Orbitals and route them by channel if your DAW supports it.
+
+Ableton Live, for example, exposes a VST plug-in's MIDI output but merges the channels when routing between tracks. For separate instruments in a host that merges channels, try one Atomsphere instance per instrument with only the intended Orbital enabled. You can also export the ensemble as a MIDI file and import its parts as separate tracks. [Ableton's MIDI output guide](https://help.ableton.com/hc/en-us/articles/209070189-Accessing-the-MIDI-output-of-a-VST-plug-in)
+
+## Shape the harmony and activity
+
+Choose a factory preset to start with its harmonic palette. Under **Tonal Centre / Scale**, you can change the root and scale independently. Each custom choice stays in effect when you switch presets. Choose **Preset root** or **Preset scale** to follow the selected preset again.
+
+| Factory preset | Tonality |
+| --- | --- |
+| Dorian Drift | D Dorian |
+| Lydian Glass | C Lydian |
+| Minor Stillness | A natural minor |
+| Afterglow | E-flat major |
+| Estuary | G Mixolydian |
+| Nightfall | F-sharp natural minor |
+| High Cloud | B-flat Lydian |
+| Umbra | E Phrygian |
+
+| Control | What happens as you turn it up |
+| --- | --- |
+| **Energy** | More optional notes and stronger accents come through. Foundation chords stay steady. |
+| **Space** | Optional events thin out, leaving longer gaps. |
+| **Evolution** | More variations surface, including alternate Motif notes, Particle octave shifts and drum fills. |
+| **Tension** | The harmony favours less settled chords. |
+| **Gravity** | The harmony is drawn more strongly towards the tonal centre. |
+
+Drag a dial or click its value to enter a number from 0 to 100. Double-click a dial's ring to reset it. On **Tension** and **Gravity**, this restores the preset value and shows the **Preset** indicator. Harmony changes take over at a bar boundary once ready.
+
+### Create a variation with Genesis
+
+Enter a **Genesis seed** and click **Genesis** to choose variations for the current palette. Use the same seed and starting setup to repeat those choices. **Roll seed** supplies a different seed for the next Genesis and also changes the seed used by Journey. Genesis preserves MIDI routing and locked Orbitals. With an enabled Orbital locked, it also preserves the global macros.
+
+## Set up your Orbitals
+
+Click a slot to access **Enabled**, **Solo** and **Lock variation**. Double-click it, or turn on **Orbital settings**, to edit its generator and routing. The slot numbers identify the parts in the interface. The **MIDI channel** setting determines where each part is sent.
+
+| Slot | Default channel | Generator | Part |
+| --- | ---: | --- | --- |
+| 1 | 1 | Foundation | Sustained chords that hold shared tones across changes |
+| 2 | 2 | Drone | Low pedal tones and occasional octave reinforcement |
+| 3 | 3 | Particles | Sparse high notes drawn from the harmony |
+| 4 | 4 | Motif | Recurring melodic phrases with variations |
+| 5 | 5 | Pulse | Rhythmic accents with shifting subdivisions |
+| 6 | 6 | Ethereal | Slowly arriving high notes and occasional two-note voicings |
+| 7 | 7 | Bass | Optional monophonic bass line |
+| 8 | 8 | Drums | Optional percussion using a factory groove or imported MIDI loop |
+
+Slots 7 and 8 start disabled in a fresh instance. You can assign any generator to a slot and use the same generator in multiple slots. If any enabled Orbitals are soloed, only those Orbitals play.
+
+- **Density** controls how much of the selected part comes through.
+- **Octave** transposes the part in octaves. For drum pitches, use **Kit mapping**.
+- **Velocity trim** adds or subtracts MIDI velocity. Use the receiving instrument or mixer for audio gain.
+- **Regenerate** advances to the next variation, take, style or groove for the selected generator.
+- **Lock variation** keeps the current variation and protects the part from Genesis and arrangement changes made by Journey and Musical Director. Locked Orbitals still release at the Journey end.
+
+### Choose a style or take
+
+| Generator | Choices |
+| --- | --- |
+| Foundation | **Original**, **Looser** and **Loosest** progressively spread chord entrances and vary attack velocities. |
+| Drone, Particles, Ethereal | **Original**, **Alternate A** and **Alternate B** give different seeded versions over the same harmony. |
+| Motif | **Classic**, **Short phrases**, **Long phrases**, **Call and response**. Each has three takes. |
+| Pulse | **Classic**, **Straight**, **Triplet**, **Syncopated**. Each has three takes. |
+| Bass and Drums | See [Add bass and drums](#add-bass-and-drums). |
+
+Turn on **Thematic** for Motif to develop fragments and alternate endings across the performance. Turn on **Reply to Motif** for Particles to occasionally echo a Motif ending an octave higher and a little quieter. Unlocked Particles and Ethereal also soften around nearby Motif notes.
+
+### Send MIDI CC modulation
+
+In **Orbital settings**, enable **CC modulation**. Choose the **CC number**, **Low** and **High** values, a **Cycle (beats)** length and a waveform. The five shapes are Triangle, Sine, Rising saw, Falling saw and Square. New settings default to CC1 and Triangle. Set up the receiving instrument to use that CC, for example to move a filter or add vibrato. If two active Orbitals send the same CC on the same channel, the lower-numbered Orbital supplies the modulation.
+
+## Add bass and drums
+
+Use the [Bass starter project](../templates/reaper/Atomsphere-Bass.rpp) for an existing **7 → 1** send, then enable **Orbital 7**. For drums, choose **Drums** in **Orbital 8**, enable it and create an **8 → 1** MIDI-only send to a drum instrument listening on channel 1. The [Conductor project](../templates/reaper/Atomsphere-Conductor.rpp) already has all eight sends. Replace its Drums track's ReaSynth with a drum kit. For straight playback, mute the **Conductor | MIDI controls** track.
+
+### Bass styles and rhythm presets
+
+Bass plays a single note at a time, between MIDI notes 28 and 43 before octave transposition. **Dub** leaves room for sustained anchors and offbeat replies. **Trip-hop** adds laid-back passing and ghost notes. **Progressive** uses a repeating line with octave movement and pickups. **Dub Bounce** answers the late kick, and **Ambient Flow** groups eighth notes in a rolling 3+3+2 pattern.
+
+Open **Rhythm presets** in **Orbital settings** to apply a matched Bass and Drums pair. It uses the first enabled slot for each generator or enables its default slot if available. Unlock both parts before applying a preset, and check that both sends match their output channels.
+
+| Rhythm preset | Bass | Drums |
+| --- | --- | --- |
+| Submerged | Dub | Dub Ambient |
+| After Hours | Trip-hop | After Hours |
+| Emergence | Progressive | Progressive Ambient. This preset also enables Journey at the current duration. |
+| Dub Bounce | Dub Bounce | Dub Ambient |
+| Ambient Flow | Ambient Flow | Progressive Ambient |
+
+### Factory drums and kit mapping
+
+Choose a **Groove** in the Drums settings. The available grooves are **Sparse**, **Half-time**, **Syncopated**, **Four on the Floor**, **Trip-hop**, **Broken Beat**, **Lazy Shuffle**, **Dub Ambient**, **After Hours** and **Progressive Ambient**. Increase **Evolution** for more variations and occasional fills. **Energy**, **Space** and **Density** affect which details come through. Density at zero silences the part.
+
+The default kit uses General MIDI note numbers, including 36 for kick, 37 for side stick, 38 for snare, 42 for closed hi-hat and 49 for crash. To use a different kit layout, open **Kit mapping**, select a voice and enter a MIDI note from 0 to 127. Enter `-1` to mute that voice.
+
+### Import a drum loop
+
+1. Open an unlocked **Drums** Orbital and choose **MIDI template**.
+2. Select a Type 0 or Type 1 `.mid` or `.midi` file containing a 4/4 loop of up to eight bars. Atomsphere reads channel 10 if present, then tracks named **Drums** or **Percussion**, or a single-channel loop.
+3. Play the project. The loop follows the host tempo and retains the timing, accents and pitches of its hits. Kit mapping and velocity trim still apply. Journey introduces the main hits and quieter details in stages.
+
+The loop is embedded in the project or Universe when saved. To switch back, select **MIDI template → Use factory groove**.
+
+## Play a Journey
+
+With **Journey mode** off, Atomsphere plays in **Endless** mode while the transport runs. To play a piece with a definite ending, turn on **Journey mode**, set its duration from 1 to 60 minutes, and play from the start of the project. The default duration is 15 minutes.
+
+The phase and progress display follows project time as you seek. In **Opening**, Foundation and Drone set the scene. More Orbitals enter during **Emergence**, and **Expansion** brings the fullest arrangement. **Resolution** simplifies the parts, and **Dissolution** releases the remaining notes in stages. The DAW keeps playing after the Journey ends, so allow time for the instruments' release and reverb tails.
+
+### Pass the lead with Musical Director
+
+Turn on **Musical Director** beside **Journey mode** to let parts take turns in the foreground. It works in Endless and Journey. The **Focus** readout shows which part leads the current bar. Around a returning Motif, you may hear Particles or Ethereal answer, Pulse take over during a melodic gap, or a **Breath** leave space just before the return. Foundation, Drone, rhythm anchors, locked Orbitals and imported drum loops retain their usual parts.
+
+To hear the change, open the [Afterglow Director comparison](../examples/Atomsphere-Musical-Director-AB.rpp) and play from **8:00**. Take A has the Director off. With the six upper items selected, press **T** to switch to take B, then replay from **8:00**. Listen around **8:06** for Pulse and Particles to give way before the Motif returns.
+
+## Perform with Conductor
+
+Conductor turns incoming notes and CC messages into performance commands. Source them from a MIDI item, keyboard, pad controller or control surface.
+
+1. Open **Conductor** and turn on **Conductor enabled**. The default input is channel 16. Choose **Omni** to accept all channels or select your controller's channel.
+2. For live input, select your device under **Input: MIDI** on the Atomsphere track, arm the track and turn on record monitoring. For a recorded control part, place the item on the Atomsphere track or send it there from a separate MIDI-only track. Keep the routing one-way to the instrument tracks.
+3. Select **Profiles → Factory Keyboard** or **Factory Pads** and press **Play**. If a control fails to respond, check the incoming message and channel in the Conductor monitor. The [Conductor project](../templates/reaper/Atomsphere-Conductor.rpp) includes a recorded control item and a monitored **Atomsphere | Generate** track you can arm for a live controller.
+
+| Factory command | Keyboard notes | Pad notes | Timing |
+| --- | ---: | ---: | --- |
+| Toggle Orbitals 1–8 | 60–67 | 36–43 | Immediate |
+| Build, Breakdown, Bloom, Dissolve | 68–71 | 44–47 | Next bar |
+| Panic | 72 | 48 | Immediate |
+| Genesis | 73 | 49 | Next bar |
+| Regenerate unlocked Orbitals | 74 | 50 | Next bar |
+| Restart Journey | 75 | 51 | Immediate |
+| Mark MIDI capture | 76 | 52 | Immediate |
+
+Both profiles map **CC1** to Energy, **CC11** to Space and **CC74** to Evolution. Move the physical control through the current value to pick it up. Panic releases Atomsphere's held notes and clears queued commands. Restart Journey starts the Journey clock at the current play position. Use the host transport to start playback.
+
+### Assign your own controls
+
+Right-click a supported control and choose **MIDI Learn**, then move a fader or press a key. Check the detected channel and accept the channel change if the current filter would block the assignment. Use **Add**, **Edit** and **Remove** in the Conductor panel to manage the mapping table.
+
+Mappings can set a value, toggle, act while held, use note velocity, step a parameter or ramp it over time. You can set a value range, invert it or set a return value for a ramp. Commands can run immediately or wait for the next beat, bar, four-bar phrase, chord change or Journey phase, depending on the available boundaries. **Cancel queued** clears pending actions. Stopping or seeking clears queued commands, held controls and unfinished ramps. A conflicting assignment is flagged in the table and the first matching assignment for that target takes priority.
+
+## Save settings and export MIDI
+
+| What you want to keep | What to use |
+| --- | --- |
+| The full session, including instruments, routing and Conductor mappings | Save the REAPER project. |
+| Atomsphere settings to reuse in another project | Use **Save Universe** to create an `.atomsphere` file, then **Open Universe** on another instance. |
+| A Conductor mapping profile to reuse or share | Use **Conductor → Profiles → Export profile** to save JSON, then **Import profile** to load it. |
+| The MIDI you just heard | Use **Save MIDI capture**. |
+
+A Universe includes the preset, harmony choices, macros, Genesis seed, Orbital settings, imported drum loops, Journey settings and Musical Director switch. Opening it applies those settings to the current instance. Its Conductor profile stays with the project, and its sends and instruments are managed in REAPER.
+
+### Capture a performance after playing it
+
+1. Play the project. Atomsphere keeps a rolling history even when REAPER's record button is off.
+2. Choose **Last 5 min**, **Last 10 min**, **Last 30 min** or **Last 60 min**, then click **Save MIDI capture**. The available history depends on the buffer capacity. Export it before closing the project.
+3. Import the resulting Type 1 MIDI file and expand it to separate tracks. Import the tempo map if you want to preserve the captured timing. Assign instruments to the imported tracks and check their listening channels.
+
+Capture contains named Orbital tracks, notes, CC messages, tempo and meter. Stops are omitted, and loops and seeks appear in the order you heard them. If you trigger **Mark MIDI capture** in Conductor, the marker is written when you export the capture.
+
+## Generate MIDI from the command line
+
+The CLI can make MIDI directly from the command line. To build it on Windows from the repository root, run `./scripts/build-windows.ps1 -CoreOnly`. Then try these PowerShell commands.
+
+```powershell
+$atomsphere = './build/windows-x64-core/Release/atomsphere_cli.exe'
+& $atomsphere generate --key D --scale dorian --bpm 64 --minutes 5 --seed 71 --output foundation.mid
+& $atomsphere ensemble --preset afterglow --bars 240 --bpm 64 --journey --director --rhythm after-hours --output afterglow.mid
+& $atomsphere --help
+```
+
+`generate` writes the Foundation harmony. `ensemble` writes multiple Orbitals and accepts options such as `--rhythm`, `--drum-template`, `--journey` and `--director`. The second command makes a 15-minute Journey at 64 BPM. Import the output into your DAW and assign instruments as you would for a MIDI capture.
+
+## Troubleshooting
+
+| Symptom | What to check |
+| --- | --- |
+| Atomsphere is missing from the FX list | Check that the folder containing the whole VST3 bundle is in REAPER's scan paths, then rescan. |
+| The plug-in is open and I hear silence | Press **Play**, check **Generate notes** and verify that an Orbital is enabled. If the MIDI Field shows activity, check the MIDI send, instrument input channel and track mute state. |
+| Only one part plays | Clear unwanted Orbital **Solo** selections. Check that each receiving track has a send from the intended Orbital's output channel. |
+| The drums sound like pitched notes | Replace the template's ReaSynth with a drum instrument. If the wrong voices play, adjust **Kit mapping**. |
+| The root or scale stays the same after changing presets | Choose **Preset root** or **Preset scale** in the relevant selector. Double-click Tension or Gravity to restore those preset values as well. |
+| Journey is quiet after I seek | Check the phase and progress. Return to the start for the whole Journey, or turn Journey mode off to keep generating indefinitely. |
+| A drum loop import fails | Export the pattern as a short 4/4 Standard MIDI File with a drum track named **Drums** or **Percussion**, channel 10 notes, or a single MIDI channel. |
+| A Conductor mapping does nothing | Check **Conductor enabled**, track monitoring and the displayed MIDI input channel. For CC pickup, sweep through the current value. For a queued mapping, let playback reach its assigned boundary. |
+| The export contains less MIDI than I expected | Choose a longer capture window if available. The file is limited to the playback still in the rolling buffer. |

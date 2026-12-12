@@ -10,14 +10,23 @@ enum class Setting : std::size_t {
     enabled, type, channel, solo, density, octave, velocity, locked, variation,
     ccEnabled, ccNumber, ccMinimum, ccMaximum, ccPeriod, ccShape, drumGroove, drumRhythm,
     kick, rim, snare, clap, closedHat, pedalHat, openHat, lowTom, ride, tambourine, shaker, crash,
-    motifStyle, pulseStyle, thematicMotif, particleReplies, bassStyle, count
+    motifStyle, pulseStyle, thematicMotif, particleReplies, bassStyle,
+    dynamics, humanise, articulation, swell, aftertouch,
+    drumDynamics, drumHumanise, drumFeel, drumAccent, drumFinesse, count
 };
+inline constexpr std::array expressionSettings { Setting::dynamics, Setting::humanise, Setting::articulation,
+                                                 Setting::swell, Setting::aftertouch };
+inline constexpr std::array expressionNames { "Dynamics", "Humanise", "Note length", "Swell (CC11)", "Aftertouch" };
+inline constexpr std::array drumExpressionSettings { Setting::drumDynamics, Setting::drumHumanise, Setting::drumFeel,
+                                                     Setting::drumAccent, Setting::drumFinesse };
+inline constexpr std::array drumExpressionNames { "Dynamics", "Humanise", "Feel", "Accent", "Finesse" };
 inline constexpr auto slotSettings = static_cast<std::size_t>(Setting::count);
 inline constexpr auto rootOverrideId = "rootOverride";
 inline constexpr auto scaleOverrideId = "scaleOverride";
 inline constexpr auto tensionId = "tension";
 inline constexpr auto gravityId = "gravity";
 inline constexpr auto directorId = "musicalDirector";
+inline constexpr auto arcId = "harmonicArc";
 inline constexpr int usePresetHarmony = -1;
 inline constexpr std::array rootNames { "C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B" };
 
@@ -28,17 +37,21 @@ struct Tonality
     int scale;
     int tension;
     int gravity;
+    int arcBars = 0;
     bool operator==(const Tonality&) const = default;
     bool samePresetAndKey(const Tonality& other) const noexcept
     {
         return preset == other.preset && root == other.root && scale == other.scale;
     }
-    int customKey() const noexcept
+    std::int64_t customKey() const noexcept
     {
-        return (((preset * 12 + root) * static_cast<int>(scales().size()) + scale) * 101 + tension) * 101 + gravity;
+        const std::int64_t harmony = (((preset * 12 + root) * static_cast<int>(scales().size()) + scale) * 101 + tension) * 101 + gravity;
+        return harmony * (maxBars + 1) + arcBars;
     }
-    static Tonality fromCustomKey(int key) noexcept
+    static Tonality fromCustomKey(std::int64_t encoded) noexcept
     {
+        const int bars = static_cast<int>(encoded % (maxBars + 1));
+        int key = static_cast<int>(encoded / (maxBars + 1));
         const int gravity = key % 101;
         key /= 101;
         const int tension = key % 101;
@@ -46,12 +59,12 @@ struct Tonality
         const int scaleCount = static_cast<int>(scales().size());
         const int scale = key % scaleCount;
         key /= scaleCount;
-        return { key / 12, key % 12, scale, tension, gravity };
+        return { key / 12, key % 12, scale, tension, gravity, bars };
     }
     bool isFactory() const
     {
         const auto& palette = ensemblePresets()[preset].harmony;
-        return root == palette.root && scales()[scale].name == palette.scale.name
+        return arcBars == 0 && root == palette.root && scales()[scale].name == palette.scale.name
             && tension == palette.tension && gravity == palette.gravity;
     }
 };
@@ -85,7 +98,9 @@ inline juce::String parameterId(std::size_t slot, Setting setting)
                                     "CcEnabled", "CcNumber", "CcMinimum", "CcMaximum", "CcPeriod", "CcShape", "DrumGroove",
                                     "DrumRhythm", "Kick", "Rim", "Snare", "Clap", "ClosedHat", "PedalHat", "OpenHat",
                                     "LowTom", "Ride", "Tambourine", "Shaker", "Crash", "MotifStyle", "PulseStyle",
-                                    "ThematicMotif", "ParticleReplies", "BassStyle" };
+                                    "ThematicMotif", "ParticleReplies", "BassStyle",
+                                    "Dynamics", "Humanise", "Articulation", "Swell", "Aftertouch",
+                                    "DrumDynamics", "DrumHumanise", "DrumFeel", "DrumAccent", "DrumFinesse" };
     static_assert(suffixes.size() == slotSettings);
     return "orbital" + juce::String(static_cast<int>(slot + 1)) + suffixes.at(static_cast<std::size_t>(setting));
 }
