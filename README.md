@@ -106,6 +106,12 @@ Nearby Particles now favour smaller intervals and a softer second attack. To com
 
 Enable **Reply to Motif** in the Particles Orbital settings to let an existing Particle note occasionally echo a Motif ending an octave higher and a little quieter. The [Particle replies REAPER A/B](examples/Atomsphere-Particle-Replies-AB.rpp) opens at the marked comparison. Press `T` on the selected Particles item to switch takes.
 
+Unlocked Particles and Ethereal soften when a selected Motif would play nearby. Close pitches and simultaneous attacks make the effect stronger. Space increases it, up to a third of the supporting note's velocity. This works independently of Reply to Motif.
+
+**Thematic** can remember a contrasting three-note ending and bring it back over a different chord at least 24 bars later. During Journey Expansion, Tension can also introduce a scale note just outside the chord that resolves by step. Resolution mixes the remembered gesture with the opening idea. The score plans these returns in advance, so a source phrase can be silent under the current playback settings.
+
+Open the [Dorian Drift comparison](examples/Atomsphere-Foreground-AB.rpp) at **10:43**. Press `T` with the top three items selected to switch from the previous version to the new one. Listen for E–D, then E–D–E over the softer Ethereal entrance at **11:04**. Try **8:21** for the change in the Expansion cadence. Both takes use Long phrases, take 3, with Thematic enabled.
+
 The three included presets each supply a score that repeats after 512 four-beat bars. **Energy** changes decorative activity, **Space** leaves longer gaps, and **Evolution** changes selected motif and particle pitches.
 
 The [six-Orbital Dorian Drift MIDI example](examples/Atomsphere-Dorian-Drift-Six-Orbitals.mid) contains eight minutes at 64 BPM. Import it as separate tracks with the file tempo, or set the project to 64 BPM first. The CLI's `ensemble` command exports the default six-slot layout.

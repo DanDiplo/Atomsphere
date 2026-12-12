@@ -19,6 +19,14 @@ inline JourneyPhase journeyPhase(double progress) noexcept
     return JourneyPhase::dissolution;
 }
 
+struct JourneyBlock
+{
+    double seconds = 0.0;
+    double duration = 0.0;
+    double secondsPerTick = 0.0;
+    std::uint32_t seed = 0;
+};
+
 struct JourneyDecision
 {
     bool play;
@@ -88,12 +96,19 @@ inline JourneyDecision journeyPerformanceNote(Layer layer, const PerformanceNote
         return decision;
 
     // Use the phrase anchor's phase for the whole gesture, including its last note.
-    if (layer == Layer::motif && journeyPhase(progress) >= JourneyPhase::resolution)
+    if (layer == Layer::motif)
     {
-        if (note.recallPitch == PerformanceNote::recallRest)
-            decision.play = false;
-        else
-            decision.pitchOverride = note.recallPitch;
+        const auto phase = journeyPhase(progress);
+        if (phase == JourneyPhase::expansion)
+            decision.pitchOverride = note.expansionPitch;
+        if (phase >= JourneyPhase::resolution)
+        {
+            if (note.recallPitch == PerformanceNote::recallRest)
+                decision.play = false;
+            else
+                decision.pitchOverride = note.recallPitch;
+        }
+        return decision;
     }
     if (layer != Layer::bass && layer != Layer::drums)
         return decision;

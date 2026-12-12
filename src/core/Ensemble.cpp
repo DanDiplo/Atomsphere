@@ -382,15 +382,51 @@ int landingPitch(int previous, int target, PitchClasses tones, int evolvedPrevio
     return best;
 }
 
+// During Expansion a stable chord can support a little extra tension. Approach an
+// existing landing by step without moving the opening or delaying the resolution.
+void prepareApproach(std::span<PerformanceNote> phrase, PitchClasses scale, const Chord& chord,
+                     int tension, Random& random)
+{
+    auto& approach = phrase[phrase.size() - 2];
+    const int before = phrase[phrase.size() - 3].pitch;
+    const int landing = phrase.back().pitch;
+    const int chance = std::clamp(2 * tension - chord.tension / 2, 0, 85);
+    if (static_cast<int>(random.next(100)) >= chance || !containsPitch(chord.pitchClasses, approach.pitch))
+        return;
+    const auto& route = layerRoutes[static_cast<std::size_t>(Layer::motif)];
+    const int direction = approach.pitch < landing ? -1 : 1;
+    for (const int offset : { direction, 2 * direction, -direction, -2 * direction })
+    {
+        const int pitch = landing + offset;
+        if (pitch < route.low || pitch > route.high || !containsPitch(scale, pitch)
+            || containsPitch(chord.pitchClasses, pitch) || pitch == before
+            || std::abs(pitch - before) > 5 || std::abs(pitch - approach.pitch) > 4)
+            continue;
+        approach.expansionPitch = static_cast<std::int8_t>(pitch);
+        return;
+    }
+}
+
 std::vector<PerformanceNote> developMotif(const Preset& preset, const Composition& harmony,
                                           const std::vector<PerformanceNote>& theme, MotifStyle style, int take)
 {
+    if (theme.size() < 3)
+        return theme;
     const auto scale = scalePitchClasses(preset.harmony.root, preset.harmony.scale);
     const auto& route = layerRoutes[static_cast<std::size_t>(Layer::motif)];
     constexpr int extraEndingTicks = ticksPerBeat / 2;
     const auto chordTones = [&](int bar) {
         return static_cast<PitchClasses>(chordAt(harmony.chords, bar).pitchClasses & scale);
     };
+    Random colour(preset.harmony.seed ^ (0xa640d2b1u + static_cast<unsigned>(take)));
+    // Retain one contrasting three-note closing gesture in the written score. Its
+    // intervals can return over different chords without relying on playback history.
+    struct Turn { int start, step, endOffset; };
+    constexpr int memoryBars = 24;
+    const Turn opening { theme[0].pitch, theme[1].pitch - theme[0].pitch, 0 };
+    Turn answer{};
+    int nextRecall = 0;
+    int nextEcho = 0;
     const auto shapeStatement = [&](std::span<PerformanceNote> phrase, bool alternate, bool recall) {
         if (phrase.size() < 3)
             return;
@@ -408,17 +444,28 @@ std::vector<PerformanceNote> developMotif(const Preset& preset, const Compositio
         if (alternate || ending.pitch <= previous.pitch)
             ending.velocity = std::min(ending.velocity, phrase.front().velocity - 5);
 
+        prepareApproach(phrase, scale, chordAt(harmony.chords, bar), preset.harmony.tension, colour);
+        const int step = previous.pitch - before;
+        const int finish = ending.pitch - previous.pitch;
+        if (!answer.step && step * opening.step < 0 && step * finish < 0
+            && std::abs(step) <= 7 && std::abs(finish) <= 7)
+        {
+            answer = { before, step, ending.pitch - before };
+            nextEcho = nextRecall = bar + memoryBars;
+        }
         if (!recall)
             return;
-        // Recall the take's opening interval over the current chord. Keep the
-        // original release, leaving a breath in place of the intervening decoration.
-        const int head = nearestPitch(theme[0].pitch, route.low + 5, route.high - 7, current, current);
-        const int second = nearestPitch(head + theme[1].pitch - theme[0].pitch, route.low, route.high, scale, scale);
+        const bool reprise = answer.step && bar >= nextRecall;
+        const auto turn = reprise ? answer : opening;
+        if (reprise)
+            nextRecall = bar + memoryBars;
+        const int head = nearestPitch(turn.start, route.low + std::max(5, -turn.step), route.high - 7, current, current);
+        const int second = nearestPitch(head + turn.step, route.low, route.high, scale, scale);
         phrase[0].recallPitch = static_cast<std::int8_t>(head);
         phrase[1].recallPitch = static_cast<std::int8_t>(second);
         for (auto& inner : phrase.subspan(2, phrase.size() - 3))
             inner.recallPitch = PerformanceNote::recallRest;
-        ending.recallPitch = static_cast<std::int8_t>(landingPitch(second, head, tones));
+        ending.recallPitch = static_cast<std::int8_t>(landingPitch(second, head + turn.endOffset, tones));
     };
     std::vector<PerformanceNote> notes;
     notes.reserve(theme.size());
@@ -467,14 +514,20 @@ std::vector<PerformanceNote> developMotif(const Preset& preset, const Compositio
             // Move the complete lower answer as a unit. Other styles echo just the head.
             const auto source = dialogue ? statementEnd : first;
             const int ceiling = dialogue ? theme[first].pitch - 1 : route.high;
-            const auto anchor = nearestPitch(theme[source].pitch, route.low, ceiling, tones, tones);
+            const bool quote = !dialogue && answer.step && replyBar >= nextEcho;
+            if (quote)
+                nextEcho = replyBar + memoryBars;
+            const auto anchor = quote
+                ? nearestPitch(answer.start, route.low + 7, route.high - 7, tones, tones)
+                : nearestPitch(theme[source].pitch, route.low, ceiling, tones, tones);
             const auto replyStart = notes.size();
             for (auto i = statementEnd; i < next; ++i)
             {
                 auto note = theme[source + (i - statementEnd)];
                 const auto& replaced = theme[i];
                 const int duration = std::min(note.end - note.start, replaced.end - replaced.start);
-                note.pitch = nearestPitch(anchor + note.pitch - theme[source].pitch, route.low, route.high,
+                const int offset = quote && i != statementEnd ? answer.step : note.pitch - theme[source].pitch;
+                note.pitch = nearestPitch(anchor + offset, route.low, route.high,
                                           i == statementEnd ? tones : scale, tones);
                 note.start += (replyBar - bar) * ticksPerBar;
                 note.end = note.start + duration;

@@ -1,6 +1,7 @@
 #include "core/MidiFile.h"
 #include "core/DrumTemplate.h"
 #include "core/Journey.h"
+#include "core/Foreground.h"
 #include "core/GrooveEngine.h"
 
 #include <algorithm>
@@ -144,6 +145,7 @@ std::vector<MidiEvent> renderEnsembleLayer(const EnsembleScore& score, Layer typ
     const auto audibleMotif = options.particleReplies && type == Layer::particles
         ? renderEnsembleLayer(score, Layer::motif, controls, bpm, options) : std::vector<MidiEvent>{};
     const auto& motif = score.layers[static_cast<std::size_t>(Layer::motif)];
+    const std::array parts { MotifPart { &motif, static_cast<std::size_t>(Layer::motif) } };
     auto heard = audibleMotif.begin();
     ParticleReplies replies;
     for (std::size_t index = 0; index < layer.notes.size(); ++index)
@@ -193,6 +195,9 @@ std::vector<MidiEvent> renderEnsembleLayer(const EnsembleScore& score, Layer typ
             velocity = std::max(1, velocity - particleReplyVelocityTrim);
             replies.answered(note.start);
         }
+        const JourneyBlock atNote { note.start * secondsPerTick, options.journey ? duration : 0.0,
+                                    secondsPerTick, options.journeySeed };
+        velocity -= foregroundTrim(parts, type, note.start, pitch, velocity, controls, atNote);
         events.push_back({ note.start, pitch, velocity });
         events.push_back({ end, pitch, 0 });
     }

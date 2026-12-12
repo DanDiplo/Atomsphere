@@ -1,0 +1,7044 @@
+<REAPER_PROJECT 0.1 "7.86/win64" 1797089303 0
+  <NOTES 0 2
+    |Dorian Drift | 15-minute Journey at 64 BPM. All three selected items start on A. Press T to switch all three to B and replay the marker.
+    |Try 8:21 for the cadence, then 10:43 for the E to D figure that returns over Ethereal at 11:04.
+    |Long phrases take 3 with Thematic and Reply to Motif enabled. Energy 71, Space 45, Evolution 45. Harmony seed 71 and Journey seed 84291.
+    |Five shared backing parts including After Hours. Stock ReaSynth timbres with pitched percussion as a timing guide.
+  >
+  RIPPLE 0 0
+  GROUPOVERRIDE 0 0 0 0
+  AUTOXFADE 129
+  ENVATTACH 3
+  POOLEDENVATTACH 0
+  TCPUIFLAGS 0
+  MIXERUIFLAGS 11 48 0
+  ENVFADESZ10 40
+  PEAKGAIN 1
+  FEEDBACK 0
+  PANLAW 1
+  PROJOFFS 0 0 0
+  MAXPROJLEN 0 0
+  GRID 3199 8 1 8 1 0 0 0
+  TIMEMODE 1 5 -1 30 0 0 -1 0
+  VIDEO_CONFIG 0 0 65792
+  PANMODE 3
+  PANLAWFLAGS 3
+  CURSOR 643
+  ZOOM 4.62676056338028 2776 0
+  VZOOMEX 6 0
+  USE_REC_CFG 0
+  RECMODE 1
+  SMPTESYNC 0 30 100 40 1000 300 0 0 1 0 0
+  LOOP 0
+  LOOPGRAN 0 4
+  RECORD_PATH "Media" ""
+  <RECORD_CFG
+    ZXZhdxgAAQ==
+  >
+  <APPLYFX_CFG
+  >
+  RENDER_FILE ""
+  RENDER_PATTERN ""
+  RENDER_FMT 0 2 0
+  RENDER_1X 0 0
+  RENDER_RANGE 1 0 0 0 1000
+  RENDER_RESAMPLE 3 0 1
+  RENDER_ADDTOPROJ 0
+  RENDER_STEMS 0
+  RENDER_DITHER 0
+  RENDER_TRIM 0.000001 0.000001 0 0
+  TIMELOCKMODE 1
+  TEMPOENVLOCKMODE 1
+  ITEMMIX 1
+  DEFPITCHMODE 589824 0
+  TAKELANE 1
+  SAMPLERATE 44100 0 0
+  <RENDER_CFG
+    ZXZhdxgAAQ==
+  >
+  LOCK 1
+  <METRONOME 6 2
+    VOL 0.25 0.125
+    BEATLEN 4
+    FREQ 1760 880 1
+    SAMPLES "" "" "" ""
+    SPLIGNORE 0 0
+    SPLDEF 2 660 "" 0 ""
+    SPLDEF 3 440 "" 0 ""
+    PATTERN 0 169
+    PATTERNSTR ABBB
+    MULT 1
+  >
+  GLOBAL_AUTO -1
+  TEMPO 64 4 4 0
+  PLAYRATE 1 0 0.25 4
+  SELECTION 0 0
+  SELECTION2 0 0
+  MASTERAUTOMODE 0
+  MASTERTRACKHEIGHT 0 0
+  MASTERPEAKCOL 16576
+  MASTERMUTESOLO 0
+  MASTERTRACKVIEW 0 0.6667 0.5 0.5 0 0 0 0 0 0 0 0 0 0 1
+  MASTERHWOUT 0 0 1 0 0 0 0 -1
+  MASTER_NCH 2 2
+  MASTER_VOLUME 1 0 -1 -1 1
+  MASTER_PANMODE 3
+  MASTER_PANLAWFLAGS 3
+  MASTER_FX 1
+  MASTER_TRACKID {505D0DAE-386A-48F7-B182-1665405EAE6A}
+  MASTER_SEL 0
+  <MASTERPLAYSPEEDENV
+    EGUID {130FA036-4D18-4878-8110-3368F3E39461}
+    ACT 0 -1
+    VIS 0 1 1
+    LANEHEIGHT 0 0
+    ARM 0
+    DEFSHAPE 0 -1 -1
+  >
+  <TEMPOENVEX
+    EGUID {B9D9079A-EF4F-434F-B218-B8FE3FEB80DC}
+    ACT 1 -1
+    VIS 1 0 1
+    LANEHEIGHT 0 0
+    ARM 0
+    DEFSHAPE 1 -1 -1
+  >
+  RULERHEIGHT 86 86
+  RULERLANE 1 4 "" 0 -1 0
+  RULERLANE 2 8 "" 0 -1 0
+  MARKER 1 0 Opening 0 0 1 R {A5F82031-31F9-490A-A611-46142C3EB100} 0 2
+  MARKER 2 135 Emergence 0 0 1 R {EF1BED3A-C3CD-43CB-98E3-DCC486C057C7} 0 2
+  MARKER 3 197 "Echo and supporting Particle" 0 0 1 R {861A169A-E4F5-4523-96FE-549FD01C42A4} 0 2
+  MARKER 4 324 Expansion 0 0 1 R {90ACE37C-0FF9-41E6-B9A3-DFE38C946089} 0 2
+  MARKER 5 501 "Expansion cadence" 0 0 1 R {613C9C69-9D53-43FA-A3AD-287AB089C2A6} 0 2
+  MARKER 6 585 Resolution 0 0 1 R {96576E04-5D4D-4DD0-8C66-4270DD2FAA09} 0 2
+  MARKER 7 643 "Listen for E to D" 0 0 1 R {0D4F0138-79A8-4F19-8EEB-6505D6D217A4} 0 2
+  MARKER 8 662 "Return over Ethereal" 0 0 1 R {272831CC-2200-4FB6-A046-716DB55C43B7} 0 2
+  MARKER 9 756 Dissolution 0 0 1 R {EAB695C3-F9C7-4A34-9854-330B0DC5CEE2} 0 2
+  MARKER 10 900 End 0 0 1 R {18E01018-E681-497B-8E1B-BD1C934E757D} 0 2
+  <PROJBAY
+  >
+  <TRACK {5A0540FE-E2B6-4EF0-8036-4CDC76BF6805}
+    NAME "Motif | T switches takes"
+    PEAKCOL 28293748
+    BEAT -1
+    AUTOMODE 0
+    PANLAWFLAGS 3
+    VOLPAN 0.43 0 -1 -1 1
+    MUTESOLO 0 0 0
+    IPHASE 0
+    PLAYOFFS 0 1
+    ISBUS 0 0
+    BUSCOMP 0 0 0 0 0
+    SHOWINMIX 1 0.6667 0.5 1 0.5 0 0 0 0
+    FIXEDLANES 9 0 0 0 0
+    SEL 1
+    REC 0 0 1 0 0 0 0 0
+    VU 64
+    TRACKHEIGHT 0 0 0 0 0 0 0
+    INQ 0 0 0 0.5 100 0 0 100
+    NCHAN 2
+    FX 1
+    TRACKID {5A0540FE-E2B6-4EF0-8036-4CDC76BF6805}
+    PERF 0
+    MIDIOUT -1 -1
+    MAINSEND 1 0
+    <FXCHAIN
+      SHOW 0
+      LASTSEL 0
+      DOCKED 0
+      BYPASS 0 0 0
+      <VST "VSTi: ReaSynth (Cockos)" reasynth.dll 0 "" 1919251321<5653547265737972656173796E746800> ""
+        eXNlcu9e7f4AAAAAAgAAAAEAAAAAAAAAAgAAAAAAAABEAAAAAAAAAAAAEAA=
+        776t3g3wrd6uR+E9AAAAPgAAAAAAAAAAAAAAAM5NAD/pZ4g9AAAAAAAAAD8AAIA/AACAPwAAAD8AAAAAAAAAAAAAAAA=
+        AAAQAAAA
+      >
+      MULTIFXLINK 0
+      FLOATPOS 0 0 0 0
+      FXID {915129A2-9A7C-4DB5-8F86-094ABF652570}
+      WAK 0 0
+    >
+    <ITEM
+      POSITION 0
+      SNAPOFFS 0
+      LENGTH 900
+      LOOP 0
+      ALLTAKES 0
+      FADEIN 1 0 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 1
+      IGUID {2F3BA2DE-EED0-41F8-A9D2-E52596A230B4}
+      IID 1
+      NAME "A - Before | Motif"
+      VOLPAN 1 0 1 -1
+      SOFFS 0 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {5F69CA3D-6B6D-4AC6-A291-A3C3336550DA}
+      <SOURCE MIDI
+        HASDATA 1 960 QN
+        CCINTERP 32
+        POOLEDEVTS {BD24346C-2662-46FC-8093-2DAD82913E3A}
+        E 203640 90 47 29
+        E 400 80 47 00
+        E 80 90 4d 28
+        E 880 80 4d 00
+        E 14000 90 48 3b
+        E 400 80 48 00
+        E 80 90 4f 33
+        E 400 80 4f 00
+        E 80 90 4d 2d
+        E 660 80 4d 00
+        E 60 90 51 30
+        E 400 80 51 00
+        E 24800 90 48 38
+        E 400 80 48 00
+        E 80 90 4f 33
+        E 400 80 4f 00
+        E 80 90 4d 30
+        E 660 80 4d 00
+        E 60 90 4f 33
+        E 400 80 4f 00
+        E 80 90 4a 2d
+        E 550 80 4a 00
+        E 50 90 48 2e
+        E 960 80 48 00
+        E 27000 90 45 3c
+        E 400 80 45 00
+        E 80 90 4c 37
+        E 400 80 4c 00
+        E 80 90 4a 35
+        E 660 80 4a 00
+        E 60 90 4c 35
+        E 400 80 4c 00
+        E 80 90 47 31
+        E 550 80 47 00
+        E 50 90 45 31
+        E 880 80 45 00
+        E 34760 90 48 32
+        E 400 80 48 00
+        E 80 90 4f 24
+        E 880 80 4f 00
+        E 14000 90 48 3a
+        E 400 80 48 00
+        E 80 90 4f 31
+        E 400 80 4f 00
+        E 80 90 4c 2f
+        E 660 80 4c 00
+        E 60 90 51 34
+        E 400 80 51 00
+        E 13280 90 48 30
+        E 400 80 48 00
+        E 80 90 4f 27
+        E 880 80 4f 00
+        E 17840 90 45 38
+        E 400 80 45 00
+        E 80 90 4c 31
+        E 400 80 4c 00
+        E 80 90 4a 34
+        E 660 80 4a 00
+        E 60 90 4c 36
+        E 400 80 4c 00
+        E 80 90 47 31
+        E 550 80 47 00
+        E 50 90 4a 2d
+        E 960 80 4a 00
+        E 23160 90 4a 3d
+        E 400 80 4a 00
+        E 80 90 51 38
+        E 400 80 51 00
+        E 80 90 4f 36
+        E 660 80 4f 00
+        E 60 90 51 30
+        E 400 80 51 00
+        E 80 90 4d 33
+        E 550 80 4d 00
+        E 50 90 4a 33
+        E 880 80 4a 00
+        E 30920 90 4a 41
+        E 400 80 4a 00
+        E 80 90 51 35
+        E 400 80 51 00
+        E 80 90 4f 37
+        E 660 80 4f 00
+        E 60 90 51 3b
+        E 400 80 51 00
+        E 80 90 4c 34
+        E 550 80 4c 00
+        E 50 90 4a 38
+        E 880 80 4a 00
+        E 19400 90 45 3d
+        E 400 80 45 00
+        E 80 90 4d 38
+        E 400 80 4d 00
+        E 80 90 4a 36
+        E 660 80 4a 00
+        E 60 90 4d 3c
+        E 400 80 4d 00
+        E 13280 90 45 34
+        E 400 80 45 00
+        E 80 90 4d 2f
+        E 880 80 4d 00
+        E 14000 90 4a 3e
+        E 400 80 4a 00
+        E 80 90 51 36
+        E 400 80 51 00
+        E 80 90 4f 3a
+        E 660 80 4f 00
+        E 60 90 51 3d
+        E 400 80 51 00
+        E 80 90 4d 35
+        E 550 80 4d 00
+        E 50 90 51 30
+        E 960 80 51 00
+        E 30840 90 45 40
+        E 400 80 45 00
+        E 80 90 4c 3c
+        E 400 80 4c 00
+        E 80 90 4a 3b
+        E 660 80 4a 00
+        E 60 90 4c 3a
+        E 400 80 4c 00
+        E 80 90 48 3b
+        E 550 80 48 00
+        E 50 90 45 3a
+        E 880 80 45 00
+        E 42440 90 4a 32
+        E 400 80 4a 00
+        E 80 90 51 2b
+        E 880 80 51 00
+        E 14000 90 45 40
+        E 400 80 45 00
+        E 80 90 4c 3b
+        E 400 80 4c 00
+        E 80 90 4a 35
+        E 660 80 4a 00
+        E 60 90 4c 32
+        E 400 80 4c 00
+        E 80 90 47 3a
+        E 550 80 47 00
+        E 50 90 45 32
+        E 880 80 45 00
+        E 19400 90 48 3d
+        E 400 80 48 00
+        E 80 90 4f 36
+        E 400 80 4f 00
+        E 1880 90 48 30
+        E 960 80 48 00
+        E 19320 90 48 39
+        E 400 80 48 00
+        E 80 90 4f 37
+        E 400 80 4f 00
+        E 1880 90 48 30
+        E 880 80 48 00
+        E 19400 90 48 3a
+        E 400 80 48 00
+        E 80 90 4f 34
+        E 400 80 4f 00
+        E 80 90 4d 34
+        E 660 80 4d 00
+        E 60 90 4f 34
+        E 400 80 4f 00
+        E 13280 90 47 30
+        E 400 80 47 00
+        E 80 90 4c 2a
+        E 880 80 4c 00
+        E 17840 90 4a 36
+        E 400 80 4a 00
+        E 80 90 51 37
+        E 400 80 51 00
+        E 800 90 4a 38
+        E 400 80 4a 00
+        E 13280 90 47 2a
+        E 400 80 47 00
+        E 80 90 4f 2b
+        E 880 80 4f 00
+        E 14000 90 4a 34
+        E 400 80 4a 00
+        E 80 90 51 2e
+        E 400 80 51 00
+        E 1880 90 4a 2d
+        E 960 80 4a 00
+        E 19320 90 48 37
+        E 400 80 48 00
+        E 80 90 4f 2e
+        E 400 80 4f 00
+        E 80 90 4d 2b
+        E 660 80 4d 00
+        E 60 90 4f 31
+        E 400 80 4f 00
+        E 80 90 4a 28
+        E 550 80 4a 00
+        E 50 90 48 2c
+        E 1280 80 48 00
+        E 126520 90 4a 1e
+        E 400 80 4a 00
+        E 80 90 51 16
+        E 400 80 51 00
+        E 800 90 4a 1d
+        E 400 80 4a 00
+        E 55400 b0 7b 00
+        CCINTERP 32
+        CHASE_CC_TAKEOFFS 1
+        GUID {981EA6FD-1D03-4732-8F3B-DFC2BC9F2921}
+        IGNTEMPO 0 120 4 4
+        SRCCOLOR 0
+        EVTFILTER 0 -1 -1 -1 -1 0 0 0 0 -1 -1 -1 -1 0 -1 0 -1 -1
+      >
+      TAKE
+      NAME "B - Revised | Motif"
+      TAKEVOLPAN 0 1 -1
+      SOFFS 0 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {8CFDC202-82D8-4C20-86CA-F3F7C54C60DD}
+      <SOURCE MIDI
+        HASDATA 1 960 QN
+        CCINTERP 32
+        POOLEDEVTS {0468433E-7C5F-4B58-871A-4C5EC32E5B28}
+        E 203640 90 4d 29
+        E 400 80 4d 00
+        E 80 90 4a 28
+        E 880 80 4a 00
+        E 14000 90 48 3b
+        E 400 80 48 00
+        E 80 90 4f 33
+        E 400 80 4f 00
+        E 80 90 4d 2d
+        E 660 80 4d 00
+        E 60 90 51 30
+        E 400 80 51 00
+        E 24800 90 48 38
+        E 400 80 48 00
+        E 80 90 4f 33
+        E 400 80 4f 00
+        E 80 90 4d 30
+        E 660 80 4d 00
+        E 60 90 4f 33
+        E 400 80 4f 00
+        E 80 90 4a 2d
+        E 550 80 4a 00
+        E 50 90 48 2e
+        E 960 80 48 00
+        E 27000 90 45 3c
+        E 400 80 45 00
+        E 80 90 4c 37
+        E 400 80 4c 00
+        E 80 90 4a 35
+        E 660 80 4a 00
+        E 60 90 4c 35
+        E 400 80 4c 00
+        E 80 90 47 31
+        E 550 80 47 00
+        E 50 90 45 31
+        E 880 80 45 00
+        E 34760 90 4d 32
+        E 400 80 4d 00
+        E 80 90 4a 24
+        E 880 80 4a 00
+        E 14000 90 48 3a
+        E 400 80 48 00
+        E 80 90 4f 31
+        E 400 80 4f 00
+        E 80 90 4c 2f
+        E 660 80 4c 00
+        E 60 90 51 34
+        E 400 80 51 00
+        E 13280 90 48 30
+        E 400 80 48 00
+        E 80 90 4f 27
+        E 880 80 4f 00
+        E 17840 90 45 38
+        E 400 80 45 00
+        E 80 90 4c 31
+        E 400 80 4c 00
+        E 80 90 4a 34
+        E 660 80 4a 00
+        E 60 90 4c 36
+        E 400 80 4c 00
+        E 80 90 47 31
+        E 550 80 47 00
+        E 50 90 4a 2d
+        E 960 80 4a 00
+        E 23160 90 4a 3d
+        E 400 80 4a 00
+        E 80 90 51 38
+        E 400 80 51 00
+        E 80 90 4f 36
+        E 660 80 4f 00
+        E 60 90 51 30
+        E 400 80 51 00
+        E 80 90 4d 33
+        E 550 80 4d 00
+        E 50 90 4a 33
+        E 880 80 4a 00
+        E 30920 90 4a 41
+        E 400 80 4a 00
+        E 80 90 51 35
+        E 400 80 51 00
+        E 80 90 4f 37
+        E 660 80 4f 00
+        E 60 90 51 3b
+        E 400 80 51 00
+        E 80 90 4c 34
+        E 550 80 4c 00
+        E 50 90 4a 38
+        E 880 80 4a 00
+        E 19400 90 45 3d
+        E 400 80 45 00
+        E 80 90 4d 38
+        E 400 80 4d 00
+        E 80 90 4a 36
+        E 660 80 4a 00
+        E 60 90 4d 3c
+        E 400 80 4d 00
+        E 13280 90 4d 34
+        E 400 80 4d 00
+        E 80 90 4a 2f
+        E 880 80 4a 00
+        E 14000 90 4a 3e
+        E 400 80 4a 00
+        E 80 90 51 36
+        E 400 80 51 00
+        E 80 90 4f 3a
+        E 660 80 4f 00
+        E 60 90 51 3d
+        E 400 80 51 00
+        E 80 90 4d 35
+        E 550 80 4d 00
+        E 50 90 51 30
+        E 960 80 51 00
+        E 30840 90 45 40
+        E 400 80 45 00
+        E 80 90 4c 3c
+        E 400 80 4c 00
+        E 80 90 4a 3b
+        E 660 80 4a 00
+        E 60 90 4c 3a
+        E 400 80 4c 00
+        E 80 90 47 3b
+        E 550 80 47 00
+        E 50 90 45 3a
+        E 880 80 45 00
+        E 42440 90 4a 32
+        E 400 80 4a 00
+        E 80 90 48 2b
+        E 880 80 48 00
+        E 14000 90 45 40
+        E 400 80 45 00
+        E 80 90 4c 3b
+        E 400 80 4c 00
+        E 80 90 4a 35
+        E 660 80 4a 00
+        E 60 90 4c 32
+        E 400 80 4c 00
+        E 80 90 47 3a
+        E 550 80 47 00
+        E 50 90 45 32
+        E 880 80 45 00
+        E 19400 90 48 3d
+        E 400 80 48 00
+        E 80 90 4f 36
+        E 400 80 4f 00
+        E 1880 90 48 30
+        E 960 80 48 00
+        E 19320 90 48 39
+        E 400 80 48 00
+        E 80 90 4f 37
+        E 400 80 4f 00
+        E 1880 90 48 30
+        E 880 80 48 00
+        E 19400 90 48 3a
+        E 400 80 48 00
+        E 80 90 4f 34
+        E 400 80 4f 00
+        E 80 90 4d 34
+        E 660 80 4d 00
+        E 60 90 4f 34
+        E 400 80 4f 00
+        E 13280 90 4c 30
+        E 400 80 4c 00
+        E 80 90 4a 2a
+        E 880 80 4a 00
+        E 17840 90 4c 36
+        E 400 80 4c 00
+        E 80 90 4a 37
+        E 400 80 4a 00
+        E 800 90 4c 38
+        E 400 80 4c 00
+        E 13280 90 47 2a
+        E 400 80 47 00
+        E 80 90 4f 2b
+        E 880 80 4f 00
+        E 14000 90 4a 34
+        E 400 80 4a 00
+        E 80 90 51 2e
+        E 400 80 51 00
+        E 1880 90 4a 2d
+        E 960 80 4a 00
+        E 19320 90 48 37
+        E 400 80 48 00
+        E 80 90 4f 2e
+        E 400 80 4f 00
+        E 80 90 4d 2b
+        E 660 80 4d 00
+        E 60 90 4f 31
+        E 400 80 4f 00
+        E 80 90 4a 28
+        E 550 80 4a 00
+        E 50 90 48 2c
+        E 1280 80 48 00
+        E 126520 90 4a 1e
+        E 400 80 4a 00
+        E 80 90 51 16
+        E 400 80 51 00
+        E 800 90 4a 1d
+        E 400 80 4a 00
+        E 55400 b0 7b 00
+        CCINTERP 32
+        CHASE_CC_TAKEOFFS 1
+        GUID {BC273CA3-684D-4637-92EB-7A0AD7B8D82B}
+        IGNTEMPO 0 120 4 4
+        SRCCOLOR 2
+        EVTFILTER 0 -1 -1 -1 -1 0 0 0 0 -1 -1 -1 -1 0 -1 0 -1 -1
+      >
+    >
+  >
+  <TRACK {184FB2BC-4B9C-48A7-BB75-9415DDB1F4C6}
+    NAME "Particles | T switches takes"
+    PEAKCOL 31105152
+    BEAT -1
+    AUTOMODE 0
+    PANLAWFLAGS 3
+    VOLPAN 0.15 -0.28 -1 -1 1
+    MUTESOLO 0 0 0
+    IPHASE 0
+    PLAYOFFS 0 1
+    ISBUS 0 0
+    BUSCOMP 0 0 0 0 0
+    SHOWINMIX 1 0.6667 0.5 1 0.5 0 0 0 0
+    FIXEDLANES 9 0 0 0 0
+    SEL 0
+    REC 0 0 1 0 0 0 0 0
+    VU 64
+    TRACKHEIGHT 0 0 0 0 0 0 0
+    INQ 0 0 0 0.5 100 0 0 100
+    NCHAN 2
+    FX 1
+    TRACKID {184FB2BC-4B9C-48A7-BB75-9415DDB1F4C6}
+    PERF 0
+    MIDIOUT -1 -1
+    MAINSEND 1 0
+    <FXCHAIN
+      SHOW 0
+      LASTSEL 0
+      DOCKED 0
+      BYPASS 0 0 0
+      <VST "VSTi: ReaSynth (Cockos)" reasynth.dll 0 "" 1919251321<5653547265737972656173796E746800> ""
+        eXNlcu9e7f4AAAAAAgAAAAEAAAAAAAAAAgAAAAAAAABEAAAAAAAAAAAAEAA=
+        776t3g3wrd4AAIA+CtcjPgAAAAAAAAAAAAAAAM5NAD/pZ4g9AAAAAAAAAD8AAIA/AACAPwAAAD8AAAAAAAAAAAAAAAA=
+        AAAQAAAA
+      >
+      MULTIFXLINK 0
+      FLOATPOS 0 0 0 0
+      FXID {CA16E833-35D4-42C5-BA8F-21C85C000D3D}
+      WAK 0 0
+    >
+    <ITEM
+      POSITION 0
+      SNAPOFFS 0
+      LENGTH 900
+      LOOP 0
+      ALLTAKES 0
+      FADEIN 1 0 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 1
+      IGUID {C7E246F2-D9C8-49A7-AD60-275E831C778E}
+      IID 3
+      NAME "A - Before | Particles"
+      VOLPAN 1 0 1 -1
+      SOFFS 0 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {5CF5894D-9095-4F45-8FE6-39449602F664}
+      <SOURCE MIDI
+        HASDATA 1 960 QN
+        CCINTERP 32
+        POOLEDEVTS {1A629D93-8695-45FB-BB7C-A7F1741CDDB2}
+        E 97466 90 51 19
+        E 532 80 51 00
+        E 29438 90 53 1f
+        E 388 80 53 00
+        E 73004 90 51 20
+        E 268 80 51 00
+        E 1186 90 4d 1c
+        E 548 80 4d 00
+        E 1140 90 51 18
+        E 470 80 51 00
+        E 15104 90 5d 27
+        E 150 80 5d 00
+        E 18970 90 56 38
+        E 222 80 56 00
+        E 9648 90 54 31
+        E 390 80 54 00
+        E 16296 90 53 36
+        E 386 80 53 00
+        E 16108 90 51 32
+        E 410 80 51 00
+        E 13900 90 48 28
+        E 136 80 48 00
+        E 15214 90 5b 36
+        E 516 80 5b 00
+        E 3818 90 48 2c
+        E 284 80 48 00
+        E 15244 90 48 23
+        E 372 80 48 00
+        E 816 90 5f 1f
+        E 490 80 5f 00
+        E 1578 90 5d 2f
+        E 560 80 5d 00
+        E 18860 90 4c 32
+        E 358 80 4c 00
+        E 11428 90 56 3b
+        E 154 80 56 00
+        E 3316 90 56 28
+        E 438 80 56 00
+        E 3636 90 5d 2e
+        E 344 80 5d 00
+        E 23380 90 59 28
+        E 248 80 59 00
+        E 3418 90 4c 28
+        E 174 80 4c 00
+        E 706 90 51 24
+        E 432 80 51 00
+        E 18168 90 51 36
+        E 328 80 51 00
+        E 2952 90 5f 2e
+        E 362 80 5f 00
+        E 4790 90 56 20
+        E 408 80 56 00
+        E 2150 90 56 28
+        E 452 80 56 00
+        E 10274 90 51 40
+        E 358 80 51 00
+        E 4606 90 5d 2c
+        E 288 80 5d 00
+        E 1618 90 59 28
+        E 414 80 59 00
+        E 6614 90 51 2b
+        E 278 80 51 00
+        E 16586 90 4d 2e
+        E 220 80 4d 00
+        E 11758 90 5d 37
+        E 182 80 5d 00
+        E 3788 90 5d 33
+        E 492 80 5d 00
+        E 1880 90 60 3a
+        E 158 80 60 00
+        E 5678 90 54 3b
+        E 220 80 54 00
+        E 4628 90 59 3f
+        E 534 80 59 00
+        E 1184 90 56 3b
+        E 568 80 56 00
+        E 7460 90 53 2a
+        E 260 80 53 00
+        E 7576 90 51 26
+        E 170 80 51 00
+        E 4150 90 4c 3e
+        E 410 80 4c 00
+        E 10634 90 4a 36
+        E 356 80 4a 00
+        E 3768 90 51 26
+        E 164 80 51 00
+        E 45830 90 4f 2e
+        E 266 80 4f 00
+        E 33858 90 5d 27
+        E 406 80 5d 00
+        E 2146 90 5b 26
+        E 320 80 5b 00
+        E 8846 90 5b 2f
+        E 468 80 5b 00
+        E 7146 90 5b 2a
+        E 522 80 5b 00
+        E 1762 90 51 2a
+        E 378 80 51 00
+        E 1470 90 4d 26
+        E 142 80 4d 00
+        E 11394 90 4d 2f
+        E 186 80 4d 00
+        E 7566 90 51 2e
+        E 494 80 51 00
+        E 15332 90 51 28
+        E 148 80 51 00
+        E 16400 90 4f 26
+        E 566 80 4f 00
+        E 21844 90 56 12
+        E 206 80 56 00
+        E 2140 90 5b 2c
+        E 538 80 5b 00
+        E 38280 90 54 28
+        E 528 80 54 00
+        E 3024 90 4a 17
+        E 472 80 4a 00
+        E 1842 90 54 21
+        E 278 80 54 00
+        E 43012 90 56 2b
+        E 214 80 56 00
+        E 114748 b0 7b 00
+        CCINTERP 32
+        CHASE_CC_TAKEOFFS 1
+        GUID {4CF498BA-DE15-41EA-9395-34543E759055}
+        IGNTEMPO 0 120 4 4
+        SRCCOLOR 3
+        EVTFILTER 0 -1 -1 -1 -1 0 0 0 0 -1 -1 -1 -1 0 -1 0 -1 -1
+      >
+      TAKE
+      NAME "B - Revised | Particles"
+      TAKEVOLPAN 0 1 -1
+      SOFFS 0 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {324E9B7C-871A-4918-ABCF-DAE712685B7C}
+      <SOURCE MIDI
+        HASDATA 1 960 QN
+        CCINTERP 32
+        POOLEDEVTS {5106D854-B8AF-4B7B-ADF0-0DEC71209D17}
+        E 97466 90 51 19
+        E 532 80 51 00
+        E 29438 90 53 1f
+        E 388 80 53 00
+        E 73004 90 51 20
+        E 268 80 51 00
+        E 1186 90 4d 1c
+        E 548 80 4d 00
+        E 1140 90 51 10
+        E 470 80 51 00
+        E 15104 90 5d 1d
+        E 150 80 5d 00
+        E 18970 90 56 38
+        E 222 80 56 00
+        E 9648 90 54 27
+        E 390 80 54 00
+        E 16296 90 53 36
+        E 386 80 53 00
+        E 16108 90 51 32
+        E 410 80 51 00
+        E 13900 90 48 28
+        E 136 80 48 00
+        E 15214 90 5b 36
+        E 516 80 5b 00
+        E 3818 90 48 1e
+        E 284 80 48 00
+        E 15244 90 48 18
+        E 372 80 48 00
+        E 816 90 5f 19
+        E 490 80 5f 00
+        E 1578 90 5d 2f
+        E 560 80 5d 00
+        E 18860 90 4c 32
+        E 358 80 4c 00
+        E 11428 90 56 31
+        E 154 80 56 00
+        E 3316 90 56 28
+        E 438 80 56 00
+        E 3636 90 5d 2e
+        E 344 80 5d 00
+        E 23380 90 59 28
+        E 248 80 59 00
+        E 3418 90 4c 28
+        E 174 80 4c 00
+        E 706 90 51 24
+        E 432 80 51 00
+        E 18168 90 51 36
+        E 328 80 51 00
+        E 2952 90 5f 2e
+        E 362 80 5f 00
+        E 4790 90 56 16
+        E 408 80 56 00
+        E 2150 90 56 28
+        E 452 80 56 00
+        E 10274 90 51 40
+        E 358 80 51 00
+        E 4606 90 5d 2c
+        E 288 80 5d 00
+        E 1618 90 59 28
+        E 414 80 59 00
+        E 6614 90 51 2b
+        E 278 80 51 00
+        E 16586 90 4d 2e
+        E 220 80 4d 00
+        E 11758 90 5d 37
+        E 182 80 5d 00
+        E 3788 90 5d 33
+        E 492 80 5d 00
+        E 1880 90 60 3a
+        E 158 80 60 00
+        E 5678 90 54 3b
+        E 220 80 54 00
+        E 4628 90 59 3f
+        E 534 80 59 00
+        E 1184 90 56 3b
+        E 568 80 56 00
+        E 7460 90 53 2a
+        E 260 80 53 00
+        E 7576 90 51 26
+        E 170 80 51 00
+        E 4150 90 4c 3e
+        E 410 80 4c 00
+        E 10634 90 4a 36
+        E 356 80 4a 00
+        E 3768 90 51 26
+        E 164 80 51 00
+        E 45830 90 4f 2e
+        E 266 80 4f 00
+        E 33858 90 5d 27
+        E 406 80 5d 00
+        E 2146 90 5b 26
+        E 320 80 5b 00
+        E 8846 90 5b 2f
+        E 468 80 5b 00
+        E 7146 90 5b 2a
+        E 522 80 5b 00
+        E 1762 90 51 2a
+        E 378 80 51 00
+        E 1470 90 4d 26
+        E 142 80 4d 00
+        E 11394 90 4d 2f
+        E 186 80 4d 00
+        E 7566 90 51 28
+        E 494 80 51 00
+        E 15332 90 51 28
+        E 148 80 51 00
+        E 16400 90 4f 26
+        E 566 80 4f 00
+        E 21844 90 56 12
+        E 206 80 56 00
+        E 2140 90 5b 2c
+        E 538 80 5b 00
+        E 38280 90 54 28
+        E 528 80 54 00
+        E 3024 90 4a 17
+        E 472 80 4a 00
+        E 1842 90 54 21
+        E 278 80 54 00
+        E 43012 90 56 2b
+        E 214 80 56 00
+        E 114748 b0 7b 00
+        CCINTERP 32
+        CHASE_CC_TAKEOFFS 1
+        GUID {D47012BA-BB78-49D9-BDFC-0D3D2ECF9290}
+        IGNTEMPO 0 120 4 4
+        SRCCOLOR 5
+        EVTFILTER 0 -1 -1 -1 -1 0 0 0 0 -1 -1 -1 -1 0 -1 0 -1 -1
+      >
+    >
+  >
+  <TRACK {84124A8C-F37A-487D-8311-7D8CC3F2EAC2}
+    NAME "Ethereal | T switches takes"
+    PEAKCOL 29786783
+    BEAT -1
+    AUTOMODE 0
+    PANLAWFLAGS 3
+    VOLPAN 0.17 0.33 -1 -1 1
+    MUTESOLO 0 0 0
+    IPHASE 0
+    PLAYOFFS 0 1
+    ISBUS 0 0
+    BUSCOMP 0 0 0 0 0
+    SHOWINMIX 1 0.6667 0.5 1 0.5 0 0 0 0
+    FIXEDLANES 9 0 0 0 0
+    SEL 0
+    REC 0 0 1 0 0 0 0 0
+    VU 64
+    TRACKHEIGHT 0 0 0 0 0 0 0
+    INQ 0 0 0 0.5 100 0 0 100
+    NCHAN 2
+    FX 1
+    TRACKID {84124A8C-F37A-487D-8311-7D8CC3F2EAC2}
+    PERF 0
+    MIDIOUT -1 -1
+    MAINSEND 1 0
+    <FXCHAIN
+      SHOW 0
+      LASTSEL 0
+      DOCKED 0
+      BYPASS 0 0 0
+      <VST "VSTi: ReaSynth (Cockos)" reasynth.dll 0 "" 1919251321<5653547265737972656173796E746800> ""
+        eXNlcu9e7f4AAAAAAgAAAAEAAAAAAAAAAgAAAAAAAABEAAAAAAAAAAAAEAA=
+        776t3g3wrd4AAEBA7FG4PgAAAAAAAAAAAAAAAM5NAD/pZ4g9AAAAAAAAAD8AAIA/AACAPwAAAD8AAAAAAAAAAAAAAAA=
+        AAAQAAAA
+      >
+      MULTIFXLINK 0
+      FLOATPOS 0 0 0 0
+      FXID {68EAA9ED-E7D4-402F-A866-7A943B098793}
+      WAK 0 0
+    >
+    <ITEM
+      POSITION 0
+      SNAPOFFS 0
+      LENGTH 900
+      LOOP 0
+      ALLTAKES 0
+      FADEIN 1 0 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 1
+      IGUID {6C96AB2B-7AF7-4F9E-923A-6CD0C5F35CCA}
+      IID 5
+      NAME "A - Before | Ethereal"
+      VOLPAN 1 0 1 -1
+      SOFFS 0 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {C1BD6867-90C7-4B11-870E-65E3B2442374}
+      <SOURCE MIDI
+        HASDATA 1 960 QN
+        CCINTERP 32
+        POOLEDEVTS {8954EA9D-B5E4-477F-BE82-B33926DC0797}
+        E 181440 90 51 1d
+        E 30720 80 51 00
+        E 31680 90 56 19
+        E 23040 80 56 00
+        E 80640 90 5d 23
+        E 19200 80 5d 00
+        E 41760 90 58 24
+        E 19200 80 58 00
+        E 19680 90 56 2a
+        E 960 90 59 1f
+        E 22080 80 56 00
+        E 0 80 59 00
+        E 14880 90 5d 2e
+        E 30720 80 5d 00
+        E 35520 90 56 27
+        E 23040 80 56 00
+        E 10560 90 5b 23
+        E 19200 80 5b 00
+        E 14880 90 5b 20
+        E 23040 80 5b 00
+        E 38400 90 56 23
+        E 960 90 5b 1a
+        E 25920 80 56 00
+        E 0 80 5b 00
+        E 34560 90 54 20
+        E 19200 80 54 00
+        E 23040 90 56 14
+        E 11520 80 56 00
+        E 125760 b0 7b 00
+        CCINTERP 32
+        CHASE_CC_TAKEOFFS 1
+        GUID {2C923C76-D441-4242-95A8-38BF28DC69A5}
+        IGNTEMPO 0 120 4 4
+        SRCCOLOR 6
+        EVTFILTER 0 -1 -1 -1 -1 0 0 0 0 -1 -1 -1 -1 0 -1 0 -1 -1
+      >
+      TAKE
+      NAME "B - Revised | Ethereal"
+      TAKEVOLPAN 0 1 -1
+      SOFFS 0 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {57821F76-5A6C-4C34-A2F4-524172251EEB}
+      <SOURCE MIDI
+        HASDATA 1 960 QN
+        CCINTERP 32
+        POOLEDEVTS {8BD7354E-B84D-44AD-807A-52A49F6CB5E1}
+        E 181440 90 51 1d
+        E 30720 80 51 00
+        E 31680 90 56 19
+        E 23040 80 56 00
+        E 80640 90 5d 23
+        E 19200 80 5d 00
+        E 41760 90 58 24
+        E 19200 80 58 00
+        E 19680 90 56 2a
+        E 960 90 59 1f
+        E 22080 80 56 00
+        E 0 80 59 00
+        E 14880 90 5d 2e
+        E 30720 80 5d 00
+        E 35520 90 56 27
+        E 23040 80 56 00
+        E 10560 90 5b 23
+        E 19200 80 5b 00
+        E 14880 90 5b 20
+        E 23040 80 5b 00
+        E 38400 90 56 1d
+        E 960 90 5b 12
+        E 25920 80 56 00
+        E 0 80 5b 00
+        E 34560 90 54 20
+        E 19200 80 54 00
+        E 23040 90 56 14
+        E 11520 80 56 00
+        E 125760 b0 7b 00
+        CCINTERP 32
+        CHASE_CC_TAKEOFFS 1
+        GUID {F0BCE98D-62A0-4016-B542-B955009F9D82}
+        IGNTEMPO 0 120 4 4
+        SRCCOLOR 8
+        EVTFILTER 0 -1 -1 -1 -1 0 0 0 0 -1 -1 -1 -1 0 -1 0 -1 -1
+      >
+    >
+  >
+  <TRACK {28D870A3-D909-4E76-ABE3-E5F8C7E6CE38}
+    NAME Foundation
+    PEAKCOL 27755126
+    BEAT -1
+    AUTOMODE 0
+    PANLAWFLAGS 3
+    VOLPAN 0.34 0 -1 -1 1
+    MUTESOLO 0 0 0
+    IPHASE 0
+    PLAYOFFS 0 1
+    ISBUS 0 0
+    BUSCOMP 0 0 0 0 0
+    SHOWINMIX 1 0.6667 0.5 1 0.5 0 0 0 0
+    FIXEDLANES 9 0 0 0 0
+    SEL 0
+    REC 0 0 1 0 0 0 0 0
+    VU 64
+    TRACKHEIGHT 0 0 0 0 0 0 0
+    INQ 0 0 0 0.5 100 0 0 100
+    NCHAN 2
+    FX 1
+    TRACKID {28D870A3-D909-4E76-ABE3-E5F8C7E6CE38}
+    PERF 0
+    MIDIOUT -1 -1
+    MAINSEND 1 0
+    <FXCHAIN
+      SHOW 0
+      LASTSEL 0
+      DOCKED 0
+      BYPASS 0 0 0
+      <VST "VSTi: ReaSynth (Cockos)" reasynth.dll 0 "" 1919251321<5653547265737972656173796E746800> ""
+        eXNlcu9e7f4AAAAAAgAAAAEAAAAAAAAAAgAAAAAAAABEAAAAAAAAAAAAEAA=
+        776t3g3wrd5mZuY/CtejPgAAAAAAAAAAAAAAAM5NAD/pZ4g9AAAAAAAAAD8AAIA/AACAPwAAAD8AAAAAAAAAAAAAAAA=
+        AAAQAAAA
+      >
+      MULTIFXLINK 0
+      FLOATPOS 0 0 0 0
+      FXID {278F366A-89D1-45BF-9930-AB7EF4F4A295}
+      WAK 0 0
+    >
+    <ITEM
+      POSITION 0
+      SNAPOFFS 0
+      LENGTH 900
+      LOOP 0
+      ALLTAKES 0
+      FADEIN 1 0 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {383F00C5-0815-4A1B-A574-DBCB14CD6615}
+      IID 7
+      NAME "Foundation | shared backing"
+      VOLPAN 1 0 1 -1
+      SOFFS 0 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {82DCF383-D907-4102-9B5A-FA186B3FD1F9}
+      <SOURCE MIDI
+        HASDATA 1 960 QN
+        CCINTERP 32
+        POOLEDEVTS {2992EA8E-F11F-40AC-9D19-D3166F0C2E39}
+        E 0 90 32 34
+        E 40 90 39 29
+        E 40 90 40 2c
+        E 40 90 45 26
+        E 22920 80 40 00
+        E 0 90 43 29
+        E 15360 80 39 00
+        E 0 80 45 00
+        E 0 90 3b 35
+        E 40 90 40 30
+        E 23000 80 32 00
+        E 0 90 34 33
+        E 15360 80 43 00
+        E 0 80 3b 00
+        E 0 90 3e 27
+        E 40 90 45 30
+        E 15320 80 40 00
+        E 0 80 34 00
+        E 0 80 3e 00
+        E 0 90 35 2a
+        E 40 90 3c 35
+        E 40 90 43 34
+        E 15280 80 3c 00
+        E 0 90 40 2c
+        E 15360 80 45 00
+        E 0 80 40 00
+        E 0 90 3e 2f
+        E 40 90 48 33
+        E 30680 80 43 00
+        E 0 90 40 31
+        E 23040 80 3e 00
+        E 0 80 48 00
+        E 0 90 3c 2d
+        E 40 90 45 31
+        E 15320 80 40 00
+        E 0 80 3c 00
+        E 0 90 3b 30
+        E 40 90 3e 34
+        E 15320 80 3b 00
+        E 0 90 3c 33
+        E 30720 80 35 00
+        E 0 90 37 3a
+        E 15360 80 3c 00
+        E 0 80 37 00
+        E 0 90 34 3a
+        E 40 90 3b 36
+        E 15320 80 34 00
+        E 0 90 37 39
+        E 15360 80 3b 00
+        E 0 80 37 00
+        E 0 90 35 32
+        E 40 90 3c 30
+        E 15320 80 45 00
+        E 0 90 43 39
+        E 30720 80 3e 00
+        E 0 80 35 00
+        E 0 80 43 00
+        E 0 90 34 3d
+        E 40 90 3b 36
+        E 40 90 45 31
+        E 22960 80 3c 00
+        E 0 80 34 00
+        E 0 80 3b 00
+        E 0 90 37 39
+        E 40 90 39 3e
+        E 40 90 3e 30
+        E 30640 80 37 00
+        E 0 90 35 3e
+        E 15360 80 35 00
+        E 0 90 34 39
+        E 15360 80 45 00
+        E 0 90 41 3f
+        E 15360 80 3e 00
+        E 0 80 34 00
+        E 0 90 37 42
+        E 40 90 3b 40
+        E 15320 80 37 00
+        E 0 80 3b 00
+        E 0 90 32 3a
+        E 40 90 3c 3f
+        E 15320 80 3c 00
+        E 0 90 3b 3b
+        E 23040 80 32 00
+        E 0 80 3b 00
+        E 0 90 34 44
+        E 40 90 3c 3b
+        E 15320 80 41 00
+        E 0 80 34 00
+        E 0 80 3c 00
+        E 0 90 32 41
+        E 40 90 3b 39
+        E 40 90 43 3d
+        E 15280 80 32 00
+        E 0 80 3b 00
+        E 0 90 34 3e
+        E 40 90 3c 43
+        E 15320 80 34 00
+        E 0 80 3c 00
+        E 0 90 32 38
+        E 40 90 3e 44
+        E 61400 80 32 00
+        E 0 80 3e 00
+        E 0 90 34 3b
+        E 40 90 41 40
+        E 53720 80 34 00
+        E 0 90 35 37
+        E 15360 80 43 00
+        E 0 80 41 00
+        E 0 80 35 00
+        E 0 90 34 3e
+        E 40 90 40 33
+        E 40 90 47 39
+        E 15280 80 39 00
+        E 0 90 37 3a
+        E 15360 80 34 00
+        E 0 80 40 00
+        E 0 90 30 36
+        E 40 90 41 38
+        E 15320 80 37 00
+        E 0 80 41 00
+        E 0 90 34 2d
+        E 40 90 3e 32
+        E 15320 80 47 00
+        E 0 80 34 00
+        E 0 80 3e 00
+        E 0 90 35 2e
+        E 40 90 3c 34
+        E 40 90 45 34
+        E 15280 80 45 00
+        E 0 90 43 35
+        E 15360 80 3c 00
+        E 0 80 43 00
+        E 0 90 3e 2e
+        E 40 90 45 2d
+        E 15320 80 30 00
+        E 0 80 45 00
+        E 0 90 32 32
+        E 40 90 47 2a
+        E 46040 80 3e 00
+        E 0 80 47 00
+        E 0 90 40 2f
+        E 40 90 45 31
+        E 38360 80 35 00
+        E 0 80 40 00
+        E 0 80 45 00
+        E 0 90 37 25
+        E 40 90 41 22
+        E 40 90 47 21
+        E 15280 80 32 00
+        E 0 80 37 00
+        E 0 80 41 00
+        E 0 90 30 24
+        E 40 90 39 16
+        E 40 90 40 23
+        E 15280 80 39 00
+        E 0 90 35 16
+        E 26932 80 30 00
+        E 2048 80 35 00
+        E 2048 80 40 00
+        E 2048 80 47 00
+        E 5324 b0 7b 00
+        CCINTERP 32
+        CHASE_CC_TAKEOFFS 1
+        GUID {462AF7DF-E173-4ECF-9E57-2C7F87304D04}
+        IGNTEMPO 0 120 4 4
+        SRCCOLOR 9
+        EVTFILTER 0 -1 -1 -1 -1 0 0 0 0 -1 -1 -1 -1 0 -1 0 -1 -1
+      >
+    >
+  >
+  <TRACK {77AB937E-14F5-4862-B80D-534AB1B6B544}
+    NAME Drone
+    PEAKCOL 27755126
+    BEAT -1
+    AUTOMODE 0
+    PANLAWFLAGS 3
+    VOLPAN 0.18 0 -1 -1 1
+    MUTESOLO 0 0 0
+    IPHASE 0
+    PLAYOFFS 0 1
+    ISBUS 0 0
+    BUSCOMP 0 0 0 0 0
+    SHOWINMIX 1 0.6667 0.5 1 0.5 0 0 0 0
+    FIXEDLANES 9 0 0 0 0
+    SEL 0
+    REC 0 0 1 0 0 0 0 0
+    VU 64
+    TRACKHEIGHT 0 0 0 0 0 0 0
+    INQ 0 0 0 0.5 100 0 0 100
+    NCHAN 2
+    FX 1
+    TRACKID {77AB937E-14F5-4862-B80D-534AB1B6B544}
+    PERF 0
+    MIDIOUT -1 -1
+    MAINSEND 1 0
+    <FXCHAIN
+      SHOW 0
+      LASTSEL 0
+      DOCKED 0
+      BYPASS 0 0 0
+      <VST "VSTi: ReaSynth (Cockos)" reasynth.dll 0 "" 1919251321<5653547265737972656173796E746800> ""
+        eXNlcu9e7f4AAAAAAgAAAAEAAAAAAAAAAgAAAAAAAABEAAAAAAAAAAAAEAA=
+        776t3g3wrd7NzAxAMzOzPgAAAAAAAAAAAAAAAM5NAD/pZ4g9AAAAAAAAAD8AAIA/AACAPwAAAD8AAAAAAAAAAAAAAAA=
+        AAAQAAAA
+      >
+      MULTIFXLINK 0
+      FLOATPOS 0 0 0 0
+      FXID {751A9133-095B-4331-9F12-7B49C6D1C16C}
+      WAK 0 0
+    >
+    <ITEM
+      POSITION 0
+      SNAPOFFS 0
+      LENGTH 900
+      LOOP 0
+      ALLTAKES 0
+      FADEIN 1 0 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {3D3DBF0C-90B9-4A54-9881-4922BCF57E46}
+      IID 8
+      NAME "Drone | shared backing"
+      VOLPAN 1 0 1 -1
+      SOFFS 0 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {A0DBBF9F-2C47-425E-AE65-F7E2089BCCCF}
+      <SOURCE MIDI
+        HASDATA 1 960 QN
+        CCINTERP 32
+        POOLEDEVTS {F4421814-4B1F-48D2-A4AF-61981C8A9B69}
+        E 0 90 26 1f
+        E 311040 90 32 20
+        E 119040 80 26 00
+        E 0 80 32 00
+        E 0 90 2d 2c
+        E 122880 80 2d 00
+        E 0 90 26 2a
+        E 65280 90 32 22
+        E 119040 80 32 00
+        E 61440 80 26 00
+        E 0 90 2d 23
+        E 120752 80 2d 00
+        E 2128 b0 7b 00
+        CCINTERP 32
+        CHASE_CC_TAKEOFFS 1
+        GUID {562C40B3-3AD4-4042-87BA-1DAA0312A84F}
+        IGNTEMPO 0 120 4 4
+        SRCCOLOR 10
+        EVTFILTER 0 -1 -1 -1 -1 0 0 0 0 -1 -1 -1 -1 0 -1 0 -1 -1
+      >
+    >
+  >
+  <TRACK {B5B940BB-5A3A-40D4-8605-977BD565F447}
+    NAME Pulse
+    PEAKCOL 27755126
+    BEAT -1
+    AUTOMODE 0
+    PANLAWFLAGS 3
+    VOLPAN 0.12 0.22 -1 -1 1
+    MUTESOLO 0 0 0
+    IPHASE 0
+    PLAYOFFS 0 1
+    ISBUS 0 0
+    BUSCOMP 0 0 0 0 0
+    SHOWINMIX 1 0.6667 0.5 1 0.5 0 0 0 0
+    FIXEDLANES 9 0 0 0 0
+    SEL 0
+    REC 0 0 1 0 0 0 0 0
+    VU 64
+    TRACKHEIGHT 0 0 0 0 0 0 0
+    INQ 0 0 0 0.5 100 0 0 100
+    NCHAN 2
+    FX 1
+    TRACKID {B5B940BB-5A3A-40D4-8605-977BD565F447}
+    PERF 0
+    MIDIOUT -1 -1
+    MAINSEND 1 0
+    <FXCHAIN
+      SHOW 0
+      LASTSEL 0
+      DOCKED 0
+      BYPASS 0 0 0
+      <VST "VSTi: ReaSynth (Cockos)" reasynth.dll 0 "" 1919251321<5653547265737972656173796E746800> ""
+        eXNlcu9e7f4AAAAAAgAAAAEAAAAAAAAAAgAAAAAAAABEAAAAAAAAAAAAEAA=
+        776t3g3wrd6PwvU97FG4PQAAAAAAAAAAAAAAAM5NAD/pZ4g9AAAAAAAAAD8AAIA/AACAPwAAAD8AAAAAAAAAAAAAAAA=
+        AAAQAAAA
+      >
+      MULTIFXLINK 0
+      FLOATPOS 0 0 0 0
+      FXID {0E6DA388-D89A-4391-8F89-1BDFC10FBD90}
+      WAK 0 0
+    >
+    <ITEM
+      POSITION 0
+      SNAPOFFS 0
+      LENGTH 900
+      LOOP 0
+      ALLTAKES 0
+      FADEIN 1 0 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {8BD559B8-0055-4862-B0A0-5A0381CEF6F3}
+      IID 9
+      NAME "Pulse | shared backing"
+      VOLPAN 1 0 1 -1
+      SOFFS 0 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {61DB0B82-B8E9-4787-AF56-F490218F2141}
+      <SOURCE MIDI
+        HASDATA 1 960 QN
+        CCINTERP 32
+        POOLEDEVTS {7C77F9E7-E871-44EE-BC6C-9745C76CA91F}
+        E 192960 90 3e 2d
+        E 252 80 3e 00
+        E 15108 90 3e 25
+        E 208 80 3e 00
+        E 6032 90 3e 20
+        E 246 80 3e 00
+        E 9514 90 3e 2f
+        E 160 80 3e 00
+        E 1760 90 3e 32
+        E 214 80 3e 00
+        E 43066 90 37 30
+        E 258 80 37 00
+        E 462 90 37 2b
+        E 142 80 37 00
+        E 43218 90 3e 35
+        E 218 80 3e 00
+        E 1702 90 3e 32
+        E 232 80 3e 00
+        E 1688 90 3e 2a
+        E 224 80 3e 00
+        E 3616 90 3e 31
+        E 148 80 3e 00
+        E 25612 90 39 2b
+        E 208 80 39 00
+        E 27152 90 3e 27
+        E 254 80 3e 00
+        E 33986 90 3e 2f
+        E 234 80 3e 00
+        E 5526 90 3e 26
+        E 188 80 3e 00
+        E 20052 90 37 34
+        E 144 80 37 00
+        E 9696 90 37 2f
+        E 204 80 37 00
+        E 6756 90 3e 2b
+        E 256 80 3e 00
+        E 11504 90 3e 3a
+        E 226 80 3e 00
+        E 3614 90 3e 3b
+        E 152 80 3e 00
+        E 1768 90 3e 31
+        E 254 80 3e 00
+        E 1666 90 3e 34
+        E 266 80 3e 00
+        E 3574 90 3e 2f
+        E 270 80 3e 00
+        E 21010 90 35 3a
+        E 138 80 35 00
+        E 1782 90 35 2b
+        E 266 80 35 00
+        E 26214 90 39 32
+        E 164 80 39 00
+        E 33196 90 37 31
+        E 270 80 37 00
+        E 1650 90 37 28
+        E 208 80 37 00
+        E 21392 90 37 2d
+        E 272 80 37 00
+        E 688 90 37 29
+        E 214 80 37 00
+        E 37946 90 35 2c
+        E 276 80 35 00
+        E 3564 90 35 2d
+        E 250 80 35 00
+        E 8150 90 35 34
+        E 184 80 35 00
+        E 288776 b0 7b 00
+        CCINTERP 32
+        CHASE_CC_TAKEOFFS 1
+        GUID {A3ADAE70-C8E5-4587-82E5-C1C8103AEE04}
+        IGNTEMPO 0 120 4 4
+        SRCCOLOR 11
+        EVTFILTER 0 -1 -1 -1 -1 0 0 0 0 -1 -1 -1 -1 0 -1 0 -1 -1
+      >
+    >
+  >
+  <TRACK {F6752B24-FC25-4774-AB35-B68AB17BE03A}
+    NAME Bass
+    PEAKCOL 27755126
+    BEAT -1
+    AUTOMODE 0
+    PANLAWFLAGS 3
+    VOLPAN 0.25 0 -1 -1 1
+    MUTESOLO 0 0 0
+    IPHASE 0
+    PLAYOFFS 0 1
+    ISBUS 0 0
+    BUSCOMP 0 0 0 0 0
+    SHOWINMIX 1 0.6667 0.5 1 0.5 0 0 0 0
+    FIXEDLANES 9 0 0 0 0
+    SEL 0
+    REC 0 0 1 0 0 0 0 0
+    VU 64
+    TRACKHEIGHT 0 0 0 0 0 0 0
+    INQ 0 0 0 0.5 100 0 0 100
+    NCHAN 2
+    FX 1
+    TRACKID {F6752B24-FC25-4774-AB35-B68AB17BE03A}
+    PERF 0
+    MIDIOUT -1 -1
+    MAINSEND 1 0
+    <FXCHAIN
+      SHOW 0
+      LASTSEL 0
+      DOCKED 0
+      BYPASS 0 0 0
+      <VST "VSTi: ReaSynth (Cockos)" reasynth.dll 0 "" 1919251321<5653547265737972656173796E746800> ""
+        eXNlcu9e7f4AAAAAAgAAAAEAAAAAAAAAAgAAAAAAAABEAAAAAAAAAAAAEAA=
+        776t3g3wrd6PwnU+CtejPQAAAAAAAAAAAAAAAM5NAD/pZ4g9AAAAAAAAAD8AAIA/AACAPwAAAD8AAAAAAAAAAAAAAAA=
+        AAAQAAAA
+      >
+      MULTIFXLINK 0
+      FLOATPOS 0 0 0 0
+      FXID {1AB3C6F9-E00A-4C9F-A26F-23BD2574D818}
+      WAK 0 0
+    >
+    <ITEM
+      POSITION 0
+      SNAPOFFS 0
+      LENGTH 900
+      LOOP 0
+      ALLTAKES 0
+      FADEIN 1 0 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {175D3FE4-AA3C-4A41-9725-DBAB28BF469B}
+      IID 10
+      NAME "Bass | shared backing"
+      VOLPAN 1 0 1 -1
+      SOFFS 0 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {B7E45F53-046D-49F3-A293-34739AAB442E}
+      <SOURCE MIDI
+        HASDATA 1 960 QN
+        CCINTERP 32
+        POOLEDEVTS {C0FBDADD-6E86-4793-B3B1-6F3A4CC1E22E}
+        E 92160 90 1d 49
+        E 750 80 1d 00
+        E 14610 90 1d 4a
+        E 750 80 1d 00
+        E 14610 90 26 4a
+        E 750 80 26 00
+        E 14610 90 26 4c
+        E 750 80 26 00
+        E 6930 90 26 4a
+        E 750 80 26 00
+        E 6930 90 26 49
+        E 750 80 26 00
+        E 6930 90 26 4d
+        E 750 80 26 00
+        E 4546 90 29 3f
+        E 570 80 29 00
+        E 388 90 21 43
+        E 380 80 21 00
+        E 582 90 24 36
+        E 246 80 24 00
+        E 218 90 26 49
+        E 750 80 26 00
+        E 708 90 29 3f
+        E 570 80 29 00
+        E 386 90 21 45
+        E 380 80 21 00
+        E 344 90 1f 34
+        E 256 80 1f 00
+        E 446 90 26 4a
+        E 750 80 26 00
+        E 708 90 29 3f
+        E 570 80 29 00
+        E 394 90 21 44
+        E 380 80 21 00
+        E 580 90 24 35
+        E 240 80 24 00
+        E 218 90 1d 4d
+        E 750 80 1d 00
+        E 704 90 21 3f
+        E 570 80 21 00
+        E 398 90 24 44
+        E 380 80 24 00
+        E 338 90 23 38
+        E 256 80 23 00
+        E 444 90 1d 4a
+        E 750 80 1d 00
+        E 706 90 21 3f
+        E 570 80 21 00
+        E 388 90 24 47
+        E 380 80 24 00
+        E 584 90 1c 34
+        E 236 80 1c 00
+        E 226 90 1d 4b
+        E 750 80 1d 00
+        E 708 90 21 3d
+        E 570 80 21 00
+        E 390 90 24 47
+        E 380 80 24 00
+        E 344 90 23 36
+        E 256 80 23 00
+        E 442 90 1d 4b
+        E 750 80 1d 00
+        E 704 90 21 40
+        E 570 80 21 00
+        E 394 90 24 46
+        E 380 80 24 00
+        E 578 90 1c 34
+        E 244 80 1c 00
+        E 220 90 26 4b
+        E 750 80 26 00
+        E 708 90 29 40
+        E 570 80 29 00
+        E 388 90 21 47
+        E 380 80 21 00
+        E 338 90 1f 35
+        E 256 80 1f 00
+        E 450 90 26 4a
+        E 750 80 26 00
+        E 708 90 29 3e
+        E 570 80 29 00
+        E 390 90 21 45
+        E 380 80 21 00
+        E 580 90 26 36
+        E 238 80 26 00
+        E 224 90 26 4f
+        E 750 80 26 00
+        E 710 90 29 42
+        E 570 80 29 00
+        E 386 90 21 46
+        E 380 80 21 00
+        E 344 90 1f 38
+        E 256 80 1f 00
+        E 444 90 26 4f
+        E 750 80 26 00
+        E 710 90 29 41
+        E 570 80 29 00
+        E 390 90 21 47
+        E 380 80 21 00
+        E 578 90 26 39
+        E 236 80 26 00
+        E 226 90 26 4b
+        E 750 80 26 00
+        E 712 90 29 40
+        E 570 80 29 00
+        E 390 90 21 45
+        E 380 80 21 00
+        E 340 90 1f 39
+        E 256 80 1f 00
+        E 442 90 26 4b
+        E 750 80 26 00
+        E 706 90 29 42
+        E 570 80 29 00
+        E 388 90 21 47
+        E 380 80 21 00
+        E 584 90 24 38
+        E 238 80 24 00
+        E 224 90 26 4c
+        E 750 80 26 00
+        E 710 90 29 42
+        E 570 80 29 00
+        E 392 90 21 49
+        E 380 80 21 00
+        E 340 90 1f 3a
+        E 256 80 1f 00
+        E 442 90 26 4c
+        E 750 80 26 00
+        E 708 90 29 42
+        E 570 80 29 00
+        E 388 90 21 48
+        E 380 80 21 00
+        E 584 90 24 38
+        E 234 80 24 00
+        E 226 90 26 4e
+        E 750 80 26 00
+        E 704 90 29 42
+        E 570 80 29 00
+        E 396 90 21 49
+        E 380 80 21 00
+        E 334 90 1f 37
+        E 256 80 1f 00
+        E 450 90 26 4e
+        E 750 80 26 00
+        E 704 90 29 3f
+        E 570 80 29 00
+        E 392 90 21 47
+        E 380 80 21 00
+        E 584 90 24 3a
+        E 240 80 24 00
+        E 220 90 26 4e
+        E 750 80 26 00
+        E 704 90 29 42
+        E 570 80 29 00
+        E 394 90 21 47
+        E 380 80 21 00
+        E 342 90 1f 38
+        E 256 80 1f 00
+        E 444 90 26 4f
+        E 750 80 26 00
+        E 710 90 29 43
+        E 570 80 29 00
+        E 386 90 21 48
+        E 380 80 21 00
+        E 584 90 24 39
+        E 242 80 24 00
+        E 218 90 21 51
+        E 750 80 21 00
+        E 708 90 24 42
+        E 570 80 24 00
+        E 386 90 21 49
+        E 380 80 21 00
+        E 344 90 1f 39
+        E 256 80 1f 00
+        E 446 90 21 4f
+        E 750 80 21 00
+        E 3090 90 21 4f
+        E 750 80 21 00
+        E 710 90 24 43
+        E 570 80 24 00
+        E 384 90 21 48
+        E 380 80 21 00
+        E 342 90 1f 38
+        E 256 80 1f 00
+        E 448 90 21 51
+        E 750 80 21 00
+        E 706 90 24 42
+        E 570 80 24 00
+        E 394 90 21 48
+        E 380 80 21 00
+        E 578 90 1f 38
+        E 240 80 1f 00
+        E 222 90 23 4e
+        E 750 80 23 00
+        E 712 90 26 43
+        E 570 80 26 00
+        E 384 90 23 47
+        E 380 80 23 00
+        E 338 90 21 38
+        E 256 80 21 00
+        E 450 90 23 52
+        E 750 80 23 00
+        E 704 90 26 43
+        E 570 80 26 00
+        E 396 90 23 4a
+        E 380 80 23 00
+        E 580 90 21 38
+        E 236 80 21 00
+        E 224 90 23 52
+        E 750 80 23 00
+        E 708 90 26 43
+        E 570 80 26 00
+        E 386 90 23 4a
+        E 380 80 23 00
+        E 346 90 21 38
+        E 256 80 21 00
+        E 444 90 23 4e
+        E 750 80 23 00
+        E 704 90 26 42
+        E 570 80 26 00
+        E 396 90 23 49
+        E 380 80 23 00
+        E 580 90 21 3b
+        E 242 80 21 00
+        E 218 90 1f 51
+        E 750 80 1f 00
+        E 704 90 23 44
+        E 570 80 23 00
+        E 396 90 26 49
+        E 380 80 26 00
+        E 336 90 24 3c
+        E 256 80 24 00
+        E 448 90 1f 4f
+        E 750 80 1f 00
+        E 708 90 23 41
+        E 570 80 23 00
+        E 390 90 26 47
+        E 380 80 26 00
+        E 576 90 1f 3d
+        E 248 80 1f 00
+        E 218 90 1f 52
+        E 750 80 1f 00
+        E 706 90 23 42
+        E 570 80 23 00
+        E 392 90 26 4c
+        E 380 80 26 00
+        E 336 90 24 39
+        E 256 80 24 00
+        E 450 90 1f 50
+        E 750 80 1f 00
+        E 710 90 23 42
+        E 570 80 23 00
+        E 386 90 26 4b
+        E 380 80 26 00
+        E 586 90 1f 3d
+        E 236 80 1f 00
+        E 222 90 26 4f
+        E 750 80 26 00
+        E 706 90 29 46
+        E 570 80 29 00
+        E 390 90 21 49
+        E 380 80 21 00
+        E 342 90 1f 3d
+        E 256 80 1f 00
+        E 446 90 26 52
+        E 750 80 26 00
+        E 712 90 29 44
+        E 570 80 29 00
+        E 386 90 21 4a
+        E 380 80 21 00
+        E 578 90 24 3d
+        E 242 80 24 00
+        E 222 90 26 53
+        E 750 80 26 00
+        E 706 90 29 46
+        E 570 80 29 00
+        E 388 90 21 48
+        E 380 80 21 00
+        E 346 90 1f 3c
+        E 256 80 1f 00
+        E 444 90 26 53
+        E 750 80 26 00
+        E 708 90 29 45
+        E 570 80 29 00
+        E 386 90 21 4c
+        E 380 80 21 00
+        E 588 90 24 39
+        E 240 80 24 00
+        E 218 90 26 52
+        E 750 80 26 00
+        E 706 90 29 42
+        E 570 80 29 00
+        E 392 90 26 4c
+        E 380 80 26 00
+        E 344 90 24 3b
+        E 256 80 24 00
+        E 442 90 26 52
+        E 750 80 26 00
+        E 710 90 29 44
+        E 570 80 29 00
+        E 386 90 26 4b
+        E 380 80 26 00
+        E 582 90 24 3d
+        E 242 80 24 00
+        E 220 90 26 50
+        E 750 80 26 00
+        E 710 90 29 43
+        E 570 80 29 00
+        E 392 90 26 4c
+        E 380 80 26 00
+        E 338 90 24 3b
+        E 256 80 24 00
+        E 444 90 26 53
+        E 750 80 26 00
+        E 708 90 29 46
+        E 570 80 29 00
+        E 392 90 26 4a
+        E 380 80 26 00
+        E 580 90 24 3a
+        E 234 80 24 00
+        E 226 90 26 52
+        E 750 80 26 00
+        E 712 90 29 45
+        E 570 80 29 00
+        E 382 90 26 4c
+        E 380 80 26 00
+        E 344 90 24 3a
+        E 256 80 24 00
+        E 446 90 26 4f
+        E 750 80 26 00
+        E 706 90 29 46
+        E 570 80 29 00
+        E 390 90 26 4a
+        E 380 80 26 00
+        E 582 90 24 3d
+        E 238 80 24 00
+        E 224 90 26 53
+        E 750 80 26 00
+        E 706 90 29 44
+        E 570 80 29 00
+        E 396 90 26 4c
+        E 380 80 26 00
+        E 332 90 24 3c
+        E 256 80 24 00
+        E 450 90 26 50
+        E 750 80 26 00
+        E 710 90 29 44
+        E 570 80 29 00
+        E 384 90 26 4b
+        E 380 80 26 00
+        E 580 90 24 3d
+        E 248 80 24 00
+        E 218 90 21 51
+        E 750 80 21 00
+        E 712 90 24 46
+        E 570 80 24 00
+        E 382 90 28 4d
+        E 380 80 28 00
+        E 346 90 26 3a
+        E 256 80 26 00
+        E 444 90 21 54
+        E 750 80 21 00
+        E 224 90 21 22
+        E 140 80 21 00
+        E 348 90 24 43
+        E 570 80 24 00
+        E 386 90 28 4c
+        E 380 80 28 00
+        E 582 90 21 3a
+        E 242 80 21 00
+        E 0 90 23 38
+        E 210 80 23 00
+        E 8 90 21 50
+        E 750 80 21 00
+        E 226 90 21 23
+        E 140 80 21 00
+        E 338 90 24 46
+        E 570 80 24 00
+        E 394 90 28 4b
+        E 380 80 28 00
+        E 336 90 26 3b
+        E 256 80 26 00
+        E 450 90 21 53
+        E 750 80 21 00
+        E 228 90 21 25
+        E 140 80 21 00
+        E 340 90 24 44
+        E 570 80 24 00
+        E 390 90 28 4b
+        E 380 80 28 00
+        E 578 90 21 3c
+        E 238 80 21 00
+        E 0 90 23 36
+        E 218 80 23 00
+        E 8 90 21 51
+        E 750 80 21 00
+        E 232 90 21 24
+        E 140 80 21 00
+        E 338 90 24 43
+        E 570 80 24 00
+        E 392 90 28 4d
+        E 380 80 28 00
+        E 338 90 26 3c
+        E 256 80 26 00
+        E 444 90 21 53
+        E 750 80 21 00
+        E 228 90 21 26
+        E 140 80 21 00
+        E 336 90 24 43
+        E 570 80 24 00
+        E 396 90 28 4c
+        E 380 80 28 00
+        E 580 90 21 3a
+        E 242 80 21 00
+        E 0 90 24 35
+        E 210 80 24 00
+        E 8 90 26 52
+        E 750 80 26 00
+        E 232 90 26 22
+        E 140 80 26 00
+        E 332 90 26 43
+        E 570 80 26 00
+        E 396 90 21 4c
+        E 380 80 21 00
+        E 340 90 1f 3b
+        E 256 80 1f 00
+        E 444 90 26 53
+        E 750 80 26 00
+        E 228 90 26 23
+        E 140 80 26 00
+        E 342 90 26 47
+        E 570 80 26 00
+        E 388 90 21 4a
+        E 380 80 21 00
+        E 582 90 26 3e
+        E 240 80 26 00
+        E 0 90 28 38
+        E 212 80 28 00
+        E 8 90 26 52
+        E 750 80 26 00
+        E 224 90 26 26
+        E 140 80 26 00
+        E 344 90 26 46
+        E 570 80 26 00
+        E 386 90 21 49
+        E 380 80 21 00
+        E 348 90 1f 3a
+        E 256 80 1f 00
+        E 442 90 26 55
+        E 750 80 26 00
+        E 3090 90 26 52
+        E 750 80 26 00
+        E 228 90 26 26
+        E 140 80 26 00
+        E 342 90 26 47
+        E 570 80 26 00
+        E 388 90 21 4e
+        E 380 80 21 00
+        E 336 90 1f 3f
+        E 256 80 1f 00
+        E 450 90 26 51
+        E 750 80 26 00
+        E 226 90 26 23
+        E 140 80 26 00
+        E 346 90 26 48
+        E 570 80 26 00
+        E 386 90 21 4e
+        E 380 80 21 00
+        E 576 90 26 3c
+        E 242 80 26 00
+        E 0 90 28 39
+        E 216 80 28 00
+        E 8 90 26 54
+        E 750 80 26 00
+        E 230 90 26 26
+        E 140 80 26 00
+        E 342 90 26 45
+        E 570 80 26 00
+        E 384 90 21 4c
+        E 380 80 21 00
+        E 344 90 1f 3c
+        E 256 80 1f 00
+        E 444 90 26 53
+        E 750 80 26 00
+        E 232 90 26 25
+        E 140 80 26 00
+        E 334 90 26 46
+        E 570 80 26 00
+        E 392 90 21 4e
+        E 380 80 21 00
+        E 576 90 26 3b
+        E 244 80 26 00
+        E 0 90 24 36
+        E 214 80 24 00
+        E 8 90 26 55
+        E 750 80 26 00
+        E 232 90 26 25
+        E 140 80 26 00
+        E 334 90 29 45
+        E 570 80 29 00
+        E 390 90 21 4b
+        E 380 80 21 00
+        E 346 90 1f 3b
+        E 256 80 1f 00
+        E 442 90 26 53
+        E 750 80 26 00
+        E 230 90 26 24
+        E 140 80 26 00
+        E 342 90 29 45
+        E 570 80 29 00
+        E 382 90 21 4a
+        E 380 80 21 00
+        E 586 90 26 3d
+        E 234 80 26 00
+        E 0 90 28 3a
+        E 218 80 28 00
+        E 8 90 26 52
+        E 750 80 26 00
+        E 232 90 26 27
+        E 140 80 26 00
+        E 338 90 29 46
+        E 570 80 29 00
+        E 388 90 21 4d
+        E 380 80 21 00
+        E 336 90 1f 3c
+        E 256 80 1f 00
+        E 450 90 26 52
+        E 750 80 26 00
+        E 228 90 26 23
+        E 140 80 26 00
+        E 338 90 29 44
+        E 570 80 29 00
+        E 390 90 21 4d
+        E 380 80 21 00
+        E 582 90 26 3c
+        E 244 80 26 00
+        E 0 90 24 39
+        E 210 80 24 00
+        E 8 90 26 51
+        E 750 80 26 00
+        E 226 90 26 27
+        E 140 80 26 00
+        E 346 90 26 44
+        E 570 80 26 00
+        E 382 90 21 4e
+        E 380 80 21 00
+        E 340 90 1f 3c
+        E 256 80 1f 00
+        E 450 90 26 55
+        E 750 80 26 00
+        E 230 90 26 26
+        E 140 80 26 00
+        E 340 90 26 47
+        E 570 80 26 00
+        E 384 90 21 4d
+        E 380 80 21 00
+        E 588 90 26 3e
+        E 240 80 26 00
+        E 0 90 28 37
+        E 210 80 28 00
+        E 8 90 26 54
+        E 750 80 26 00
+        E 224 90 26 24
+        E 140 80 26 00
+        E 340 90 26 48
+        E 570 80 26 00
+        E 390 90 21 4d
+        E 380 80 21 00
+        E 346 90 1f 3f
+        E 256 80 1f 00
+        E 444 90 26 53
+        E 750 80 26 00
+        E 224 90 26 24
+        E 140 80 26 00
+        E 348 90 26 47
+        E 570 80 26 00
+        E 390 90 21 4b
+        E 380 80 21 00
+        E 578 90 26 3e
+        E 236 80 26 00
+        E 0 90 24 3b
+        E 216 80 24 00
+        E 8 90 26 55
+        E 750 80 26 00
+        E 226 90 26 24
+        E 140 80 26 00
+        E 338 90 29 46
+        E 570 80 29 00
+        E 394 90 21 4e
+        E 380 80 21 00
+        E 338 90 1f 40
+        E 256 80 1f 00
+        E 448 90 26 54
+        E 750 80 26 00
+        E 230 90 26 28
+        E 140 80 26 00
+        E 340 90 29 48
+        E 570 80 29 00
+        E 384 90 21 4d
+        E 380 80 21 00
+        E 586 90 26 3f
+        E 240 80 26 00
+        E 0 90 28 3c
+        E 212 80 28 00
+        E 8 90 26 57
+        E 750 80 26 00
+        E 228 90 26 26
+        E 140 80 26 00
+        E 338 90 29 48
+        E 570 80 29 00
+        E 392 90 21 4c
+        E 380 80 21 00
+        E 336 90 1f 3d
+        E 256 80 1f 00
+        E 450 90 26 56
+        E 750 80 26 00
+        E 232 90 26 25
+        E 140 80 26 00
+        E 336 90 29 49
+        E 570 80 29 00
+        E 388 90 21 4d
+        E 380 80 21 00
+        E 586 90 26 40
+        E 232 80 26 00
+        E 0 90 21 3a
+        E 218 80 21 00
+        E 8 90 1f 54
+        E 750 80 1f 00
+        E 232 90 1f 29
+        E 140 80 1f 00
+        E 332 90 23 46
+        E 570 80 23 00
+        E 398 90 26 4e
+        E 380 80 26 00
+        E 334 90 24 41
+        E 256 80 24 00
+        E 448 90 1f 53
+        E 750 80 1f 00
+        E 230 90 1f 27
+        E 140 80 1f 00
+        E 334 90 23 4a
+        E 570 80 23 00
+        E 394 90 26 50
+        E 380 80 26 00
+        E 576 90 29 42
+        E 240 80 29 00
+        E 0 90 21 3b
+        E 218 80 21 00
+        E 8 90 1f 54
+        E 750 80 1f 00
+        E 224 90 1f 29
+        E 140 80 1f 00
+        E 340 90 23 49
+        E 570 80 23 00
+        E 394 90 26 51
+        E 380 80 26 00
+        E 338 90 24 41
+        E 256 80 24 00
+        E 448 90 1f 54
+        E 750 80 1f 00
+        E 224 90 1f 26
+        E 140 80 1f 00
+        E 344 90 23 4b
+        E 570 80 23 00
+        E 386 90 26 4e
+        E 380 80 26 00
+        E 582 90 29 41
+        E 238 80 29 00
+        E 0 90 28 3d
+        E 218 80 28 00
+        E 8 90 26 57
+        E 750 80 26 00
+        E 224 90 26 27
+        E 140 80 26 00
+        E 340 90 29 48
+        E 570 80 29 00
+        E 396 90 21 51
+        E 380 80 21 00
+        E 342 90 1f 40
+        E 256 80 1f 00
+        E 442 90 26 58
+        E 750 80 26 00
+        E 228 90 26 2a
+        E 140 80 26 00
+        E 344 90 29 49
+        E 570 80 29 00
+        E 384 90 21 51
+        E 380 80 21 00
+        E 582 90 24 3f
+        E 236 80 24 00
+        E 0 90 28 3a
+        E 218 80 28 00
+        E 8 90 26 58
+        E 750 80 26 00
+        E 228 90 26 26
+        E 140 80 26 00
+        E 340 90 29 48
+        E 570 80 29 00
+        E 390 90 21 51
+        E 380 80 21 00
+        E 344 90 1f 3f
+        E 256 80 1f 00
+        E 442 90 26 57
+        E 750 80 26 00
+        E 232 90 26 2a
+        E 140 80 26 00
+        E 336 90 29 4c
+        E 570 80 29 00
+        E 390 90 21 4e
+        E 380 80 21 00
+        E 582 90 24 41
+        E 238 80 24 00
+        E 0 90 24 3b
+        E 214 80 24 00
+        E 8 90 26 56
+        E 750 80 26 00
+        E 224 90 26 27
+        E 140 80 26 00
+        E 340 90 29 4a
+        E 570 80 29 00
+        E 394 90 21 52
+        E 380 80 21 00
+        E 340 90 1f 42
+        E 256 80 1f 00
+        E 446 90 26 57
+        E 750 80 26 00
+        E 230 90 26 29
+        E 140 80 26 00
+        E 340 90 29 4a
+        E 570 80 29 00
+        E 390 90 21 51
+        E 380 80 21 00
+        E 578 90 26 3f
+        E 238 80 26 00
+        E 0 90 28 3c
+        E 216 80 28 00
+        E 8 90 26 55
+        E 750 80 26 00
+        E 224 90 26 29
+        E 140 80 26 00
+        E 346 90 29 4a
+        E 570 80 29 00
+        E 386 90 21 52
+        E 380 80 21 00
+        E 344 90 1f 41
+        E 256 80 1f 00
+        E 444 90 26 58
+        E 750 80 26 00
+        E 226 90 26 28
+        E 140 80 26 00
+        E 338 90 29 4b
+        E 570 80 29 00
+        E 396 90 21 52
+        E 380 80 21 00
+        E 582 90 26 41
+        E 240 80 26 00
+        E 0 90 28 3b
+        E 210 80 28 00
+        E 8 90 26 57
+        E 750 80 26 00
+        E 228 90 26 27
+        E 140 80 26 00
+        E 342 90 29 49
+        E 570 80 29 00
+        E 386 90 21 4e
+        E 380 80 21 00
+        E 342 90 1f 42
+        E 256 80 1f 00
+        E 446 90 26 58
+        E 750 80 26 00
+        E 224 90 26 27
+        E 140 80 26 00
+        E 342 90 29 49
+        E 570 80 29 00
+        E 390 90 21 52
+        E 380 80 21 00
+        E 578 90 26 43
+        E 240 80 26 00
+        E 0 90 1f 3e
+        E 218 80 1f 00
+        E 8 90 1d 56
+        E 750 80 1d 00
+        E 224 90 1d 28
+        E 140 80 1d 00
+        E 340 90 21 48
+        E 570 80 21 00
+        E 398 90 24 4f
+        E 380 80 24 00
+        E 332 90 23 43
+        E 256 80 23 00
+        E 450 90 1d 59
+        E 750 80 1d 00
+        E 3090 90 1d 56
+        E 750 80 1d 00
+        E 228 90 1d 28
+        E 140 80 1d 00
+        E 342 90 21 49
+        E 570 80 21 00
+        E 384 90 24 50
+        E 380 80 24 00
+        E 346 90 23 42
+        E 256 80 23 00
+        E 444 90 1d 59
+        E 750 80 1d 00
+        E 230 90 1d 27
+        E 140 80 1d 00
+        E 334 90 21 4b
+        E 570 80 21 00
+        E 398 90 24 4e
+        E 380 80 24 00
+        E 578 90 1c 41
+        E 238 80 1c 00
+        E 0 90 1d 3d
+        E 214 80 1d 00
+        E 8 90 1f 56
+        E 750 80 1f 00
+        E 228 90 1f 2a
+        E 140 80 1f 00
+        E 338 90 23 49
+        E 570 80 23 00
+        E 390 90 26 51
+        E 380 80 26 00
+        E 340 90 24 41
+        E 256 80 24 00
+        E 448 90 1f 55
+        E 750 80 1f 00
+        E 228 90 1f 27
+        E 140 80 1f 00
+        E 342 90 23 48
+        E 570 80 23 00
+        E 388 90 26 52
+        E 380 80 26 00
+        E 582 90 1f 42
+        E 240 80 1f 00
+        E 0 90 21 3a
+        E 212 80 21 00
+        E 8 90 1f 55
+        E 750 80 1f 00
+        E 230 90 1f 27
+        E 140 80 1f 00
+        E 342 90 23 4c
+        E 570 80 23 00
+        E 390 90 26 50
+        E 380 80 26 00
+        E 332 90 24 42
+        E 256 80 24 00
+        E 450 90 1f 57
+        E 750 80 1f 00
+        E 232 90 1f 27
+        E 140 80 1f 00
+        E 332 90 23 4c
+        E 570 80 23 00
+        E 390 90 26 4f
+        E 380 80 26 00
+        E 582 90 1f 41
+        E 240 80 1f 00
+        E 0 90 1f 3e
+        E 216 80 1f 00
+        E 8 90 21 55
+        E 750 80 21 00
+        E 228 90 21 29
+        E 140 80 21 00
+        E 336 90 24 49
+        E 570 80 24 00
+        E 396 90 28 4e
+        E 380 80 28 00
+        E 336 90 26 42
+        E 256 80 26 00
+        E 448 90 21 57
+        E 750 80 21 00
+        E 232 90 21 29
+        E 140 80 21 00
+        E 334 90 24 4c
+        E 570 80 24 00
+        E 390 90 28 4f
+        E 380 80 28 00
+        E 582 90 2b 40
+        E 240 80 2b 00
+        E 0 90 23 3c
+        E 214 80 23 00
+        E 8 90 21 57
+        E 750 80 21 00
+        E 230 90 21 2b
+        E 140 80 21 00
+        E 336 90 24 48
+        E 570 80 24 00
+        E 390 90 28 4e
+        E 380 80 28 00
+        E 340 90 26 43
+        E 256 80 26 00
+        E 448 90 21 56
+        E 750 80 21 00
+        E 232 90 21 2b
+        E 140 80 21 00
+        E 332 90 24 48
+        E 570 80 24 00
+        E 396 90 28 52
+        E 380 80 28 00
+        E 576 90 2b 43
+        E 240 80 2b 00
+        E 0 90 21 3c
+        E 216 80 21 00
+        E 8 90 1f 58
+        E 750 80 1f 00
+        E 232 90 1f 2b
+        E 140 80 1f 00
+        E 336 90 1f 4c
+        E 570 80 1f 00
+        E 392 90 26 50
+        E 380 80 26 00
+        E 336 90 24 3f
+        E 256 80 24 00
+        E 448 90 1f 56
+        E 750 80 1f 00
+        E 232 90 1f 29
+        E 140 80 1f 00
+        E 338 90 1f 49
+        E 570 80 1f 00
+        E 386 90 26 50
+        E 380 80 26 00
+        E 580 90 1f 42
+        E 240 80 1f 00
+        E 0 90 21 3e
+        E 216 80 21 00
+        E 8 90 1f 55
+        E 750 80 1f 00
+        E 224 90 1f 28
+        E 140 80 1f 00
+        E 348 90 1f 4c
+        E 570 80 1f 00
+        E 390 90 26 50
+        E 380 80 26 00
+        E 336 90 24 3e
+        E 256 80 24 00
+        E 446 90 1f 57
+        E 750 80 1f 00
+        E 226 90 1f 27
+        E 140 80 1f 00
+        E 344 90 1f 4b
+        E 570 80 1f 00
+        E 388 90 26 4d
+        E 380 80 26 00
+        E 584 90 1f 3f
+        E 240 80 1f 00
+        E 0 90 21 3b
+        E 210 80 21 00
+        E 8 90 1f 57
+        E 750 80 1f 00
+        E 226 90 1f 28
+        E 140 80 1f 00
+        E 344 90 1f 49
+        E 570 80 1f 00
+        E 384 90 26 4d
+        E 380 80 26 00
+        E 342 90 24 3e
+        E 256 80 24 00
+        E 448 90 1f 57
+        E 750 80 1f 00
+        E 230 90 1f 29
+        E 140 80 1f 00
+        E 334 90 1f 4a
+        E 570 80 1f 00
+        E 394 90 26 4d
+        E 380 80 26 00
+        E 582 90 1f 42
+        E 242 80 1f 00
+        E 0 90 21 3c
+        E 210 80 21 00
+        E 8 90 1f 58
+        E 750 80 1f 00
+        E 226 90 1f 27
+        E 140 80 1f 00
+        E 340 90 1f 49
+        E 570 80 1f 00
+        E 396 90 26 4e
+        E 380 80 26 00
+        E 332 90 24 40
+        E 256 80 24 00
+        E 450 90 1f 57
+        E 750 80 1f 00
+        E 706 90 1f 48
+        E 570 80 1f 00
+        E 394 90 26 4f
+        E 380 80 26 00
+        E 576 90 1f 42
+        E 244 80 1f 00
+        E 0 90 21 39
+        E 212 80 21 00
+        E 8 90 1f 55
+        E 750 80 1f 00
+        E 230 90 1f 25
+        E 140 80 1f 00
+        E 342 90 1f 46
+        E 570 80 1f 00
+        E 388 90 26 4c
+        E 380 80 26 00
+        E 340 90 24 3d
+        E 256 80 24 00
+        E 444 90 1f 53
+        E 750 80 1f 00
+        E 232 90 1f 28
+        E 140 80 1f 00
+        E 334 90 1f 48
+        E 570 80 1f 00
+        E 394 90 26 4f
+        E 380 80 26 00
+        E 576 90 1f 3f
+        E 246 80 1f 00
+        E 0 90 21 3a
+        E 210 80 21 00
+        E 8 90 1f 57
+        E 750 80 1f 00
+        E 226 90 1f 29
+        E 140 80 1f 00
+        E 346 90 1f 49
+        E 570 80 1f 00
+        E 390 90 26 4d
+        E 380 80 26 00
+        E 340 90 24 40
+        E 256 80 24 00
+        E 442 90 1f 56
+        E 750 80 1f 00
+        E 228 90 1f 26
+        E 140 80 1f 00
+        E 344 90 1f 48
+        E 570 80 1f 00
+        E 388 90 26 4e
+        E 380 80 26 00
+        E 574 90 1f 3d
+        E 244 80 1f 00
+        E 0 90 21 38
+        E 214 80 21 00
+        E 8 90 1f 53
+        E 750 80 1f 00
+        E 228 90 1f 26
+        E 140 80 1f 00
+        E 344 90 1f 46
+        E 570 80 1f 00
+        E 382 90 26 4d
+        E 380 80 26 00
+        E 346 90 24 3d
+        E 256 80 24 00
+        E 444 90 1f 55
+        E 750 80 1f 00
+        E 232 90 1f 25
+        E 140 80 1f 00
+        E 338 90 1f 47
+        E 570 80 1f 00
+        E 384 90 26 4b
+        E 380 80 26 00
+        E 588 90 1f 3f
+        E 234 80 1f 00
+        E 0 90 21 3b
+        E 216 80 21 00
+        E 8 90 1f 52
+        E 750 80 1f 00
+        E 232 90 1f 27
+        E 140 80 1f 00
+        E 332 90 1f 47
+        E 570 80 1f 00
+        E 394 90 26 4f
+        E 380 80 26 00
+        E 344 90 24 40
+        E 256 80 24 00
+        E 442 90 1f 55
+        E 750 80 1f 00
+        E 232 90 1f 25
+        E 140 80 1f 00
+        E 338 90 1f 48
+        E 570 80 1f 00
+        E 388 90 26 4d
+        E 380 80 26 00
+        E 584 90 1f 3e
+        E 232 80 1f 00
+        E 0 90 1f 38
+        E 218 80 1f 00
+        E 8 90 1d 55
+        E 750 80 1d 00
+        E 226 90 1d 24
+        E 140 80 1d 00
+        E 344 90 21 47
+        E 570 80 21 00
+        E 392 90 24 4f
+        E 380 80 24 00
+        E 338 90 23 3e
+        E 256 80 23 00
+        E 444 90 1d 53
+        E 750 80 1d 00
+        E 230 90 1d 25
+        E 140 80 1d 00
+        E 336 90 21 48
+        E 570 80 21 00
+        E 394 90 24 4f
+        E 380 80 24 00
+        E 582 90 1c 3f
+        E 232 80 1c 00
+        E 0 90 1f 37
+        E 218 80 1f 00
+        E 8 90 1d 56
+        E 750 80 1d 00
+        E 226 90 1d 28
+        E 140 80 1d 00
+        E 340 90 21 45
+        E 570 80 21 00
+        E 388 90 24 4b
+        E 380 80 24 00
+        E 342 90 23 3c
+        E 256 80 23 00
+        E 448 90 1d 52
+        E 750 80 1d 00
+        E 230 90 1d 23
+        E 140 80 1d 00
+        E 336 90 21 46
+        E 570 80 21 00
+        E 388 90 24 4e
+        E 380 80 24 00
+        E 586 90 1c 3c
+        E 240 80 1c 00
+        E 0 90 1f 39
+        E 212 80 1f 00
+        E 8 90 1d 54
+        E 750 80 1d 00
+        E 224 90 1d 24
+        E 140 80 1d 00
+        E 340 90 21 45
+        E 570 80 21 00
+        E 392 90 24 4b
+        E 380 80 24 00
+        E 344 90 23 3c
+        E 256 80 23 00
+        E 444 90 1d 51
+        E 750 80 1d 00
+        E 3090 90 1d 54
+        E 750 80 1d 00
+        E 230 90 1d 24
+        E 140 80 1d 00
+        E 338 90 21 46
+        E 570 80 21 00
+        E 394 90 24 4b
+        E 380 80 24 00
+        E 340 90 23 3b
+        E 256 80 23 00
+        E 442 90 1d 53
+        E 750 80 1d 00
+        E 228 90 1d 24
+        E 140 80 1d 00
+        E 338 90 21 48
+        E 570 80 21 00
+        E 394 90 24 4c
+        E 380 80 24 00
+        E 580 90 1c 3f
+        E 240 80 1c 00
+        E 0 90 1f 39
+        E 212 80 1f 00
+        E 8 90 1d 52
+        E 750 80 1d 00
+        E 224 90 1d 24
+        E 140 80 1d 00
+        E 348 90 21 44
+        E 570 80 21 00
+        E 388 90 24 4b
+        E 380 80 24 00
+        E 340 90 23 3f
+        E 256 80 23 00
+        E 444 90 1d 53
+        E 750 80 1d 00
+        E 230 90 1d 26
+        E 140 80 1d 00
+        E 334 90 21 47
+        E 570 80 21 00
+        E 390 90 24 4c
+        E 380 80 24 00
+        E 584 90 1c 3e
+        E 236 80 1c 00
+        E 0 90 1f 36
+        E 218 80 1f 00
+        E 8 90 1d 52
+        E 750 80 1d 00
+        E 226 90 1d 27
+        E 140 80 1d 00
+        E 342 90 21 45
+        E 570 80 21 00
+        E 386 90 24 4a
+        E 380 80 24 00
+        E 342 90 23 3c
+        E 256 80 23 00
+        E 448 90 1d 53
+        E 750 80 1d 00
+        E 228 90 1d 24
+        E 140 80 1d 00
+        E 338 90 21 44
+        E 570 80 21 00
+        E 394 90 24 4b
+        E 380 80 24 00
+        E 582 90 1c 3c
+        E 236 80 1c 00
+        E 0 90 1f 37
+        E 214 80 1f 00
+        E 8 90 1d 53
+        E 750 80 1d 00
+        E 228 90 1d 25
+        E 140 80 1d 00
+        E 344 90 21 47
+        E 570 80 21 00
+        E 390 90 24 4a
+        E 380 80 24 00
+        E 334 90 23 3b
+        E 256 80 23 00
+        E 448 90 1d 52
+        E 750 80 1d 00
+        E 228 90 1d 26
+        E 140 80 1d 00
+        E 342 90 21 48
+        E 570 80 21 00
+        E 390 90 24 4c
+        E 380 80 24 00
+        E 580 90 1c 3c
+        E 234 80 1c 00
+        E 0 90 1c 39
+        E 218 80 1c 00
+        E 8 90 1d 52
+        E 750 80 1d 00
+        E 226 90 1d 26
+        E 140 80 1d 00
+        E 344 90 21 48
+        E 570 80 21 00
+        E 392 90 24 4a
+        E 380 80 24 00
+        E 338 90 23 3b
+        E 256 80 23 00
+        E 444 90 1d 52
+        E 750 80 1d 00
+        E 230 90 1d 24
+        E 140 80 1d 00
+        E 340 90 21 44
+        E 570 80 21 00
+        E 384 90 24 4b
+        E 380 80 24 00
+        E 582 90 1d 3d
+        E 240 80 1d 00
+        E 0 90 1f 38
+        E 216 80 1f 00
+        E 8 90 1d 52
+        E 750 80 1d 00
+        E 226 90 1d 25
+        E 140 80 1d 00
+        E 340 90 21 46
+        E 570 80 21 00
+        E 396 90 24 4a
+        E 380 80 24 00
+        E 340 90 23 3b
+        E 256 80 23 00
+        E 442 90 1d 55
+        E 750 80 1d 00
+        E 232 90 1d 24
+        E 140 80 1d 00
+        E 332 90 21 46
+        E 570 80 21 00
+        E 396 90 24 4c
+        E 380 80 24 00
+        E 582 90 1d 3f
+        E 232 80 1d 00
+        E 0 90 1f 38
+        E 218 80 1f 00
+        E 8 90 21 54
+        E 750 80 21 00
+        E 226 90 21 26
+        E 140 80 21 00
+        E 338 90 21 48
+        E 570 80 21 00
+        E 392 90 1c 4d
+        E 380 80 1c 00
+        E 338 90 1c 3f
+        E 256 80 1c 00
+        E 450 90 21 54
+        E 750 80 21 00
+        E 230 90 21 25
+        E 140 80 21 00
+        E 338 90 21 47
+        E 570 80 21 00
+        E 388 90 1c 4c
+        E 380 80 1c 00
+        E 586 90 21 3b
+        E 234 80 21 00
+        E 0 90 23 37
+        E 216 80 23 00
+        E 8 90 21 54
+        E 750 80 21 00
+        E 228 90 21 25
+        E 140 80 21 00
+        E 344 90 21 47
+        E 570 80 21 00
+        E 390 90 1c 4b
+        E 380 80 1c 00
+        E 340 90 1c 3c
+        E 256 80 1c 00
+        E 442 90 21 52
+        E 750 80 21 00
+        E 228 90 21 26
+        E 140 80 21 00
+        E 342 90 21 47
+        E 570 80 21 00
+        E 384 90 1c 49
+        E 380 80 1c 00
+        E 588 90 21 3c
+        E 234 80 21 00
+        E 0 90 21 38
+        E 216 80 21 00
+        E 8 90 1f 51
+        E 750 80 1f 00
+        E 226 90 1f 24
+        E 140 80 1f 00
+        E 338 90 23 44
+        E 570 80 23 00
+        E 394 90 26 4c
+        E 380 80 26 00
+        E 338 90 24 3d
+        E 256 80 24 00
+        E 448 90 1f 53
+        E 750 80 1f 00
+        E 232 90 1f 22
+        E 140 80 1f 00
+        E 338 90 23 44
+        E 570 80 23 00
+        E 388 90 26 4c
+        E 380 80 26 00
+        E 584 90 1f 3c
+        E 240 80 1f 00
+        E 218 90 1f 51
+        E 750 80 1f 00
+        E 708 90 23 43
+        E 570 80 23 00
+        E 392 90 26 48
+        E 380 80 26 00
+        E 334 90 24 39
+        E 256 80 24 00
+        E 450 90 1f 52
+        E 750 80 1f 00
+        E 708 90 23 44
+        E 570 80 23 00
+        E 388 90 26 49
+        E 380 80 26 00
+        E 578 90 1f 3c
+        E 244 80 1f 00
+        E 222 90 1f 4f
+        E 750 80 1f 00
+        E 706 90 23 44
+        E 570 80 23 00
+        E 392 90 26 4a
+        E 380 80 26 00
+        E 344 90 24 3c
+        E 256 80 24 00
+        E 442 90 1f 50
+        E 750 80 1f 00
+        E 710 90 23 45
+        E 570 80 23 00
+        E 388 90 26 4a
+        E 380 80 26 00
+        E 578 90 29 3c
+        E 238 80 29 00
+        E 226 90 1f 51
+        E 750 80 1f 00
+        E 708 90 23 41
+        E 570 80 23 00
+        E 394 90 26 4a
+        E 380 80 26 00
+        E 338 90 24 3b
+        E 256 80 24 00
+        E 444 90 1f 51
+        E 750 80 1f 00
+        E 704 90 23 41
+        E 570 80 23 00
+        E 390 90 26 47
+        E 380 80 26 00
+        E 586 90 29 3b
+        E 234 80 29 00
+        E 226 90 24 4c
+        E 750 80 24 00
+        E 712 90 28 41
+        E 570 80 28 00
+        E 390 90 2b 48
+        E 380 80 2b 00
+        E 332 90 29 38
+        E 256 80 29 00
+        E 450 90 24 50
+        E 750 80 24 00
+        E 708 90 28 41
+        E 570 80 28 00
+        E 394 90 2b 47
+        E 380 80 2b 00
+        E 576 90 23 37
+        E 238 80 23 00
+        E 224 90 24 4d
+        E 750 80 24 00
+        E 708 90 28 3e
+        E 570 80 28 00
+        E 392 90 2b 45
+        E 380 80 2b 00
+        E 342 90 29 38
+        E 256 80 29 00
+        E 442 90 24 4b
+        E 750 80 24 00
+        E 710 90 28 3e
+        E 570 80 28 00
+        E 384 90 2b 48
+        E 380 80 2b 00
+        E 584 90 23 36
+        E 242 80 23 00
+        E 220 90 1d 4b
+        E 750 80 1d 00
+        E 712 90 21 3d
+        E 570 80 21 00
+        E 388 90 24 45
+        E 380 80 24 00
+        E 334 90 23 37
+        E 256 80 23 00
+        E 450 90 1d 4c
+        E 750 80 1d 00
+        E 712 90 21 3e
+        E 570 80 21 00
+        E 386 90 24 44
+        E 380 80 24 00
+        E 582 90 1d 38
+        E 238 80 1d 00
+        E 222 90 1d 4c
+        E 750 80 1d 00
+        E 708 90 21 3c
+        E 570 80 21 00
+        E 392 90 24 44
+        E 380 80 24 00
+        E 338 90 23 37
+        E 256 80 23 00
+        E 446 90 1d 4c
+        E 750 80 1d 00
+        E 3090 90 24 4d
+        E 750 80 24 00
+        E 704 90 24 3e
+        E 570 80 24 00
+        E 394 90 1f 45
+        E 380 80 1f 00
+        E 338 90 1d 36
+        E 256 80 1d 00
+        E 448 90 24 49
+        E 750 80 24 00
+        E 706 90 24 3b
+        E 570 80 24 00
+        E 396 90 1f 45
+        E 380 80 1f 00
+        E 572 90 24 33
+        E 246 80 24 00
+        E 220 90 24 4b
+        E 750 80 24 00
+        E 704 90 24 3b
+        E 570 80 24 00
+        E 392 90 1f 42
+        E 380 80 1f 00
+        E 340 90 1d 34
+        E 256 80 1d 00
+        E 448 90 24 49
+        E 750 80 24 00
+        E 708 90 24 3c
+        E 570 80 24 00
+        E 386 90 1f 42
+        E 380 80 1f 00
+        E 584 90 24 33
+        E 236 80 24 00
+        E 226 90 1d 47
+        E 750 80 1d 00
+        E 708 90 21 3d
+        E 570 80 21 00
+        E 386 90 24 42
+        E 380 80 24 00
+        E 348 90 23 31
+        E 256 80 23 00
+        E 442 90 1d 49
+        E 750 80 1d 00
+        E 710 90 21 3d
+        E 570 80 21 00
+        E 384 90 24 43
+        E 380 80 24 00
+        E 584 90 1d 30
+        E 242 80 1d 00
+        E 220 90 1d 47
+        E 750 80 1d 00
+        E 708 90 21 3a
+        E 570 80 21 00
+        E 392 90 24 43
+        E 380 80 24 00
+        E 334 90 23 30
+        E 256 80 23 00
+        E 450 90 1d 48
+        E 750 80 1d 00
+        E 708 90 21 39
+        E 570 80 21 00
+        E 390 90 24 41
+        E 380 80 24 00
+        E 578 90 1d 33
+        E 238 80 1d 00
+        E 226 90 26 48
+        E 750 80 26 00
+        E 712 90 29 3c
+        E 570 80 29 00
+        E 388 90 21 43
+        E 380 80 21 00
+        E 342 90 1f 30
+        E 256 80 1f 00
+        E 442 90 26 46
+        E 750 80 26 00
+        E 708 90 29 3a
+        E 570 80 29 00
+        E 9492 90 26 49
+        E 750 80 26 00
+        E 14610 90 26 46
+        E 750 80 26 00
+        E 14610 90 26 44
+        E 750 80 26 00
+        E 14610 90 26 40
+        E 750 80 26 00
+        E 14610 90 26 3c
+        E 750 80 26 00
+        E 14610 90 1f 37
+        E 750 80 1f 00
+        E 14610 90 21 39
+        E 750 80 21 00
+        E 14610 90 24 35
+        E 750 80 24 00
+        E 29970 b0 7b 00
+        CCINTERP 32
+        CHASE_CC_TAKEOFFS 1
+        GUID {E053C1A6-DDA9-434B-8D71-ACAFE425B354}
+        IGNTEMPO 0 120 4 4
+        SRCCOLOR 12
+        EVTFILTER 0 -1 -1 -1 -1 0 0 0 0 -1 -1 -1 -1 0 -1 0 -1 -1
+      >
+    >
+  >
+  <TRACK {3CD6291C-1B8C-4716-95FC-529BFEFF366F}
+    NAME Drums
+    PEAKCOL 27755126
+    BEAT -1
+    AUTOMODE 0
+    PANLAWFLAGS 3
+    VOLPAN 0.095 0 -1 -1 1
+    MUTESOLO 0 0 0
+    IPHASE 0
+    PLAYOFFS 0 1
+    ISBUS 0 0
+    BUSCOMP 0 0 0 0 0
+    SHOWINMIX 1 0.6667 0.5 1 0.5 0 0 0 0
+    FIXEDLANES 9 0 0 0 0
+    SEL 0
+    REC 0 0 1 0 0 0 0 0
+    VU 64
+    TRACKHEIGHT 0 0 0 0 0 0 0
+    INQ 0 0 0 0.5 100 0 0 100
+    NCHAN 2
+    FX 1
+    TRACKID {3CD6291C-1B8C-4716-95FC-529BFEFF366F}
+    PERF 0
+    MIDIOUT -1 -1
+    MAINSEND 1 0
+    <FXCHAIN
+      SHOW 0
+      LASTSEL 0
+      DOCKED 0
+      BYPASS 0 0 0
+      <VST "VSTi: ReaSynth (Cockos)" reasynth.dll 0 "" 1919251321<5653547265737972656173796E746800> ""
+        eXNlcu9e7f4AAAAAAgAAAAEAAAAAAAAAAgAAAAAAAABEAAAAAAAAAAAAEAA=
+        776t3g3wrd4K1yM8bxKDPAAAAAAAAAAAAAAAAM5NAD/pZ4g9AAAAAAAAAD8AAIA/AACAPwAAAD8AAAAAAAAAAAAAAAA=
+        AAAQAAAA
+      >
+      MULTIFXLINK 0
+      FLOATPOS 0 0 0 0
+      FXID {B11CBEB8-265C-4A38-A7E2-BA180F6A9E74}
+      WAK 0 0
+    >
+    <ITEM
+      POSITION 0
+      SNAPOFFS 0
+      LENGTH 900
+      LOOP 0
+      ALLTAKES 0
+      FADEIN 1 0 0 1 0 0 0 1 0 0 1 0 0
+      FADEOUT 1 0 0 1 0 0 0 1 0 0 1 0 0
+      MUTE 0 0
+      SEL 0
+      IGUID {8E8F71E7-BC0A-44CF-A705-388F08E6B868}
+      IID 11
+      NAME "Drums | shared backing"
+      VOLPAN 1 0 1 -1
+      SOFFS 0 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      CHANMODE 0
+      GUID {E4F2F981-327F-4154-9E9B-AF8F5813AFDB}
+      <SOURCE MIDI
+        HASDATA 1 960 QN
+        CCINTERP 32
+        POOLEDEVTS {34186CA6-E41B-4017-9E4E-134F53031A4B}
+        E 138240 90 24 4b
+        E 108 80 24 00
+        E 7572 90 24 4e
+        E 108 80 24 00
+        E 7572 90 24 4b
+        E 108 80 24 00
+        E 7572 90 24 4c
+        E 108 80 24 00
+        E 7572 90 24 4f
+        E 108 80 24 00
+        E 7572 90 24 4b
+        E 108 80 24 00
+        E 7572 90 24 50
+        E 108 80 24 00
+        E 7572 90 24 50
+        E 108 80 24 00
+        E 7572 90 24 4e
+        E 108 80 24 00
+        E 3288 90 2e 39
+        E 442 80 2e 00
+        E 2 90 24 4f
+        E 0 90 2a 2e
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 410 90 2a 25
+        E 76 80 2a 00
+        E 352 90 2a 24
+        E 44 90 26 44
+        E 32 80 2a 00
+        E 44 80 26 00
+        E 134 90 24 3e
+        E 108 80 24 00
+        E 172 90 2e 37
+        E 426 80 2e 00
+        E 0 90 2a 30
+        E 76 80 2a 00
+        E 458 90 2a 2b
+        E 76 80 2a 00
+        E 354 90 2a 29
+        E 42 90 26 4a
+        E 34 80 2a 00
+        E 42 80 26 00
+        E 132 90 24 41
+        E 108 80 24 00
+        E 172 90 2a 21
+        E 76 80 2a 00
+        E 364 90 24 4e
+        E 0 90 2a 30
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 404 90 2a 27
+        E 76 80 2a 00
+        E 362 90 2a 2a
+        E 40 90 26 45
+        E 36 80 2a 00
+        E 40 80 26 00
+        E 134 90 24 3c
+        E 108 80 24 00
+        E 166 90 2a 23
+        E 76 80 2a 00
+        E 364 90 2c 27
+        E 76 80 2c 00
+        E 444 90 2a 2a
+        E 18 90 24 41
+        E 58 80 2a 00
+        E 50 80 24 00
+        E 310 90 2a 27
+        E 42 90 26 4b
+        E 34 80 2a 00
+        E 42 80 26 00
+        E 412 90 2e 3b
+        E 438 80 2e 00
+        E 2 90 24 4d
+        E 0 90 2a 2f
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 406 90 2a 26
+        E 76 80 2a 00
+        E 364 90 2a 24
+        E 36 90 26 47
+        E 40 80 2a 00
+        E 36 80 26 00
+        E 134 90 24 3e
+        E 108 80 24 00
+        E 164 90 2e 39
+        E 442 80 2e 00
+        E 0 90 2a 30
+        E 76 80 2a 00
+        E 442 90 2a 29
+        E 76 80 2a 00
+        E 364 90 2a 2c
+        E 40 90 26 4a
+        E 36 80 2a 00
+        E 40 80 26 00
+        E 132 90 24 42
+        E 108 80 24 00
+        E 168 90 2a 24
+        E 76 80 2a 00
+        E 368 90 24 50
+        E 0 90 2a 32
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 408 90 2a 2a
+        E 76 80 2a 00
+        E 356 90 2a 29
+        E 42 90 26 43
+        E 34 80 2a 00
+        E 42 80 26 00
+        E 134 90 24 3d
+        E 108 80 24 00
+        E 164 90 2a 24
+        E 76 80 2a 00
+        E 366 90 2c 28
+        E 76 80 2c 00
+        E 442 90 2a 2b
+        E 20 90 24 41
+        E 56 80 2a 00
+        E 52 80 24 00
+        E 314 90 2a 27
+        E 38 90 26 4a
+        E 38 80 2a 00
+        E 38 80 26 00
+        E 406 90 2e 39
+        E 444 80 2e 00
+        E 2 90 24 4e
+        E 0 90 2a 2f
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 412 90 2a 27
+        E 76 80 2a 00
+        E 358 90 2a 28
+        E 36 90 26 46
+        E 40 80 2a 00
+        E 36 80 26 00
+        E 134 90 24 40
+        E 108 80 24 00
+        E 172 90 2e 38
+        E 430 80 2e 00
+        E 0 90 2a 33
+        E 76 80 2a 00
+        E 450 90 2a 2b
+        E 76 80 2a 00
+        E 356 90 2a 2d
+        E 44 90 26 4b
+        E 32 80 2a 00
+        E 44 80 26 00
+        E 132 90 24 43
+        E 108 80 24 00
+        E 166 90 2a 25
+        E 76 80 2a 00
+        E 370 90 24 50
+        E 0 90 2a 30
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 406 90 2a 2c
+        E 76 80 2a 00
+        E 360 90 2a 2a
+        E 40 90 26 47
+        E 36 80 2a 00
+        E 40 80 26 00
+        E 134 90 24 40
+        E 108 80 24 00
+        E 166 90 2a 24
+        E 76 80 2a 00
+        E 364 90 2c 26
+        E 76 80 2c 00
+        E 448 90 2a 2b
+        E 14 90 24 45
+        E 62 80 2a 00
+        E 46 80 24 00
+        E 312 90 2a 28
+        E 40 90 26 49
+        E 36 80 2a 00
+        E 40 80 26 00
+        E 406 90 2e 3c
+        E 444 80 2e 00
+        E 2 90 24 52
+        E 0 90 2a 2c
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 408 90 2a 25
+        E 76 80 2a 00
+        E 356 90 2a 26
+        E 42 90 26 45
+        E 34 80 2a 00
+        E 42 80 26 00
+        E 134 90 24 3c
+        E 108 80 24 00
+        E 172 90 2e 3a
+        E 430 80 2e 00
+        E 0 90 2a 34
+        E 76 80 2a 00
+        E 452 90 2a 2b
+        E 76 80 2a 00
+        E 360 90 2a 2d
+        E 38 90 26 4c
+        E 38 80 2a 00
+        E 38 80 26 00
+        E 132 90 24 44
+        E 108 80 24 00
+        E 168 90 2a 24
+        E 76 80 2a 00
+        E 368 90 24 4e
+        E 0 90 2a 32
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 404 90 2a 2a
+        E 76 80 2a 00
+        E 362 90 2a 28
+        E 40 90 26 47
+        E 36 80 2a 00
+        E 40 80 26 00
+        E 134 90 24 3f
+        E 108 80 24 00
+        E 170 90 2a 23
+        E 76 80 2a 00
+        E 356 90 2c 24
+        E 76 80 2c 00
+        E 454 90 2a 2a
+        E 12 90 24 43
+        E 64 80 2a 00
+        E 44 80 24 00
+        E 310 90 2a 27
+        E 42 90 26 4a
+        E 34 80 2a 00
+        E 42 80 26 00
+        E 412 90 2e 39
+        E 438 80 2e 00
+        E 2 90 24 4e
+        E 0 90 2a 2f
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 406 90 2a 28
+        E 76 80 2a 00
+        E 360 90 2a 28
+        E 40 90 26 46
+        E 36 80 2a 00
+        E 40 80 26 00
+        E 134 90 24 3f
+        E 108 80 24 00
+        E 168 90 2e 39
+        E 438 80 2e 00
+        E 0 90 2a 34
+        E 76 80 2a 00
+        E 450 90 2a 2b
+        E 76 80 2a 00
+        E 354 90 2a 2b
+        E 42 90 26 4b
+        E 34 80 2a 00
+        E 42 80 26 00
+        E 132 90 24 46
+        E 108 80 24 00
+        E 172 90 2a 23
+        E 76 80 2a 00
+        E 364 90 24 4f
+        E 0 90 2a 32
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 406 90 2a 29
+        E 76 80 2a 00
+        E 358 90 2a 2c
+        E 42 90 26 45
+        E 34 80 2a 00
+        E 42 80 26 00
+        E 134 90 24 3f
+        E 108 80 24 00
+        E 168 90 2a 23
+        E 76 80 2a 00
+        E 354 90 2c 26
+        E 76 80 2c 00
+        E 450 90 2a 2b
+        E 20 90 24 44
+        E 56 80 2a 00
+        E 52 80 24 00
+        E 308 90 2a 2a
+        E 44 90 26 4c
+        E 32 80 2a 00
+        E 44 80 26 00
+        E 412 90 2e 3a
+        E 438 80 2e 00
+        E 2 90 24 51
+        E 108 80 24 00
+        E 3732 90 24 51
+        E 0 90 2a 30
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 408 90 2a 2a
+        E 76 80 2a 00
+        E 354 90 2a 2a
+        E 44 90 26 48
+        E 32 80 2a 00
+        E 44 80 26 00
+        E 134 90 24 41
+        E 108 80 24 00
+        E 170 90 2a 25
+        E 76 80 2a 00
+        E 360 90 2c 29
+        E 76 80 2c 00
+        E 446 90 2a 2b
+        E 16 90 24 43
+        E 60 80 2a 00
+        E 48 80 24 00
+        E 312 90 2a 2a
+        E 40 90 26 4b
+        E 36 80 2a 00
+        E 40 80 26 00
+        E 404 90 2e 3c
+        E 446 80 2e 00
+        E 2 90 24 4f
+        E 0 90 2a 30
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 404 90 2a 27
+        E 76 80 2a 00
+        E 366 90 2a 29
+        E 36 90 26 47
+        E 40 80 2a 00
+        E 36 80 26 00
+        E 134 90 24 40
+        E 108 80 24 00
+        E 168 90 2e 38
+        E 436 80 2e 00
+        E 0 90 2a 35
+        E 76 80 2a 00
+        E 444 90 2a 2c
+        E 76 80 2a 00
+        E 360 90 2a 2a
+        E 44 90 26 49
+        E 32 80 2a 00
+        E 44 80 26 00
+        E 132 90 24 45
+        E 108 80 24 00
+        E 170 90 2a 24
+        E 76 80 2a 00
+        E 366 90 24 53
+        E 0 90 2a 33
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 406 90 2a 2b
+        E 76 80 2a 00
+        E 356 90 2a 2b
+        E 44 90 26 46
+        E 32 80 2a 00
+        E 44 80 26 00
+        E 134 90 24 3f
+        E 108 80 24 00
+        E 168 90 2a 27
+        E 76 80 2a 00
+        E 354 90 2c 27
+        E 76 80 2c 00
+        E 454 90 2a 2a
+        E 16 90 24 43
+        E 60 80 2a 00
+        E 48 80 24 00
+        E 306 90 2a 2a
+        E 46 90 26 4c
+        E 30 80 2a 00
+        E 46 80 26 00
+        E 406 90 2e 3e
+        E 444 80 2e 00
+        E 2 90 24 51
+        E 0 90 2a 2e
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 404 90 2a 27
+        E 76 80 2a 00
+        E 358 90 2a 28
+        E 44 90 26 49
+        E 32 80 2a 00
+        E 44 80 26 00
+        E 134 90 24 3f
+        E 108 80 24 00
+        E 170 90 2e 3b
+        E 428 80 2e 00
+        E 0 90 2a 33
+        E 76 80 2a 00
+        E 456 90 2a 2f
+        E 76 80 2a 00
+        E 360 90 2a 2d
+        E 38 90 26 4c
+        E 38 80 2a 00
+        E 38 80 26 00
+        E 132 90 24 46
+        E 108 80 24 00
+        E 164 90 2a 27
+        E 76 80 2a 00
+        E 372 90 24 52
+        E 0 90 2a 34
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 406 90 2a 2b
+        E 76 80 2a 00
+        E 358 90 2a 2c
+        E 42 90 26 46
+        E 34 80 2a 00
+        E 42 80 26 00
+        E 134 90 24 41
+        E 108 80 24 00
+        E 166 90 2a 23
+        E 76 80 2a 00
+        E 364 90 2c 28
+        E 76 80 2c 00
+        E 446 90 2a 29
+        E 16 90 24 44
+        E 60 80 2a 00
+        E 48 80 24 00
+        E 310 90 2a 2c
+        E 42 90 26 4a
+        E 34 80 2a 00
+        E 42 80 26 00
+        E 404 90 2e 3c
+        E 446 80 2e 00
+        E 2 90 24 51
+        E 0 90 2a 2e
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 408 90 2a 27
+        E 76 80 2a 00
+        E 354 90 2a 2b
+        E 44 90 26 49
+        E 32 80 2a 00
+        E 44 80 26 00
+        E 134 90 24 40
+        E 108 80 24 00
+        E 172 90 2e 3a
+        E 432 80 2e 00
+        E 0 90 2a 36
+        E 76 80 2a 00
+        E 452 90 2a 2b
+        E 76 80 2a 00
+        E 356 90 2a 2e
+        E 40 90 26 4a
+        E 36 80 2a 00
+        E 40 80 26 00
+        E 132 90 24 43
+        E 108 80 24 00
+        E 172 90 2a 27
+        E 76 80 2a 00
+        E 364 90 24 52
+        E 0 90 2a 34
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 410 90 2a 2d
+        E 76 80 2a 00
+        E 352 90 2a 2a
+        E 44 90 26 4a
+        E 32 80 2a 00
+        E 44 80 26 00
+        E 134 90 24 3f
+        E 108 80 24 00
+        E 168 90 2a 26
+        E 76 80 2a 00
+        E 358 90 2c 27
+        E 76 80 2c 00
+        E 452 90 2a 2c
+        E 14 90 24 46
+        E 62 80 2a 00
+        E 46 80 24 00
+        E 312 90 2a 2b
+        E 40 90 26 4c
+        E 36 80 2a 00
+        E 40 80 26 00
+        E 410 90 2e 3b
+        E 440 80 2e 00
+        E 2 90 24 50
+        E 0 90 2a 2e
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 406 90 2a 28
+        E 76 80 2a 00
+        E 360 90 2a 2a
+        E 40 90 26 4a
+        E 36 80 2a 00
+        E 40 80 26 00
+        E 134 90 24 40
+        E 108 80 24 00
+        E 166 90 2e 3b
+        E 440 80 2e 00
+        E 0 90 2a 32
+        E 76 80 2a 00
+        E 450 90 2a 2c
+        E 76 80 2a 00
+        E 358 90 2a 2b
+        E 38 90 26 4e
+        E 38 80 2a 00
+        E 38 80 26 00
+        E 132 90 24 47
+        E 108 80 24 00
+        E 170 90 2a 27
+        E 76 80 2a 00
+        E 366 90 24 54
+        E 0 90 2a 36
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 406 90 2a 2d
+        E 76 80 2a 00
+        E 360 90 2a 2f
+        E 40 90 26 4b
+        E 36 80 2a 00
+        E 40 80 26 00
+        E 134 90 24 42
+        E 108 80 24 00
+        E 170 90 2a 28
+        E 76 80 2a 00
+        E 352 90 2c 29
+        E 76 80 2c 00
+        E 456 90 2a 2e
+        E 14 90 24 44
+        E 62 80 2a 00
+        E 46 80 24 00
+        E 306 90 2a 2c
+        E 46 90 26 4c
+        E 30 80 2a 00
+        E 46 80 26 00
+        E 406 90 2e 40
+        E 444 80 2e 00
+        E 2 90 24 54
+        E 0 90 2a 30
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 408 90 2a 28
+        E 76 80 2a 00
+        E 356 90 2a 2b
+        E 42 90 26 4b
+        E 34 80 2a 00
+        E 42 80 26 00
+        E 134 90 24 3f
+        E 108 80 24 00
+        E 168 90 2e 3c
+        E 436 80 2e 00
+        E 0 90 2a 37
+        E 76 80 2a 00
+        E 452 90 2a 2d
+        E 76 80 2a 00
+        E 352 90 2a 2f
+        E 44 90 26 4f
+        E 32 80 2a 00
+        E 44 80 26 00
+        E 132 90 24 48
+        E 108 80 24 00
+        E 164 90 2a 29
+        E 76 80 2a 00
+        E 372 90 24 53
+        E 0 90 2a 35
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 412 90 2a 2e
+        E 76 80 2a 00
+        E 350 90 2a 2c
+        E 44 90 26 49
+        E 32 80 2a 00
+        E 44 80 26 00
+        E 134 90 24 3f
+        E 108 80 24 00
+        E 164 90 2a 26
+        E 76 80 2a 00
+        E 364 90 2c 2b
+        E 76 80 2c 00
+        E 452 90 2a 2d
+        E 12 90 24 44
+        E 64 80 2a 00
+        E 44 80 24 00
+        E 306 90 2a 2c
+        E 46 90 26 4f
+        E 30 80 2a 00
+        E 46 80 26 00
+        E 408 90 2e 40
+        E 442 80 2e 00
+        E 2 90 24 52
+        E 0 90 2a 30
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 408 90 2a 2b
+        E 76 80 2a 00
+        E 356 90 2a 29
+        E 42 90 26 48
+        E 34 80 2a 00
+        E 42 80 26 00
+        E 134 90 24 41
+        E 108 80 24 00
+        E 170 90 2e 3d
+        E 434 80 2e 00
+        E 0 90 2a 37
+        E 76 80 2a 00
+        E 450 90 2a 2d
+        E 76 80 2a 00
+        E 354 90 2a 2c
+        E 44 90 26 4b
+        E 32 80 2a 00
+        E 44 80 26 00
+        E 132 90 24 44
+        E 108 80 24 00
+        E 170 90 2a 25
+        E 76 80 2a 00
+        E 366 90 24 51
+        E 0 90 2a 35
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 412 90 2a 2e
+        E 76 80 2a 00
+        E 354 90 2a 2f
+        E 40 90 26 4b
+        E 36 80 2a 00
+        E 40 80 26 00
+        E 134 90 24 43
+        E 108 80 24 00
+        E 168 90 2a 28
+        E 76 80 2a 00
+        E 354 90 2c 27
+        E 76 80 2c 00
+        E 454 90 2a 2b
+        E 16 90 24 48
+        E 60 80 2a 00
+        E 48 80 24 00
+        E 308 90 2a 2c
+        E 44 90 26 4d
+        E 32 80 2a 00
+        E 44 80 26 00
+        E 408 90 2e 3c
+        E 442 80 2e 00
+        E 2 90 24 55
+        E 0 90 2a 2f
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 410 90 2a 2a
+        E 76 80 2a 00
+        E 360 90 2a 2c
+        E 36 90 26 48
+        E 40 80 2a 00
+        E 36 80 26 00
+        E 134 90 24 43
+        E 108 80 24 00
+        E 170 90 2e 3d
+        E 434 80 2e 00
+        E 0 90 2a 33
+        E 76 80 2a 00
+        E 448 90 2a 30
+        E 76 80 2a 00
+        E 362 90 2a 2e
+        E 38 90 26 4c
+        E 38 80 2a 00
+        E 38 80 26 00
+        E 132 90 24 46
+        E 108 80 24 00
+        E 166 90 2a 25
+        E 76 80 2a 00
+        E 370 90 24 53
+        E 0 90 2a 33
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 412 90 2a 2e
+        E 76 80 2a 00
+        E 354 90 2a 2d
+        E 40 90 26 4a
+        E 36 80 2a 00
+        E 40 80 26 00
+        E 134 90 24 3f
+        E 108 80 24 00
+        E 172 90 2a 26
+        E 76 80 2a 00
+        E 354 90 2c 27
+        E 76 80 2c 00
+        E 452 90 2a 2d
+        E 14 90 24 47
+        E 62 80 2a 00
+        E 46 80 24 00
+        E 310 90 2a 2b
+        E 42 90 26 4c
+        E 34 80 2a 00
+        E 42 80 26 00
+        E 412 90 2e 40
+        E 438 80 2e 00
+        E 2 90 24 53
+        E 0 90 2a 31
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 412 90 2a 29
+        E 76 80 2a 00
+        E 354 90 2a 29
+        E 40 90 26 4b
+        E 36 80 2a 00
+        E 40 80 26 00
+        E 134 90 24 3f
+        E 108 80 24 00
+        E 166 90 2e 3c
+        E 434 80 2e 00
+        E 0 90 2a 34
+        E 76 80 2a 00
+        E 450 90 2a 2c
+        E 76 80 2a 00
+        E 360 90 2a 30
+        E 42 90 26 4b
+        E 34 80 2a 00
+        E 42 80 26 00
+        E 132 90 24 46
+        E 108 80 24 00
+        E 170 90 2a 28
+        E 76 80 2a 00
+        E 366 90 24 53
+        E 0 90 2a 35
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 406 90 2a 2d
+        E 76 80 2a 00
+        E 360 90 2a 2c
+        E 40 90 26 49
+        E 36 80 2a 00
+        E 40 80 26 00
+        E 134 90 24 3f
+        E 108 80 24 00
+        E 164 90 2a 24
+        E 76 80 2a 00
+        E 362 90 2c 2b
+        E 76 80 2c 00
+        E 448 90 2a 2c
+        E 18 90 24 48
+        E 58 80 2a 00
+        E 50 80 24 00
+        E 306 90 2a 2e
+        E 46 90 26 4b
+        E 30 80 2a 00
+        E 46 80 26 00
+        E 404 90 2e 3d
+        E 446 80 2e 00
+        E 2 90 24 55
+        E 0 90 2a 31
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 410 90 2a 2b
+        E 76 80 2a 00
+        E 358 90 2a 2c
+        E 38 90 26 48
+        E 38 80 2a 00
+        E 38 80 26 00
+        E 134 90 24 40
+        E 108 80 24 00
+        E 166 90 2a 23
+        E 76 80 2a 00
+        E 364 90 2a 33
+        E 76 80 2a 00
+        E 450 90 2a 2f
+        E 76 80 2a 00
+        E 358 90 2a 30
+        E 38 90 26 4f
+        E 38 80 2a 00
+        E 38 80 26 00
+        E 132 90 24 47
+        E 108 80 24 00
+        E 172 90 2e 3e
+        E 438 80 2e 00
+        E 2 90 24 54
+        E 0 90 2a 32
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 404 90 2a 2d
+        E 76 80 2a 00
+        E 364 90 2a 2e
+        E 38 90 26 49
+        E 38 80 2a 00
+        E 38 80 26 00
+        E 134 90 24 40
+        E 108 80 24 00
+        E 170 90 2a 27
+        E 76 80 2a 00
+        E 354 90 2c 29
+        E 76 80 2c 00
+        E 456 90 2a 2e
+        E 12 90 24 44
+        E 64 80 2a 00
+        E 44 80 24 00
+        E 306 90 2a 2e
+        E 46 90 26 4e
+        E 30 80 2a 00
+        E 46 80 26 00
+        E 410 90 2e 3e
+        E 440 80 2e 00
+        E 2 90 24 52
+        E 0 90 2a 31
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 412 90 2a 2c
+        E 76 80 2a 00
+        E 354 90 2a 2a
+        E 40 90 26 47
+        E 36 80 2a 00
+        E 40 80 26 00
+        E 134 90 24 42
+        E 108 80 24 00
+        E 166 90 2a 24
+        E 76 80 2a 00
+        E 360 90 2a 33
+        E 76 80 2a 00
+        E 454 90 2a 30
+        E 76 80 2a 00
+        E 350 90 2a 30
+        E 46 90 26 4f
+        E 30 80 2a 00
+        E 46 80 26 00
+        E 132 90 24 45
+        E 108 80 24 00
+        E 170 90 2e 40
+        E 440 80 2e 00
+        E 2 90 24 51
+        E 0 90 2a 36
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 408 90 2a 2d
+        E 76 80 2a 00
+        E 356 90 2a 2c
+        E 42 90 26 48
+        E 34 80 2a 00
+        E 42 80 26 00
+        E 134 90 24 40
+        E 108 80 24 00
+        E 170 90 2a 28
+        E 76 80 2a 00
+        E 354 90 2c 2c
+        E 76 80 2c 00
+        E 452 90 2a 2f
+        E 16 90 24 48
+        E 60 80 2a 00
+        E 48 80 24 00
+        E 306 90 2a 2f
+        E 46 90 26 4e
+        E 30 80 2a 00
+        E 46 80 26 00
+        E 408 90 2e 41
+        E 442 80 2e 00
+        E 2 90 24 52
+        E 0 90 2a 30
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 406 90 2a 2c
+        E 76 80 2a 00
+        E 362 90 2a 2c
+        E 38 90 26 49
+        E 38 80 2a 00
+        E 38 80 26 00
+        E 134 90 24 40
+        E 108 80 24 00
+        E 172 90 2a 22
+        E 76 80 2a 00
+        E 350 90 2a 37
+        E 76 80 2a 00
+        E 452 90 2a 2f
+        E 76 80 2a 00
+        E 356 90 2a 2f
+        E 46 90 26 4f
+        E 30 80 2a 00
+        E 46 80 26 00
+        E 132 90 24 45
+        E 108 80 24 00
+        E 170 90 2e 3f
+        E 440 80 2e 00
+        E 2 90 24 54
+        E 0 90 2a 34
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 412 90 2a 30
+        E 76 80 2a 00
+        E 352 90 2a 2c
+        E 42 90 26 4c
+        E 34 80 2a 00
+        E 42 80 26 00
+        E 134 90 24 42
+        E 108 80 24 00
+        E 172 90 2a 29
+        E 76 80 2a 00
+        E 352 90 2c 2a
+        E 76 80 2c 00
+        E 456 90 2a 2b
+        E 12 90 24 47
+        E 64 80 2a 00
+        E 44 80 24 00
+        E 308 90 2a 2d
+        E 44 90 26 50
+        E 32 80 2a 00
+        E 44 80 26 00
+        E 406 90 2e 3e
+        E 444 80 2e 00
+        E 2 90 24 53
+        E 0 90 2a 34
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 406 90 2a 2d
+        E 76 80 2a 00
+        E 360 90 2a 2b
+        E 40 90 26 4c
+        E 36 80 2a 00
+        E 40 80 26 00
+        E 134 90 24 44
+        E 108 80 24 00
+        E 164 90 2a 22
+        E 76 80 2a 00
+        E 366 90 2a 36
+        E 76 80 2a 00
+        E 450 90 2a 30
+        E 76 80 2a 00
+        E 354 90 2a 30
+        E 42 90 26 4f
+        E 34 80 2a 00
+        E 42 80 26 00
+        E 132 90 24 47
+        E 108 80 24 00
+        E 172 90 2e 40
+        E 438 80 2e 00
+        E 2 90 24 55
+        E 0 90 2a 36
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 412 90 2a 2d
+        E 76 80 2a 00
+        E 356 90 2a 30
+        E 38 90 26 4a
+        E 38 80 2a 00
+        E 38 80 26 00
+        E 134 90 24 42
+        E 108 80 24 00
+        E 170 90 2a 29
+        E 76 80 2a 00
+        E 358 90 2c 2a
+        E 76 80 2c 00
+        E 444 90 2a 2e
+        E 20 90 24 47
+        E 56 80 2a 00
+        E 52 80 24 00
+        E 308 90 2a 2c
+        E 44 90 26 50
+        E 32 80 2a 00
+        E 44 80 26 00
+        E 412 90 2e 3f
+        E 438 80 2e 00
+        E 2 90 24 55
+        E 0 90 2a 31
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 404 90 2a 2b
+        E 76 80 2a 00
+        E 358 90 2a 2a
+        E 44 90 26 4c
+        E 32 80 2a 00
+        E 44 80 26 00
+        E 134 90 24 40
+        E 108 80 24 00
+        E 168 90 2a 24
+        E 76 80 2a 00
+        E 362 90 2a 34
+        E 76 80 2a 00
+        E 446 90 2a 2f
+        E 76 80 2a 00
+        E 140 90 26 24
+        E 76 80 26 00
+        E 140 90 2a 31
+        E 44 90 26 50
+        E 32 80 2a 00
+        E 44 80 26 00
+        E 132 90 24 48
+        E 108 80 24 00
+        E 170 90 2e 3f
+        E 440 80 2e 00
+        E 2 90 24 56
+        E 0 90 2a 33
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 410 90 2a 2f
+        E 76 80 2a 00
+        E 360 90 2a 2c
+        E 36 90 26 48
+        E 40 80 2a 00
+        E 36 80 26 00
+        E 134 90 24 44
+        E 108 80 24 00
+        E 166 90 2a 29
+        E 76 80 2a 00
+        E 358 90 2c 29
+        E 76 80 2c 00
+        E 448 90 2a 2f
+        E 20 90 24 49
+        E 56 80 2a 00
+        E 52 80 24 00
+        E 308 90 2a 2b
+        E 44 90 26 4c
+        E 32 80 2a 00
+        E 44 80 26 00
+        E 408 90 2e 40
+        E 442 80 2e 00
+        E 2 90 24 52
+        E 0 90 2a 31
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 408 90 2a 29
+        E 76 80 2a 00
+        E 362 90 2a 2c
+        E 36 90 26 4c
+        E 40 80 2a 00
+        E 36 80 26 00
+        E 134 90 24 40
+        E 108 80 24 00
+        E 166 90 2a 26
+        E 76 80 2a 00
+        E 364 90 2a 37
+        E 76 80 2a 00
+        E 444 90 2a 2d
+        E 76 80 2a 00
+        E 142 90 26 20
+        E 76 80 26 00
+        E 140 90 2a 2d
+        E 44 90 26 50
+        E 32 80 2a 00
+        E 44 80 26 00
+        E 132 90 24 49
+        E 108 80 24 00
+        E 170 90 2e 41
+        E 440 80 2e 00
+        E 2 90 24 52
+        E 0 90 2a 34
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 408 90 2a 2c
+        E 76 80 2a 00
+        E 356 90 2a 2f
+        E 42 90 26 4c
+        E 34 80 2a 00
+        E 42 80 26 00
+        E 134 90 24 41
+        E 108 80 24 00
+        E 170 90 2a 29
+        E 76 80 2a 00
+        E 358 90 2c 2a
+        E 76 80 2c 00
+        E 450 90 2a 2e
+        E 14 90 24 48
+        E 62 80 2a 00
+        E 46 80 24 00
+        E 310 90 2a 2d
+        E 42 90 26 4d
+        E 34 80 2a 00
+        E 42 80 26 00
+        E 404 90 2e 3e
+        E 446 80 2e 00
+        E 2 90 24 54
+        E 0 90 2a 33
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 404 90 2a 2d
+        E 76 80 2a 00
+        E 362 90 2a 2b
+        E 40 90 26 4a
+        E 36 80 2a 00
+        E 40 80 26 00
+        E 134 90 24 40
+        E 108 80 24 00
+        E 166 90 2a 24
+        E 76 80 2a 00
+        E 364 90 2a 34
+        E 76 80 2a 00
+        E 448 90 2a 2e
+        E 76 80 2a 00
+        E 138 90 26 23
+        E 76 80 26 00
+        E 144 90 2a 31
+        E 40 90 26 4e
+        E 36 80 2a 00
+        E 40 80 26 00
+        E 132 90 24 45
+        E 108 80 24 00
+        E 164 90 2e 42
+        E 446 80 2e 00
+        E 2 90 24 56
+        E 0 90 2a 33
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 404 90 2a 2c
+        E 76 80 2a 00
+        E 366 90 2a 2f
+        E 36 90 26 4b
+        E 40 80 2a 00
+        E 36 80 26 00
+        E 134 90 24 41
+        E 108 80 24 00
+        E 170 90 2a 27
+        E 76 80 2a 00
+        E 358 90 2c 29
+        E 76 80 2c 00
+        E 452 90 2a 2c
+        E 12 90 24 48
+        E 64 80 2a 00
+        E 44 80 24 00
+        E 310 90 2a 2e
+        E 42 90 26 4c
+        E 34 80 2a 00
+        E 42 80 26 00
+        E 404 90 2e 42
+        E 446 80 2e 00
+        E 2 90 24 54
+        E 108 80 24 00
+        E 3732 90 24 54
+        E 0 90 2a 38
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 412 90 2a 2f
+        E 76 80 2a 00
+        E 350 90 2a 2f
+        E 44 90 26 4a
+        E 32 80 2a 00
+        E 44 80 26 00
+        E 134 90 24 44
+        E 108 80 24 00
+        E 172 90 2a 28
+        E 76 80 2a 00
+        E 358 90 2c 2a
+        E 76 80 2c 00
+        E 442 90 2a 2c
+        E 20 90 24 46
+        E 56 80 2a 00
+        E 52 80 24 00
+        E 306 90 2a 2c
+        E 46 90 26 51
+        E 30 80 2a 00
+        E 46 80 26 00
+        E 410 90 2e 40
+        E 440 80 2e 00
+        E 2 90 24 55
+        E 0 90 2a 34
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 404 90 2a 2a
+        E 76 80 2a 00
+        E 366 90 2a 2d
+        E 36 90 26 4d
+        E 40 80 2a 00
+        E 36 80 26 00
+        E 134 90 24 44
+        E 108 80 24 00
+        E 172 90 2e 3c
+        E 432 80 2e 00
+        E 0 90 2a 36
+        E 76 80 2a 00
+        E 446 90 2a 31
+        E 76 80 2a 00
+        E 142 90 26 21
+        E 76 80 26 00
+        E 138 90 2a 32
+        E 46 90 26 4e
+        E 30 80 2a 00
+        E 46 80 26 00
+        E 132 90 24 47
+        E 108 80 24 00
+        E 170 90 2a 2a
+        E 76 80 2a 00
+        E 366 90 24 53
+        E 0 90 2a 35
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 410 90 2a 31
+        E 76 80 2a 00
+        E 356 90 2a 2d
+        E 40 90 26 4c
+        E 36 80 2a 00
+        E 40 80 26 00
+        E 134 90 24 41
+        E 108 80 24 00
+        E 168 90 2a 2a
+        E 76 80 2a 00
+        E 356 90 2c 2c
+        E 76 80 2c 00
+        E 448 90 2a 2e
+        E 20 90 24 4a
+        E 56 80 2a 00
+        E 52 80 24 00
+        E 310 90 2a 2e
+        E 42 90 26 51
+        E 34 80 2a 00
+        E 42 80 26 00
+        E 404 90 2e 3f
+        E 446 80 2e 00
+        E 2 90 24 53
+        E 0 90 2a 31
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 406 90 2a 2e
+        E 76 80 2a 00
+        E 362 90 2a 2b
+        E 38 90 26 49
+        E 38 80 2a 00
+        E 38 80 26 00
+        E 134 90 24 43
+        E 108 80 24 00
+        E 172 90 2e 3f
+        E 432 80 2e 00
+        E 0 90 2a 35
+        E 76 80 2a 00
+        E 448 90 2a 2f
+        E 76 80 2a 00
+        E 140 90 26 22
+        E 76 80 26 00
+        E 142 90 2a 32
+        E 42 90 26 4d
+        E 34 80 2a 00
+        E 42 80 26 00
+        E 132 90 24 49
+        E 108 80 24 00
+        E 172 90 2a 29
+        E 76 80 2a 00
+        E 364 90 24 55
+        E 0 90 2a 37
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 404 90 2a 31
+        E 76 80 2a 00
+        E 366 90 2a 30
+        E 36 90 26 4a
+        E 40 80 2a 00
+        E 36 80 26 00
+        E 134 90 24 45
+        E 108 80 24 00
+        E 170 90 2a 28
+        E 76 80 2a 00
+        E 358 90 2c 2c
+        E 76 80 2c 00
+        E 444 90 2a 2c
+        E 20 90 24 49
+        E 56 80 2a 00
+        E 52 80 24 00
+        E 312 90 2a 2e
+        E 40 90 26 4d
+        E 36 80 2a 00
+        E 40 80 26 00
+        E 408 90 2e 40
+        E 442 80 2e 00
+        E 2 90 24 55
+        E 0 90 2a 35
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 410 90 2a 2a
+        E 76 80 2a 00
+        E 352 90 2a 2a
+        E 44 90 26 4b
+        E 32 80 2a 00
+        E 44 80 26 00
+        E 134 90 24 44
+        E 108 80 24 00
+        E 172 90 2e 3c
+        E 430 80 2e 00
+        E 0 90 2a 35
+        E 76 80 2a 00
+        E 450 90 2a 30
+        E 76 80 2a 00
+        E 140 90 26 22
+        E 76 80 26 00
+        E 144 90 2a 32
+        E 40 90 26 4d
+        E 36 80 2a 00
+        E 40 80 26 00
+        E 132 90 24 47
+        E 108 80 24 00
+        E 166 90 2a 2a
+        E 76 80 2a 00
+        E 370 90 24 53
+        E 0 90 2a 34
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 404 90 2a 30
+        E 76 80 2a 00
+        E 358 90 2a 2d
+        E 44 90 26 4b
+        E 32 80 2a 00
+        E 44 80 26 00
+        E 134 90 24 41
+        E 108 80 24 00
+        E 166 90 2a 2a
+        E 76 80 2a 00
+        E 364 90 2c 29
+        E 76 80 2c 00
+        E 444 90 2a 2f
+        E 18 90 24 48
+        E 58 80 2a 00
+        E 50 80 24 00
+        E 308 90 2a 30
+        E 44 90 26 4d
+        E 32 80 2a 00
+        E 44 80 26 00
+        E 408 90 2e 42
+        E 442 80 2e 00
+        E 2 90 24 57
+        E 0 90 2a 33
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 408 90 2a 2e
+        E 76 80 2a 00
+        E 358 90 2a 2e
+        E 40 90 26 4c
+        E 36 80 2a 00
+        E 40 80 26 00
+        E 134 90 24 43
+        E 108 80 24 00
+        E 166 90 2e 3c
+        E 436 80 2e 00
+        E 0 90 2a 38
+        E 76 80 2a 00
+        E 454 90 2a 30
+        E 76 80 2a 00
+        E 354 90 2a 31
+        E 42 90 26 4e
+        E 34 80 2a 00
+        E 42 80 26 00
+        E 132 90 24 47
+        E 108 80 24 00
+        E 168 90 2a 27
+        E 76 80 2a 00
+        E 368 90 24 57
+        E 0 90 2a 37
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 406 90 2a 2e
+        E 76 80 2a 00
+        E 364 90 2a 2d
+        E 36 90 26 4b
+        E 40 80 2a 00
+        E 36 80 26 00
+        E 134 90 24 43
+        E 108 80 24 00
+        E 172 90 2a 28
+        E 76 80 2a 00
+        E 358 90 2c 2a
+        E 76 80 2c 00
+        E 450 90 2a 31
+        E 12 90 24 4a
+        E 64 80 2a 00
+        E 44 80 24 00
+        E 314 90 2a 31
+        E 38 90 26 52
+        E 38 80 2a 00
+        E 38 80 26 00
+        E 404 90 2e 41
+        E 446 80 2e 00
+        E 2 90 24 55
+        E 0 90 2a 32
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 408 90 2a 2c
+        E 76 80 2a 00
+        E 356 90 2a 2d
+        E 42 90 26 4a
+        E 34 80 2a 00
+        E 42 80 26 00
+        E 134 90 24 46
+        E 108 80 24 00
+        E 166 90 2e 40
+        E 440 80 2e 00
+        E 0 90 2a 36
+        E 76 80 2a 00
+        E 448 90 2a 33
+        E 76 80 2a 00
+        E 138 90 26 23
+        E 76 80 26 00
+        E 142 90 2a 33
+        E 42 90 26 4e
+        E 34 80 2a 00
+        E 42 80 26 00
+        E 132 90 24 4b
+        E 108 80 24 00
+        E 168 90 2a 29
+        E 76 80 2a 00
+        E 368 90 24 57
+        E 0 90 2a 36
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 406 90 2a 2f
+        E 76 80 2a 00
+        E 360 90 2a 2e
+        E 40 90 26 4d
+        E 36 80 2a 00
+        E 40 80 26 00
+        E 134 90 24 42
+        E 108 80 24 00
+        E 166 90 2a 27
+        E 76 80 2a 00
+        E 358 90 2c 2d
+        E 76 80 2c 00
+        E 448 90 2a 30
+        E 20 90 24 4a
+        E 56 80 2a 00
+        E 52 80 24 00
+        E 312 90 2a 2f
+        E 40 90 26 52
+        E 36 80 2a 00
+        E 40 80 26 00
+        E 412 90 2e 40
+        E 438 80 2e 00
+        E 2 90 24 56
+        E 0 90 2a 32
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 408 90 2a 2d
+        E 76 80 2a 00
+        E 360 90 2a 2d
+        E 38 90 26 4e
+        E 38 80 2a 00
+        E 38 80 26 00
+        E 134 90 24 43
+        E 108 80 24 00
+        E 168 90 2e 3f
+        E 430 80 2e 00
+        E 0 90 2a 3a
+        E 76 80 2a 00
+        E 452 90 2a 32
+        E 76 80 2a 00
+        E 142 90 26 23
+        E 76 80 26 00
+        E 146 90 2a 31
+        E 38 90 26 4f
+        E 38 80 2a 00
+        E 38 80 26 00
+        E 132 90 24 48
+        E 108 80 24 00
+        E 164 90 2a 2b
+        E 76 80 2a 00
+        E 372 90 24 55
+        E 0 90 2a 38
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 406 90 2a 2e
+        E 76 80 2a 00
+        E 364 90 2a 32
+        E 36 90 26 4d
+        E 40 80 2a 00
+        E 36 80 26 00
+        E 134 90 24 43
+        E 108 80 24 00
+        E 164 90 2a 2a
+        E 76 80 2a 00
+        E 360 90 2c 2e
+        E 76 80 2c 00
+        E 452 90 2a 2e
+        E 16 90 24 4b
+        E 60 80 2a 00
+        E 48 80 24 00
+        E 310 90 2a 2f
+        E 42 90 26 50
+        E 34 80 2a 00
+        E 42 80 26 00
+        E 408 90 2e 41
+        E 442 80 2e 00
+        E 2 90 24 58
+        E 0 90 2a 34
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 412 90 2a 2e
+        E 76 80 2a 00
+        E 354 90 2a 2d
+        E 40 90 26 4f
+        E 36 80 2a 00
+        E 40 80 26 00
+        E 134 90 24 47
+        E 108 80 24 00
+        E 166 90 2e 42
+        E 438 80 2e 00
+        E 0 90 2a 37
+        E 76 80 2a 00
+        E 446 90 2a 30
+        E 76 80 2a 00
+        E 142 90 26 26
+        E 76 80 26 00
+        E 140 90 2a 34
+        E 44 90 26 52
+        E 32 80 2a 00
+        E 44 80 26 00
+        E 132 90 24 48
+        E 108 80 24 00
+        E 172 90 2a 2b
+        E 76 80 2a 00
+        E 364 90 24 59
+        E 0 90 2a 3a
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 404 90 2a 32
+        E 76 80 2a 00
+        E 364 90 2a 32
+        E 38 90 26 4d
+        E 38 80 2a 00
+        E 38 80 26 00
+        E 134 90 24 47
+        E 108 80 24 00
+        E 164 90 2a 28
+        E 76 80 2a 00
+        E 358 90 2c 2f
+        E 76 80 2c 00
+        E 454 90 2a 32
+        E 16 90 24 4a
+        E 60 80 2a 00
+        E 48 80 24 00
+        E 308 90 2a 2e
+        E 44 90 26 51
+        E 32 80 2a 00
+        E 44 80 26 00
+        E 408 90 2e 42
+        E 442 80 2e 00
+        E 2 90 24 56
+        E 0 90 2a 35
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 404 90 2a 2f
+        E 76 80 2a 00
+        E 360 90 2a 2d
+        E 42 90 26 4c
+        E 34 80 2a 00
+        E 42 80 26 00
+        E 134 90 24 43
+        E 108 80 24 00
+        E 166 90 2e 42
+        E 438 80 2e 00
+        E 0 90 2a 3b
+        E 76 80 2a 00
+        E 446 90 2a 31
+        E 76 80 2a 00
+        E 358 90 2a 30
+        E 44 90 26 51
+        E 32 80 2a 00
+        E 44 80 26 00
+        E 132 90 24 4b
+        E 108 80 24 00
+        E 170 90 2a 2d
+        E 76 80 2a 00
+        E 366 90 24 56
+        E 0 90 2a 3a
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 408 90 2a 33
+        E 76 80 2a 00
+        E 362 90 2a 32
+        E 36 90 26 4e
+        E 40 80 2a 00
+        E 36 80 26 00
+        E 134 90 24 47
+        E 108 80 24 00
+        E 172 90 2a 2c
+        E 76 80 2a 00
+        E 350 90 2c 2d
+        E 76 80 2c 00
+        E 456 90 2a 30
+        E 14 90 24 4b
+        E 62 80 2a 00
+        E 46 80 24 00
+        E 306 90 2a 2e
+        E 46 90 26 52
+        E 30 80 2a 00
+        E 46 80 26 00
+        E 404 90 2e 44
+        E 446 80 2e 00
+        E 2 90 24 57
+        E 0 90 2a 34
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 410 90 2a 2f
+        E 76 80 2a 00
+        E 360 90 2a 2f
+        E 36 90 26 4d
+        E 40 80 2a 00
+        E 36 80 26 00
+        E 134 90 24 44
+        E 108 80 24 00
+        E 172 90 2a 25
+        E 76 80 2a 00
+        E 358 90 2a 3b
+        E 76 80 2a 00
+        E 446 90 2a 32
+        E 76 80 2a 00
+        E 140 90 26 26
+        E 76 80 26 00
+        E 138 90 2a 35
+        E 46 90 26 52
+        E 30 80 2a 00
+        E 46 80 26 00
+        E 132 90 24 4b
+        E 108 80 24 00
+        E 170 90 2e 46
+        E 440 80 2e 00
+        E 2 90 24 56
+        E 0 90 2a 3a
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 406 90 2a 32
+        E 76 80 2a 00
+        E 358 90 2a 34
+        E 42 90 26 4c
+        E 34 80 2a 00
+        E 42 80 26 00
+        E 134 90 24 47
+        E 108 80 24 00
+        E 166 90 2a 2d
+        E 76 80 2a 00
+        E 364 90 2c 2f
+        E 76 80 2c 00
+        E 446 90 2a 33
+        E 16 90 24 4d
+        E 60 80 2a 00
+        E 48 80 24 00
+        E 308 90 2a 30
+        E 44 90 26 54
+        E 32 80 2a 00
+        E 44 80 26 00
+        E 410 90 2e 45
+        E 440 80 2e 00
+        E 2 90 24 59
+        E 0 90 2a 38
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 410 90 2a 2e
+        E 76 80 2a 00
+        E 354 90 2a 2e
+        E 42 90 26 50
+        E 34 80 2a 00
+        E 42 80 26 00
+        E 134 90 24 46
+        E 108 80 24 00
+        E 166 90 2a 28
+        E 76 80 2a 00
+        E 358 90 2a 38
+        E 76 80 2a 00
+        E 454 90 2a 35
+        E 76 80 2a 00
+        E 138 90 26 28
+        E 76 80 26 00
+        E 142 90 2a 34
+        E 42 90 26 50
+        E 34 80 2a 00
+        E 42 80 26 00
+        E 132 90 24 4a
+        E 108 80 24 00
+        E 164 90 2e 43
+        E 446 80 2e 00
+        E 2 90 24 59
+        E 0 90 2a 3b
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 408 90 2a 32
+        E 76 80 2a 00
+        E 356 90 2a 31
+        E 42 90 26 4d
+        E 34 80 2a 00
+        E 42 80 26 00
+        E 134 90 24 48
+        E 108 80 24 00
+        E 168 90 2a 2d
+        E 76 80 2a 00
+        E 360 90 2c 2c
+        E 76 80 2c 00
+        E 452 90 2a 32
+        E 12 90 24 4c
+        E 64 80 2a 00
+        E 44 80 24 00
+        E 310 90 2a 30
+        E 42 90 26 51
+        E 34 80 2a 00
+        E 42 80 26 00
+        E 404 90 2e 41
+        E 446 80 2e 00
+        E 2 90 24 57
+        E 0 90 2a 37
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 404 90 2a 30
+        E 76 80 2a 00
+        E 362 90 2a 31
+        E 40 90 26 4d
+        E 36 80 2a 00
+        E 40 80 26 00
+        E 134 90 24 44
+        E 108 80 24 00
+        E 168 90 2a 26
+        E 76 80 2a 00
+        E 360 90 2a 38
+        E 76 80 2a 00
+        E 452 90 2a 35
+        E 76 80 2a 00
+        E 136 90 26 24
+        E 76 80 26 00
+        E 144 90 2a 31
+        E 40 90 26 54
+        E 36 80 2a 00
+        E 40 80 26 00
+        E 132 90 24 4b
+        E 108 80 24 00
+        E 172 90 2e 43
+        E 438 80 2e 00
+        E 2 90 24 56
+        E 0 90 2a 3b
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 408 90 2a 32
+        E 76 80 2a 00
+        E 356 90 2a 30
+        E 42 90 26 50
+        E 34 80 2a 00
+        E 42 80 26 00
+        E 134 90 24 46
+        E 108 80 24 00
+        E 172 90 2a 2c
+        E 76 80 2a 00
+        E 354 90 2c 2c
+        E 76 80 2c 00
+        E 450 90 2a 2f
+        E 16 90 24 4b
+        E 60 80 2a 00
+        E 48 80 24 00
+        E 308 90 2a 30
+        E 44 90 26 52
+        E 32 80 2a 00
+        E 44 80 26 00
+        E 406 90 2e 43
+        E 444 80 2e 00
+        E 2 90 24 57
+        E 0 90 2a 36
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 410 90 2a 30
+        E 76 80 2a 00
+        E 352 90 2a 31
+        E 44 90 26 4f
+        E 32 80 2a 00
+        E 44 80 26 00
+        E 134 90 24 47
+        E 108 80 24 00
+        E 170 90 2a 27
+        E 76 80 2a 00
+        E 352 90 2a 3b
+        E 76 80 2a 00
+        E 456 90 2a 33
+        E 76 80 2a 00
+        E 360 90 2a 36
+        E 38 90 26 54
+        E 38 80 2a 00
+        E 38 80 26 00
+        E 132 90 24 4c
+        E 108 80 24 00
+        E 170 90 2e 46
+        E 440 80 2e 00
+        E 2 90 24 58
+        E 0 90 2a 38
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 404 90 2a 35
+        E 76 80 2a 00
+        E 362 90 2a 33
+        E 40 90 26 4d
+        E 36 80 2a 00
+        E 40 80 26 00
+        E 134 90 24 46
+        E 108 80 24 00
+        E 166 90 2a 2c
+        E 76 80 2a 00
+        E 356 90 2c 30
+        E 76 80 2c 00
+        E 452 90 2a 32
+        E 18 90 24 4e
+        E 58 80 2a 00
+        E 50 80 24 00
+        E 312 90 2a 33
+        E 40 90 26 51
+        E 36 80 2a 00
+        E 40 80 26 00
+        E 406 90 2e 45
+        E 444 80 2e 00
+        E 2 90 24 58
+        E 0 90 2a 36
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 408 90 2a 32
+        E 76 80 2a 00
+        E 354 90 2a 32
+        E 44 90 26 50
+        E 32 80 2a 00
+        E 44 80 26 00
+        E 134 90 24 49
+        E 108 80 24 00
+        E 164 90 2a 29
+        E 76 80 2a 00
+        E 358 90 2a 3c
+        E 76 80 2a 00
+        E 454 90 2a 36
+        E 76 80 2a 00
+        E 140 90 26 25
+        E 76 80 26 00
+        E 146 90 2a 33
+        E 38 90 26 54
+        E 38 80 2a 00
+        E 38 80 26 00
+        E 132 90 24 4c
+        E 108 80 24 00
+        E 164 90 2e 46
+        E 446 80 2e 00
+        E 2 90 24 58
+        E 0 90 2a 3c
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 408 90 2a 34
+        E 76 80 2a 00
+        E 360 90 2a 31
+        E 38 90 26 4e
+        E 38 80 2a 00
+        E 38 80 26 00
+        E 134 90 24 45
+        E 108 80 24 00
+        E 172 90 2a 2a
+        E 76 80 2a 00
+        E 350 90 2c 2f
+        E 76 80 2c 00
+        E 450 90 2a 30
+        E 20 90 24 4c
+        E 56 80 2a 00
+        E 52 80 24 00
+        E 310 90 2a 34
+        E 42 90 26 52
+        E 34 80 2a 00
+        E 42 80 26 00
+        E 412 90 2e 42
+        E 438 80 2e 00
+        E 2 90 24 5b
+        E 0 90 2a 38
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 404 90 2a 2f
+        E 76 80 2a 00
+        E 366 90 2a 2f
+        E 36 90 26 51
+        E 40 80 2a 00
+        E 36 80 26 00
+        E 134 90 24 46
+        E 108 80 24 00
+        E 168 90 2a 2b
+        E 76 80 2a 00
+        E 360 90 2a 3d
+        E 76 80 2a 00
+        E 444 90 2a 36
+        E 76 80 2a 00
+        E 144 90 26 26
+        E 76 80 26 00
+        E 138 90 2a 34
+        E 46 90 26 55
+        E 30 80 2a 00
+        E 46 80 26 00
+        E 132 90 24 4a
+        E 108 80 24 00
+        E 168 90 2e 45
+        E 442 80 2e 00
+        E 2 90 24 5a
+        E 0 90 2a 3c
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 408 90 2a 35
+        E 76 80 2a 00
+        E 354 90 2a 34
+        E 44 90 26 4f
+        E 32 80 2a 00
+        E 44 80 26 00
+        E 134 90 24 46
+        E 108 80 24 00
+        E 170 90 2a 2e
+        E 76 80 2a 00
+        E 356 90 2c 2e
+        E 76 80 2c 00
+        E 452 90 2a 31
+        E 14 90 24 4c
+        E 62 80 2a 00
+        E 46 80 24 00
+        E 306 90 2a 34
+        E 46 90 26 51
+        E 30 80 2a 00
+        E 46 80 26 00
+        E 412 90 2e 46
+        E 438 80 2e 00
+        E 2 90 24 58
+        E 0 90 2a 36
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 404 90 2a 2e
+        E 76 80 2a 00
+        E 360 90 2a 31
+        E 42 90 26 50
+        E 34 80 2a 00
+        E 42 80 26 00
+        E 134 90 24 48
+        E 108 80 24 00
+        E 166 90 2a 28
+        E 76 80 2a 00
+        E 362 90 2a 3b
+        E 76 80 2a 00
+        E 452 90 2a 33
+        E 76 80 2a 00
+        E 136 90 26 28
+        E 76 80 26 00
+        E 146 90 2a 33
+        E 38 90 26 51
+        E 38 80 2a 00
+        E 38 80 26 00
+        E 132 90 24 4d
+        E 108 80 24 00
+        E 168 90 2e 44
+        E 442 80 2e 00
+        E 2 90 24 59
+        E 0 90 2a 38
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 404 90 2a 35
+        E 76 80 2a 00
+        E 362 90 2a 34
+        E 40 90 26 4f
+        E 36 80 2a 00
+        E 40 80 26 00
+        E 134 90 24 47
+        E 108 80 24 00
+        E 166 90 2a 2d
+        E 76 80 2a 00
+        E 362 90 2c 2d
+        E 76 80 2c 00
+        E 448 90 2a 32
+        E 16 90 24 4e
+        E 60 80 2a 00
+        E 48 80 24 00
+        E 310 90 2a 34
+        E 42 90 26 53
+        E 34 80 2a 00
+        E 42 80 26 00
+        E 408 90 2e 45
+        E 442 80 2e 00
+        E 2 90 24 5b
+        E 108 80 24 00
+        E 3732 90 24 59
+        E 0 90 2a 38
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 408 90 2a 34
+        E 76 80 2a 00
+        E 354 90 2a 34
+        E 44 90 26 50
+        E 32 80 2a 00
+        E 44 80 26 00
+        E 134 90 24 47
+        E 108 80 24 00
+        E 164 90 2a 2e
+        E 76 80 2a 00
+        E 362 90 2c 31
+        E 76 80 2c 00
+        E 454 90 2a 32
+        E 12 90 24 4d
+        E 64 80 2a 00
+        E 44 80 24 00
+        E 306 90 2a 33
+        E 46 90 26 53
+        E 30 80 2a 00
+        E 46 80 26 00
+        E 412 90 2e 44
+        E 438 80 2e 00
+        E 2 90 24 59
+        E 0 90 2a 36
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 404 90 2a 31
+        E 76 80 2a 00
+        E 362 90 2a 2f
+        E 40 90 26 4e
+        E 36 80 2a 00
+        E 40 80 26 00
+        E 134 90 24 48
+        E 108 80 24 00
+        E 168 90 2a 29
+        E 76 80 2a 00
+        E 358 90 2a 3d
+        E 76 80 2a 00
+        E 452 90 2a 36
+        E 76 80 2a 00
+        E 138 90 26 28
+        E 76 80 26 00
+        E 144 90 2a 32
+        E 40 90 26 53
+        E 36 80 2a 00
+        E 40 80 26 00
+        E 132 90 24 4e
+        E 108 80 24 00
+        E 164 90 2e 44
+        E 446 80 2e 00
+        E 2 90 24 58
+        E 0 90 2a 3b
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 408 90 2a 33
+        E 76 80 2a 00
+        E 358 90 2a 32
+        E 40 90 26 50
+        E 36 80 2a 00
+        E 40 80 26 00
+        E 134 90 24 47
+        E 108 80 24 00
+        E 166 90 2a 2a
+        E 76 80 2a 00
+        E 364 90 2c 31
+        E 76 80 2c 00
+        E 448 90 2a 33
+        E 14 90 24 4c
+        E 62 80 2a 00
+        E 46 80 24 00
+        E 312 90 2a 33
+        E 40 90 26 55
+        E 36 80 2a 00
+        E 40 80 26 00
+        E 406 90 2e 43
+        E 444 80 2e 00
+        E 2 90 24 58
+        E 0 90 2a 35
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 408 90 2a 32
+        E 76 80 2a 00
+        E 358 90 2a 2e
+        E 40 90 26 4f
+        E 36 80 2a 00
+        E 40 80 26 00
+        E 134 90 24 45
+        E 108 80 24 00
+        E 172 90 2a 28
+        E 76 80 2a 00
+        E 356 90 2a 39
+        E 76 80 2a 00
+        E 448 90 2a 33
+        E 76 80 2a 00
+        E 140 90 26 29
+        E 76 80 26 00
+        E 138 90 2a 36
+        E 46 90 26 52
+        E 30 80 2a 00
+        E 46 80 26 00
+        E 132 90 24 4d
+        E 108 80 24 00
+        E 168 90 2e 45
+        E 442 80 2e 00
+        E 2 90 24 57
+        E 0 90 2a 3b
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 412 90 2a 34
+        E 76 80 2a 00
+        E 354 90 2a 34
+        E 40 90 26 50
+        E 36 80 2a 00
+        E 40 80 26 00
+        E 134 90 24 45
+        E 108 80 24 00
+        E 170 90 2a 2e
+        E 76 80 2a 00
+        E 354 90 2c 30
+        E 76 80 2c 00
+        E 454 90 2a 32
+        E 14 90 24 4b
+        E 62 80 2a 00
+        E 46 80 24 00
+        E 314 90 2a 30
+        E 38 90 26 53
+        E 38 80 2a 00
+        E 38 80 26 00
+        E 406 90 2e 45
+        E 444 80 2e 00
+        E 2 90 24 58
+        E 0 90 2a 36
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 404 90 2a 31
+        E 76 80 2a 00
+        E 360 90 2a 30
+        E 42 90 26 50
+        E 34 80 2a 00
+        E 42 80 26 00
+        E 134 90 24 47
+        E 108 80 24 00
+        E 172 90 2a 27
+        E 76 80 2a 00
+        E 352 90 2a 3c
+        E 76 80 2a 00
+        E 456 90 2a 34
+        E 76 80 2a 00
+        E 136 90 26 27
+        E 76 80 26 00
+        E 142 90 2a 36
+        E 42 90 26 54
+        E 34 80 2a 00
+        E 42 80 26 00
+        E 132 90 24 4a
+        E 108 80 24 00
+        E 168 90 2e 45
+        E 442 80 2e 00
+        E 2 90 24 58
+        E 0 90 2a 39
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 406 90 2a 34
+        E 76 80 2a 00
+        E 364 90 2a 31
+        E 36 90 26 50
+        E 40 80 2a 00
+        E 36 80 26 00
+        E 134 90 24 45
+        E 108 80 24 00
+        E 168 90 2a 2d
+        E 76 80 2a 00
+        E 354 90 2c 31
+        E 76 80 2c 00
+        E 450 90 2a 34
+        E 20 90 24 4a
+        E 56 80 2a 00
+        E 52 80 24 00
+        E 308 90 2a 30
+        E 44 90 26 53
+        E 32 80 2a 00
+        E 44 80 26 00
+        E 410 90 2e 43
+        E 440 80 2e 00
+        E 2 90 24 58
+        E 0 90 2a 39
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 410 90 2a 2e
+        E 76 80 2a 00
+        E 358 90 2a 2e
+        E 38 90 26 50
+        E 38 80 2a 00
+        E 38 80 26 00
+        E 134 90 24 47
+        E 108 80 24 00
+        E 166 90 2a 28
+        E 76 80 2a 00
+        E 356 90 2a 3d
+        E 76 80 2a 00
+        E 450 90 2a 34
+        E 76 80 2a 00
+        E 360 90 2a 35
+        E 44 90 26 51
+        E 32 80 2a 00
+        E 44 80 26 00
+        E 132 90 24 4a
+        E 108 80 24 00
+        E 164 90 2e 47
+        E 446 80 2e 00
+        E 2 90 24 5b
+        E 0 90 2a 38
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 408 90 2a 32
+        E 76 80 2a 00
+        E 354 90 2a 34
+        E 44 90 26 4e
+        E 32 80 2a 00
+        E 44 80 26 00
+        E 134 90 24 47
+        E 108 80 24 00
+        E 164 90 2a 2a
+        E 76 80 2a 00
+        E 364 90 2c 30
+        E 76 80 2c 00
+        E 452 90 2a 34
+        E 12 90 24 4d
+        E 64 80 2a 00
+        E 44 80 24 00
+        E 308 90 2a 30
+        E 44 90 26 54
+        E 32 80 2a 00
+        E 44 80 26 00
+        E 412 90 2e 43
+        E 438 80 2e 00
+        E 2 90 24 5b
+        E 0 90 2a 36
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 404 90 2a 32
+        E 76 80 2a 00
+        E 358 90 2a 2f
+        E 44 90 26 4e
+        E 32 80 2a 00
+        E 44 80 26 00
+        E 134 90 24 48
+        E 108 80 24 00
+        E 168 90 2e 41
+        E 434 80 2e 00
+        E 0 90 2a 3c
+        E 76 80 2a 00
+        E 448 90 2a 35
+        E 76 80 2a 00
+        E 142 90 26 28
+        E 76 80 26 00
+        E 138 90 2a 34
+        E 46 90 26 54
+        E 30 80 2a 00
+        E 46 80 26 00
+        E 132 90 24 4e
+        E 108 80 24 00
+        E 172 90 2a 2f
+        E 76 80 2a 00
+        E 364 90 24 59
+        E 0 90 2a 39
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 408 90 2a 35
+        E 76 80 2a 00
+        E 360 90 2a 33
+        E 38 90 26 4e
+        E 38 80 2a 00
+        E 38 80 26 00
+        E 134 90 24 48
+        E 108 80 24 00
+        E 166 90 2a 2a
+        E 76 80 2a 00
+        E 358 90 2c 2d
+        E 76 80 2c 00
+        E 448 90 2a 31
+        E 20 90 24 4d
+        E 56 80 2a 00
+        E 52 80 24 00
+        E 314 90 2a 31
+        E 38 90 26 54
+        E 38 80 2a 00
+        E 38 80 26 00
+        E 410 90 2e 43
+        E 440 80 2e 00
+        E 2 90 24 57
+        E 0 90 2a 37
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 404 90 2a 2f
+        E 76 80 2a 00
+        E 360 90 2a 2f
+        E 42 90 26 50
+        E 34 80 2a 00
+        E 42 80 26 00
+        E 134 90 24 49
+        E 108 80 24 00
+        E 170 90 2e 41
+        E 432 80 2e 00
+        E 0 90 2a 39
+        E 76 80 2a 00
+        E 450 90 2a 36
+        E 76 80 2a 00
+        E 140 90 26 29
+        E 76 80 26 00
+        E 144 90 2a 36
+        E 40 90 26 52
+        E 36 80 2a 00
+        E 40 80 26 00
+        E 132 90 24 4c
+        E 108 80 24 00
+        E 172 90 2a 2f
+        E 76 80 2a 00
+        E 364 90 24 58
+        E 0 90 2a 3b
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 412 90 2a 35
+        E 76 80 2a 00
+        E 352 90 2a 34
+        E 42 90 26 4f
+        E 34 80 2a 00
+        E 42 80 26 00
+        E 134 90 24 49
+        E 108 80 24 00
+        E 170 90 2a 2d
+        E 76 80 2a 00
+        E 354 90 2c 2e
+        E 76 80 2c 00
+        E 448 90 2a 30
+        E 20 90 24 4a
+        E 56 80 2a 00
+        E 52 80 24 00
+        E 306 90 2a 33
+        E 46 90 26 54
+        E 30 80 2a 00
+        E 46 80 26 00
+        E 410 90 2e 43
+        E 440 80 2e 00
+        E 2 90 24 58
+        E 0 90 2a 36
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 406 90 2a 2e
+        E 76 80 2a 00
+        E 364 90 2a 30
+        E 36 90 26 50
+        E 40 80 2a 00
+        E 36 80 26 00
+        E 134 90 24 47
+        E 108 80 24 00
+        E 164 90 2e 43
+        E 434 80 2e 00
+        E 0 90 2a 3c
+        E 76 80 2a 00
+        E 452 90 2a 35
+        E 76 80 2a 00
+        E 142 90 26 26
+        E 76 80 26 00
+        E 138 90 2a 34
+        E 46 90 26 51
+        E 30 80 2a 00
+        E 46 80 26 00
+        E 132 90 24 4c
+        E 108 80 24 00
+        E 172 90 2a 2a
+        E 76 80 2a 00
+        E 364 90 24 57
+        E 0 90 2a 37
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 410 90 2a 32
+        E 76 80 2a 00
+        E 358 90 2a 31
+        E 38 90 26 4e
+        E 38 80 2a 00
+        E 38 80 26 00
+        E 134 90 24 45
+        E 108 80 24 00
+        E 164 90 2a 2c
+        E 76 80 2a 00
+        E 366 90 2c 2d
+        E 76 80 2c 00
+        E 444 90 2a 32
+        E 18 90 24 4d
+        E 58 80 2a 00
+        E 50 80 24 00
+        E 312 90 2a 31
+        E 40 90 26 50
+        E 36 80 2a 00
+        E 40 80 26 00
+        E 410 90 2e 44
+        E 440 80 2e 00
+        E 2 90 24 57
+        E 0 90 2a 35
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 404 90 2a 30
+        E 76 80 2a 00
+        E 362 90 2a 31
+        E 40 90 26 4e
+        E 36 80 2a 00
+        E 40 80 26 00
+        E 134 90 24 47
+        E 108 80 24 00
+        E 172 90 2e 43
+        E 430 80 2e 00
+        E 0 90 2a 3c
+        E 76 80 2a 00
+        E 446 90 2a 33
+        E 76 80 2a 00
+        E 366 90 2a 33
+        E 38 90 26 54
+        E 38 80 2a 00
+        E 38 80 26 00
+        E 132 90 24 4a
+        E 108 80 24 00
+        E 164 90 2a 2b
+        E 76 80 2a 00
+        E 372 90 24 59
+        E 0 90 2a 37
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 412 90 2a 33
+        E 76 80 2a 00
+        E 352 90 2a 31
+        E 42 90 26 4e
+        E 34 80 2a 00
+        E 42 80 26 00
+        E 134 90 24 48
+        E 108 80 24 00
+        E 168 90 2a 2a
+        E 76 80 2a 00
+        E 362 90 2c 2c
+        E 76 80 2c 00
+        E 450 90 2a 2f
+        E 12 90 24 4d
+        E 64 80 2a 00
+        E 44 80 24 00
+        E 306 90 2a 32
+        E 46 90 26 50
+        E 30 80 2a 00
+        E 46 80 26 00
+        E 404 90 2e 42
+        E 446 80 2e 00
+        E 2 90 24 56
+        E 0 90 2a 35
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 406 90 2a 2d
+        E 76 80 2a 00
+        E 364 90 2a 2e
+        E 36 90 26 4e
+        E 40 80 2a 00
+        E 36 80 26 00
+        E 134 90 24 47
+        E 108 80 24 00
+        E 170 90 2e 3f
+        E 434 80 2e 00
+        E 0 90 2a 39
+        E 76 80 2a 00
+        E 448 90 2a 31
+        E 76 80 2a 00
+        E 140 90 26 24
+        E 76 80 26 00
+        E 146 90 2a 35
+        E 38 90 26 51
+        E 38 80 2a 00
+        E 38 80 26 00
+        E 132 90 24 4b
+        E 108 80 24 00
+        E 164 90 2a 2e
+        E 76 80 2a 00
+        E 372 90 24 57
+        E 0 90 2a 3b
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 404 90 2a 30
+        E 76 80 2a 00
+        E 366 90 2a 32
+        E 36 90 26 4f
+        E 40 80 2a 00
+        E 36 80 26 00
+        E 134 90 24 45
+        E 108 80 24 00
+        E 170 90 2a 2b
+        E 76 80 2a 00
+        E 360 90 2c 2f
+        E 76 80 2c 00
+        E 442 90 2a 32
+        E 20 90 24 4b
+        E 56 80 2a 00
+        E 52 80 24 00
+        E 314 90 2a 31
+        E 38 90 26 50
+        E 38 80 2a 00
+        E 38 80 26 00
+        E 404 90 2e 42
+        E 446 80 2e 00
+        E 2 90 24 55
+        E 0 90 2a 33
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 406 90 2a 2e
+        E 76 80 2a 00
+        E 364 90 2a 2e
+        E 36 90 26 4d
+        E 40 80 2a 00
+        E 36 80 26 00
+        E 134 90 24 43
+        E 108 80 24 00
+        E 166 90 2e 40
+        E 432 80 2e 00
+        E 0 90 2a 39
+        E 76 80 2a 00
+        E 456 90 2a 33
+        E 76 80 2a 00
+        E 138 90 26 23
+        E 76 80 26 00
+        E 142 90 2a 30
+        E 42 90 26 4f
+        E 34 80 2a 00
+        E 42 80 26 00
+        E 132 90 24 48
+        E 108 80 24 00
+        E 172 90 2a 29
+        E 76 80 2a 00
+        E 364 90 24 56
+        E 0 90 2a 3a
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 408 90 2a 31
+        E 76 80 2a 00
+        E 356 90 2a 30
+        E 42 90 26 4d
+        E 34 80 2a 00
+        E 42 80 26 00
+        E 134 90 24 43
+        E 108 80 24 00
+        E 168 90 2a 2a
+        E 76 80 2a 00
+        E 356 90 2c 2d
+        E 76 80 2c 00
+        E 450 90 2a 32
+        E 18 90 24 4a
+        E 58 80 2a 00
+        E 50 80 24 00
+        E 310 90 2a 30
+        E 42 90 26 51
+        E 34 80 2a 00
+        E 42 80 26 00
+        E 412 90 2e 44
+        E 438 80 2e 00
+        E 2 90 24 57
+        E 0 90 2a 37
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 410 90 2a 2f
+        E 76 80 2a 00
+        E 356 90 2a 2e
+        E 40 90 26 4f
+        E 36 80 2a 00
+        E 40 80 26 00
+        E 134 90 24 44
+        E 108 80 24 00
+        E 168 90 2e 3f
+        E 436 80 2e 00
+        E 0 90 2a 38
+        E 76 80 2a 00
+        E 450 90 2a 31
+        E 76 80 2a 00
+        E 138 90 26 24
+        E 76 80 26 00
+        E 142 90 2a 33
+        E 42 90 26 50
+        E 34 80 2a 00
+        E 42 80 26 00
+        E 132 90 24 4c
+        E 108 80 24 00
+        E 164 90 2a 2b
+        E 76 80 2a 00
+        E 372 90 24 58
+        E 0 90 2a 37
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 410 90 2a 31
+        E 76 80 2a 00
+        E 358 90 2a 33
+        E 38 90 26 4d
+        E 38 80 2a 00
+        E 38 80 26 00
+        E 134 90 24 45
+        E 108 80 24 00
+        E 166 90 2a 2c
+        E 76 80 2a 00
+        E 362 90 2c 2b
+        E 76 80 2c 00
+        E 444 90 2a 32
+        E 20 90 24 4c
+        E 56 80 2a 00
+        E 52 80 24 00
+        E 310 90 2a 2e
+        E 42 90 26 52
+        E 34 80 2a 00
+        E 42 80 26 00
+        E 412 90 2e 44
+        E 438 80 2e 00
+        E 2 90 24 56
+        E 0 90 2a 36
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 410 90 2a 2f
+        E 76 80 2a 00
+        E 352 90 2a 2e
+        E 44 90 26 4f
+        E 32 80 2a 00
+        E 44 80 26 00
+        E 134 90 24 45
+        E 108 80 24 00
+        E 168 90 2e 40
+        E 430 80 2e 00
+        E 0 90 2a 37
+        E 76 80 2a 00
+        E 456 90 2a 30
+        E 76 80 2a 00
+        E 354 90 2a 32
+        E 44 90 26 4e
+        E 32 80 2a 00
+        E 44 80 26 00
+        E 132 90 24 47
+        E 108 80 24 00
+        E 172 90 2a 2b
+        E 76 80 2a 00
+        E 364 90 24 54
+        E 0 90 2a 35
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 408 90 2a 2f
+        E 76 80 2a 00
+        E 360 90 2a 30
+        E 38 90 26 4b
+        E 38 80 2a 00
+        E 38 80 26 00
+        E 134 90 24 45
+        E 108 80 24 00
+        E 168 90 2a 27
+        E 76 80 2a 00
+        E 356 90 2c 2e
+        E 76 80 2c 00
+        E 454 90 2a 2f
+        E 14 90 24 49
+        E 62 80 2a 00
+        E 46 80 24 00
+        E 310 90 2a 2f
+        E 42 90 26 4e
+        E 34 80 2a 00
+        E 42 80 26 00
+        E 406 90 2e 43
+        E 444 80 2e 00
+        E 2 90 24 55
+        E 0 90 2a 32
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 408 90 2a 2c
+        E 76 80 2a 00
+        E 358 90 2a 2f
+        E 40 90 26 4a
+        E 36 80 2a 00
+        E 40 80 26 00
+        E 134 90 24 46
+        E 108 80 24 00
+        E 168 90 2a 26
+        E 76 80 2a 00
+        E 362 90 2a 36
+        E 76 80 2a 00
+        E 444 90 2a 30
+        E 76 80 2a 00
+        E 142 90 26 23
+        E 76 80 26 00
+        E 138 90 2a 30
+        E 46 90 26 4f
+        E 30 80 2a 00
+        E 46 80 26 00
+        E 132 90 24 49
+        E 108 80 24 00
+        E 168 90 2e 45
+        E 442 80 2e 00
+        E 2 90 24 58
+        E 0 90 2a 35
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 406 90 2a 32
+        E 76 80 2a 00
+        E 356 90 2a 2e
+        E 44 90 26 4b
+        E 32 80 2a 00
+        E 44 80 26 00
+        E 134 90 24 44
+        E 108 80 24 00
+        E 172 90 2a 2b
+        E 76 80 2a 00
+        E 354 90 2c 2b
+        E 76 80 2c 00
+        E 450 90 2a 2d
+        E 16 90 24 48
+        E 60 80 2a 00
+        E 48 80 24 00
+        E 312 90 2a 30
+        E 40 90 26 51
+        E 36 80 2a 00
+        E 40 80 26 00
+        E 408 90 2e 43
+        E 442 80 2e 00
+        E 2 90 24 55
+        E 0 90 2a 36
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 408 90 2a 2c
+        E 76 80 2a 00
+        E 356 90 2a 2b
+        E 42 90 26 4e
+        E 34 80 2a 00
+        E 42 80 26 00
+        E 134 90 24 45
+        E 108 80 24 00
+        E 166 90 2a 24
+        E 76 80 2a 00
+        E 360 90 2a 38
+        E 76 80 2a 00
+        E 452 90 2a 30
+        E 76 80 2a 00
+        E 138 90 26 25
+        E 76 80 26 00
+        E 144 90 2a 31
+        E 40 90 26 4f
+        E 36 80 2a 00
+        E 40 80 26 00
+        E 132 90 24 48
+        E 108 80 24 00
+        E 164 90 2e 41
+        E 446 80 2e 00
+        E 2 90 24 56
+        E 0 90 2a 36
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 408 90 2a 32
+        E 76 80 2a 00
+        E 360 90 2a 31
+        E 38 90 26 4e
+        E 38 80 2a 00
+        E 38 80 26 00
+        E 134 90 24 45
+        E 108 80 24 00
+        E 172 90 2a 2b
+        E 76 80 2a 00
+        E 352 90 2c 2a
+        E 76 80 2c 00
+        E 448 90 2a 2d
+        E 20 90 24 47
+        E 56 80 2a 00
+        E 52 80 24 00
+        E 306 90 2a 30
+        E 46 90 26 4f
+        E 30 80 2a 00
+        E 46 80 26 00
+        E 404 90 2e 40
+        E 446 80 2e 00
+        E 2 90 24 56
+        E 0 90 2a 31
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 406 90 2a 2e
+        E 76 80 2a 00
+        E 358 90 2a 2a
+        E 42 90 26 4d
+        E 34 80 2a 00
+        E 42 80 26 00
+        E 134 90 24 45
+        E 108 80 24 00
+        E 170 90 2a 27
+        E 76 80 2a 00
+        E 360 90 2a 37
+        E 76 80 2a 00
+        E 446 90 2a 2e
+        E 76 80 2a 00
+        E 140 90 26 23
+        E 76 80 26 00
+        E 142 90 2a 32
+        E 42 90 26 51
+        E 34 80 2a 00
+        E 42 80 26 00
+        E 132 90 24 4a
+        E 108 80 24 00
+        E 166 90 2e 44
+        E 444 80 2e 00
+        E 2 90 24 54
+        E 0 90 2a 37
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 406 90 2a 2f
+        E 76 80 2a 00
+        E 358 90 2a 2f
+        E 42 90 26 4b
+        E 34 80 2a 00
+        E 42 80 26 00
+        E 134 90 24 44
+        E 108 80 24 00
+        E 172 90 2a 27
+        E 76 80 2a 00
+        E 350 90 2c 2b
+        E 76 80 2c 00
+        E 452 90 2a 2c
+        E 18 90 24 48
+        E 58 80 2a 00
+        E 50 80 24 00
+        E 308 90 2a 2f
+        E 44 90 26 4d
+        E 32 80 2a 00
+        E 44 80 26 00
+        E 408 90 2e 41
+        E 442 80 2e 00
+        E 2 90 24 57
+        E 108 80 24 00
+        E 3732 90 24 54
+        E 0 90 2a 35
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 406 90 2a 2f
+        E 76 80 2a 00
+        E 358 90 2a 2f
+        E 42 90 26 49
+        E 34 80 2a 00
+        E 42 80 26 00
+        E 134 90 24 42
+        E 108 80 24 00
+        E 172 90 2a 26
+        E 76 80 2a 00
+        E 358 90 2c 2a
+        E 76 80 2c 00
+        E 444 90 2a 2e
+        E 18 90 24 4a
+        E 58 80 2a 00
+        E 50 80 24 00
+        E 314 90 2a 2f
+        E 38 90 26 4f
+        E 38 80 2a 00
+        E 38 80 26 00
+        E 410 90 2e 42
+        E 440 80 2e 00
+        E 2 90 24 57
+        E 0 90 2a 34
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 412 90 2a 2e
+        E 76 80 2a 00
+        E 358 90 2a 2b
+        E 36 90 26 4b
+        E 40 80 2a 00
+        E 36 80 26 00
+        E 134 90 24 42
+        E 108 80 24 00
+        E 172 90 2a 27
+        E 76 80 2a 00
+        E 358 90 2a 35
+        E 76 80 2a 00
+        E 442 90 2a 32
+        E 76 80 2a 00
+        E 144 90 26 21
+        E 76 80 26 00
+        E 144 90 2a 30
+        E 40 90 26 4f
+        E 36 80 2a 00
+        E 40 80 26 00
+        E 132 90 24 48
+        E 108 80 24 00
+        E 166 90 2e 41
+        E 444 80 2e 00
+        E 2 90 24 57
+        E 0 90 2a 34
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 412 90 2a 2f
+        E 76 80 2a 00
+        E 358 90 2a 30
+        E 36 90 26 4b
+        E 40 80 2a 00
+        E 36 80 26 00
+        E 134 90 24 41
+        E 108 80 24 00
+        E 168 90 2a 27
+        E 76 80 2a 00
+        E 356 90 2c 2a
+        E 76 80 2c 00
+        E 454 90 2a 2e
+        E 14 90 24 47
+        E 62 80 2a 00
+        E 46 80 24 00
+        E 306 90 2a 2c
+        E 46 90 26 4f
+        E 30 80 2a 00
+        E 46 80 26 00
+        E 406 90 2e 40
+        E 444 80 2e 00
+        E 2 90 24 54
+        E 0 90 2a 31
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 404 90 2a 2e
+        E 76 80 2a 00
+        E 360 90 2a 2e
+        E 42 90 26 4d
+        E 34 80 2a 00
+        E 42 80 26 00
+        E 134 90 24 41
+        E 108 80 24 00
+        E 166 90 2a 25
+        E 76 80 2a 00
+        E 358 90 2a 35
+        E 76 80 2a 00
+        E 456 90 2a 2e
+        E 76 80 2a 00
+        E 136 90 26 24
+        E 76 80 26 00
+        E 142 90 2a 2f
+        E 42 90 26 4f
+        E 34 80 2a 00
+        E 42 80 26 00
+        E 132 90 24 4a
+        E 108 80 24 00
+        E 166 90 2e 42
+        E 444 80 2e 00
+        E 2 90 24 55
+        E 0 90 2a 34
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 408 90 2a 2d
+        E 76 80 2a 00
+        E 354 90 2a 2f
+        E 44 90 26 4b
+        E 32 80 2a 00
+        E 44 80 26 00
+        E 134 90 24 43
+        E 108 80 24 00
+        E 168 90 2a 2a
+        E 76 80 2a 00
+        E 362 90 2c 2b
+        E 76 80 2c 00
+        E 448 90 2a 2f
+        E 14 90 24 46
+        E 62 80 2a 00
+        E 46 80 24 00
+        E 308 90 2a 2c
+        E 44 90 26 4f
+        E 32 80 2a 00
+        E 44 80 26 00
+        E 412 90 2e 3f
+        E 438 80 2e 00
+        E 2 90 24 57
+        E 0 90 2a 33
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 412 90 2a 2a
+        E 76 80 2a 00
+        E 354 90 2a 2e
+        E 40 90 26 49
+        E 36 80 2a 00
+        E 40 80 26 00
+        E 134 90 24 42
+        E 108 80 24 00
+        E 166 90 2a 27
+        E 76 80 2a 00
+        E 364 90 2a 38
+        E 76 80 2a 00
+        E 448 90 2a 30
+        E 76 80 2a 00
+        E 138 90 26 21
+        E 76 80 26 00
+        E 142 90 2a 2f
+        E 42 90 26 4d
+        E 34 80 2a 00
+        E 42 80 26 00
+        E 132 90 24 49
+        E 108 80 24 00
+        E 166 90 2e 41
+        E 444 80 2e 00
+        E 2 90 24 57
+        E 0 90 2a 37
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 408 90 2a 2e
+        E 76 80 2a 00
+        E 360 90 2a 2e
+        E 38 90 26 4d
+        E 38 80 2a 00
+        E 38 80 26 00
+        E 134 90 24 43
+        E 108 80 24 00
+        E 170 90 2a 26
+        E 76 80 2a 00
+        E 360 90 2c 29
+        E 76 80 2c 00
+        E 446 90 2a 2e
+        E 16 90 24 47
+        E 60 80 2a 00
+        E 48 80 24 00
+        E 308 90 2a 2c
+        E 44 90 26 4d
+        E 32 80 2a 00
+        E 44 80 26 00
+        E 410 90 2e 3e
+        E 440 80 2e 00
+        E 2 90 24 53
+        E 0 90 2a 33
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 410 90 2a 2b
+        E 76 80 2a 00
+        E 354 90 2a 2c
+        E 42 90 26 4d
+        E 34 80 2a 00
+        E 42 80 26 00
+        E 134 90 24 44
+        E 108 80 24 00
+        E 164 90 2a 26
+        E 76 80 2a 00
+        E 362 90 2a 39
+        E 76 80 2a 00
+        E 450 90 2a 2f
+        E 76 80 2a 00
+        E 356 90 2a 30
+        E 44 90 26 50
+        E 32 80 2a 00
+        E 44 80 26 00
+        E 132 90 24 48
+        E 108 80 24 00
+        E 172 90 2e 41
+        E 438 80 2e 00
+        E 2 90 24 53
+        E 0 90 2a 34
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 410 90 2a 31
+        E 76 80 2a 00
+        E 352 90 2a 2f
+        E 44 90 26 4b
+        E 32 80 2a 00
+        E 44 80 26 00
+        E 134 90 24 42
+        E 108 80 24 00
+        E 166 90 2a 27
+        E 76 80 2a 00
+        E 362 90 2c 29
+        E 76 80 2c 00
+        E 448 90 2a 2d
+        E 16 90 24 48
+        E 60 80 2a 00
+        E 48 80 24 00
+        E 314 90 2a 2d
+        E 38 90 26 4e
+        E 38 80 2a 00
+        E 38 80 26 00
+        E 408 90 2e 42
+        E 442 80 2e 00
+        E 2 90 24 55
+        E 0 90 2a 33
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 404 90 2a 2d
+        E 76 80 2a 00
+        E 364 90 2a 2d
+        E 38 90 26 49
+        E 38 80 2a 00
+        E 38 80 26 00
+        E 134 90 24 42
+        E 108 80 24 00
+        E 172 90 2a 23
+        E 76 80 2a 00
+        E 356 90 2a 38
+        E 76 80 2a 00
+        E 448 90 2a 2f
+        E 76 80 2a 00
+        E 140 90 26 25
+        E 76 80 26 00
+        E 146 90 2a 32
+        E 38 90 26 4f
+        E 38 80 2a 00
+        E 38 80 26 00
+        E 132 90 24 46
+        E 108 80 24 00
+        E 172 90 2e 44
+        E 438 80 2e 00
+        E 2 90 24 53
+        E 0 90 2a 35
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 404 90 2a 2d
+        E 76 80 2a 00
+        E 362 90 2a 30
+        E 40 90 26 4c
+        E 36 80 2a 00
+        E 40 80 26 00
+        E 134 90 24 45
+        E 108 80 24 00
+        E 172 90 2a 27
+        E 76 80 2a 00
+        E 356 90 2c 2b
+        E 76 80 2c 00
+        E 444 90 2a 2e
+        E 20 90 24 4a
+        E 56 80 2a 00
+        E 52 80 24 00
+        E 312 90 2a 2c
+        E 40 90 26 4f
+        E 36 80 2a 00
+        E 40 80 26 00
+        E 406 90 2e 3f
+        E 444 80 2e 00
+        E 2 90 24 54
+        E 0 90 2a 35
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 406 90 2a 2a
+        E 76 80 2a 00
+        E 362 90 2a 2e
+        E 38 90 26 4a
+        E 38 80 2a 00
+        E 38 80 26 00
+        E 134 90 24 41
+        E 108 80 24 00
+        E 166 90 2a 27
+        E 76 80 2a 00
+        E 360 90 2a 38
+        E 76 80 2a 00
+        E 448 90 2a 31
+        E 76 80 2a 00
+        E 142 90 26 25
+        E 76 80 26 00
+        E 138 90 2a 30
+        E 46 90 26 50
+        E 30 80 2a 00
+        E 46 80 26 00
+        E 132 90 24 46
+        E 108 80 24 00
+        E 170 90 2e 42
+        E 440 80 2e 00
+        E 2 90 24 53
+        E 0 90 2a 37
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 412 90 2a 31
+        E 76 80 2a 00
+        E 352 90 2a 31
+        E 42 90 26 49
+        E 34 80 2a 00
+        E 42 80 26 00
+        E 134 90 24 43
+        E 108 80 24 00
+        E 170 90 2a 29
+        E 76 80 2a 00
+        E 352 90 2c 29
+        E 76 80 2c 00
+        E 450 90 2a 2d
+        E 20 90 24 4a
+        E 56 80 2a 00
+        E 52 80 24 00
+        E 308 90 2a 2e
+        E 44 90 26 4e
+        E 32 80 2a 00
+        E 44 80 26 00
+        E 412 90 2e 42
+        E 438 80 2e 00
+        E 2 90 24 55
+        E 0 90 2a 33
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 406 90 2a 2b
+        E 76 80 2a 00
+        E 362 90 2a 2b
+        E 38 90 26 4a
+        E 38 80 2a 00
+        E 38 80 26 00
+        E 134 90 24 41
+        E 108 80 24 00
+        E 164 90 2a 26
+        E 76 80 2a 00
+        E 366 90 2a 36
+        E 76 80 2a 00
+        E 450 90 2a 32
+        E 76 80 2a 00
+        E 136 90 26 21
+        E 76 80 26 00
+        E 138 90 2a 2f
+        E 46 90 26 4e
+        E 30 80 2a 00
+        E 46 80 26 00
+        E 132 90 24 48
+        E 108 80 24 00
+        E 166 90 2e 41
+        E 444 80 2e 00
+        E 2 90 24 54
+        E 0 90 2a 37
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 410 90 2a 2f
+        E 76 80 2a 00
+        E 352 90 2a 2d
+        E 44 90 26 4b
+        E 32 80 2a 00
+        E 44 80 26 00
+        E 134 90 24 42
+        E 108 80 24 00
+        E 168 90 2a 2a
+        E 76 80 2a 00
+        E 362 90 2c 2b
+        E 76 80 2c 00
+        E 450 90 2a 2d
+        E 12 90 24 48
+        E 64 80 2a 00
+        E 44 80 24 00
+        E 314 90 2a 2c
+        E 38 90 26 4e
+        E 38 80 2a 00
+        E 38 80 26 00
+        E 408 90 2e 3e
+        E 442 80 2e 00
+        E 2 90 24 53
+        E 0 90 2a 34
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 410 90 2a 29
+        E 76 80 2a 00
+        E 358 90 2a 2b
+        E 38 90 26 4a
+        E 38 80 2a 00
+        E 38 80 26 00
+        E 134 90 24 44
+        E 108 80 24 00
+        E 172 90 2a 23
+        E 76 80 2a 00
+        E 358 90 2a 38
+        E 76 80 2a 00
+        E 444 90 2a 2d
+        E 76 80 2a 00
+        E 356 90 2a 2d
+        E 46 90 26 4c
+        E 30 80 2a 00
+        E 46 80 26 00
+        E 132 90 24 47
+        E 108 80 24 00
+        E 168 90 2e 43
+        E 442 80 2e 00
+        E 2 90 24 53
+        E 0 90 2a 34
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 406 90 2a 2f
+        E 76 80 2a 00
+        E 360 90 2a 2e
+        E 40 90 26 4a
+        E 36 80 2a 00
+        E 40 80 26 00
+        E 134 90 24 42
+        E 108 80 24 00
+        E 166 90 2a 29
+        E 76 80 2a 00
+        E 360 90 2c 28
+        E 76 80 2c 00
+        E 448 90 2a 2c
+        E 18 90 24 48
+        E 58 80 2a 00
+        E 50 80 24 00
+        E 312 90 2a 2d
+        E 40 90 26 4e
+        E 36 80 2a 00
+        E 40 80 26 00
+        E 408 90 2e 3d
+        E 442 80 2e 00
+        E 2 90 24 54
+        E 0 90 2a 33
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 404 90 2a 29
+        E 76 80 2a 00
+        E 360 90 2a 2a
+        E 42 90 26 4c
+        E 34 80 2a 00
+        E 42 80 26 00
+        E 134 90 24 43
+        E 108 80 24 00
+        E 166 90 2e 3c
+        E 432 80 2e 00
+        E 0 90 2a 33
+        E 76 80 2a 00
+        E 452 90 2a 2c
+        E 76 80 2a 00
+        E 362 90 2a 30
+        E 40 90 26 4c
+        E 36 80 2a 00
+        E 40 80 26 00
+        E 132 90 24 46
+        E 108 80 24 00
+        E 172 90 2a 25
+        E 76 80 2a 00
+        E 364 90 24 51
+        E 0 90 2a 34
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 410 90 2a 2d
+        E 76 80 2a 00
+        E 354 90 2a 2c
+        E 42 90 26 4b
+        E 34 80 2a 00
+        E 42 80 26 00
+        E 134 90 24 43
+        E 108 80 24 00
+        E 172 90 2a 25
+        E 76 80 2a 00
+        E 358 90 2c 2a
+        E 76 80 2c 00
+        E 448 90 2a 2c
+        E 14 90 24 47
+        E 62 80 2a 00
+        E 46 80 24 00
+        E 306 90 2a 2d
+        E 46 90 26 4f
+        E 30 80 2a 00
+        E 46 80 26 00
+        E 412 90 2e 3f
+        E 438 80 2e 00
+        E 2 90 24 51
+        E 0 90 2a 32
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 404 90 2a 28
+        E 76 80 2a 00
+        E 358 90 2a 2a
+        E 44 90 26 47
+        E 32 80 2a 00
+        E 44 80 26 00
+        E 134 90 24 3f
+        E 108 80 24 00
+        E 164 90 2e 3d
+        E 438 80 2e 00
+        E 0 90 2a 37
+        E 76 80 2a 00
+        E 454 90 2a 2e
+        E 76 80 2a 00
+        E 354 90 2a 2f
+        E 42 90 26 4b
+        E 34 80 2a 00
+        E 42 80 26 00
+        E 132 90 24 43
+        E 108 80 24 00
+        E 172 90 2a 27
+        E 76 80 2a 00
+        E 364 90 24 53
+        E 0 90 2a 31
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 408 90 2a 2c
+        E 76 80 2a 00
+        E 360 90 2a 2d
+        E 38 90 26 46
+        E 38 80 2a 00
+        E 38 80 26 00
+        E 134 90 24 3e
+        E 108 80 24 00
+        E 166 90 2a 26
+        E 76 80 2a 00
+        E 358 90 2c 29
+        E 76 80 2c 00
+        E 450 90 2a 2d
+        E 18 90 24 43
+        E 58 80 2a 00
+        E 50 80 24 00
+        E 314 90 2a 29
+        E 38 90 26 4b
+        E 38 80 2a 00
+        E 38 80 26 00
+        E 412 90 2e 3d
+        E 438 80 2e 00
+        E 2 90 24 52
+        E 0 90 2a 2f
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 412 90 2a 2b
+        E 76 80 2a 00
+        E 358 90 2a 2b
+        E 36 90 26 48
+        E 40 80 2a 00
+        E 36 80 26 00
+        E 134 90 24 42
+        E 108 80 24 00
+        E 168 90 2e 3b
+        E 438 80 2e 00
+        E 0 90 2a 36
+        E 76 80 2a 00
+        E 448 90 2a 2d
+        E 76 80 2a 00
+        E 354 90 2a 2f
+        E 44 90 26 4b
+        E 32 80 2a 00
+        E 44 80 26 00
+        E 132 90 24 43
+        E 108 80 24 00
+        E 168 90 2a 27
+        E 76 80 2a 00
+        E 368 90 24 4f
+        E 0 90 2a 32
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 410 90 2a 29
+        E 76 80 2a 00
+        E 352 90 2a 2d
+        E 44 90 26 45
+        E 32 80 2a 00
+        E 44 80 26 00
+        E 134 90 24 40
+        E 108 80 24 00
+        E 172 90 2a 25
+        E 76 80 2a 00
+        E 356 90 2c 25
+        E 76 80 2c 00
+        E 446 90 2a 2c
+        E 18 90 24 42
+        E 58 80 2a 00
+        E 50 80 24 00
+        E 310 90 2a 2c
+        E 42 90 26 4c
+        E 34 80 2a 00
+        E 42 80 26 00
+        E 406 90 2e 3b
+        E 444 80 2e 00
+        E 2 90 24 53
+        E 0 90 2a 31
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 406 90 2a 2a
+        E 76 80 2a 00
+        E 364 90 2a 2a
+        E 36 90 26 48
+        E 40 80 2a 00
+        E 36 80 26 00
+        E 134 90 24 3e
+        E 108 80 24 00
+        E 168 90 2e 38
+        E 432 80 2e 00
+        E 0 90 2a 31
+        E 76 80 2a 00
+        E 450 90 2a 2b
+        E 76 80 2a 00
+        E 362 90 2a 2e
+        E 40 90 26 4c
+        E 36 80 2a 00
+        E 40 80 26 00
+        E 132 90 24 42
+        E 108 80 24 00
+        E 170 90 2a 24
+        E 76 80 2a 00
+        E 366 90 24 52
+        E 0 90 2a 30
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 404 90 2a 2b
+        E 76 80 2a 00
+        E 362 90 2a 2c
+        E 40 90 26 48
+        E 36 80 2a 00
+        E 40 80 26 00
+        E 134 90 24 3e
+        E 108 80 24 00
+        E 170 90 2a 22
+        E 76 80 2a 00
+        E 358 90 2c 25
+        E 76 80 2c 00
+        E 446 90 2a 2a
+        E 18 90 24 45
+        E 58 80 2a 00
+        E 50 80 24 00
+        E 314 90 2a 2a
+        E 38 90 26 49
+        E 38 80 2a 00
+        E 38 80 26 00
+        E 406 90 2e 39
+        E 444 80 2e 00
+        E 2 90 24 51
+        E 0 90 2a 2c
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 408 90 2a 26
+        E 76 80 2a 00
+        E 360 90 2a 25
+        E 38 90 26 45
+        E 38 80 2a 00
+        E 38 80 26 00
+        E 134 90 24 3e
+        E 108 80 24 00
+        E 170 90 2a 1e
+        E 76 80 2a 00
+        E 360 90 2a 33
+        E 76 80 2a 00
+        E 448 90 2a 29
+        E 76 80 2a 00
+        E 360 90 2a 2c
+        E 38 90 26 49
+        E 38 80 2a 00
+        E 38 80 26 00
+        E 132 90 24 45
+        E 108 80 24 00
+        E 164 90 2e 3c
+        E 446 80 2e 00
+        E 2 90 24 4d
+        E 0 90 2a 32
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 404 90 2a 28
+        E 76 80 2a 00
+        E 362 90 2a 29
+        E 40 90 26 44
+        E 36 80 2a 00
+        E 40 80 26 00
+        E 134 90 24 3b
+        E 108 80 24 00
+        E 168 90 2a 21
+        E 76 80 2a 00
+        E 356 90 2c 23
+        E 76 80 2c 00
+        E 456 90 2a 29
+        E 12 90 24 43
+        E 64 80 2a 00
+        E 44 80 24 00
+        E 310 90 2a 27
+        E 42 90 26 47
+        E 34 80 2a 00
+        E 42 80 26 00
+        E 404 90 2e 38
+        E 446 80 2e 00
+        E 2 90 24 50
+        E 0 90 2a 2b
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 408 90 2a 26
+        E 76 80 2a 00
+        E 362 90 2a 26
+        E 36 90 26 45
+        E 40 80 2a 00
+        E 36 80 26 00
+        E 134 90 24 3d
+        E 108 80 24 00
+        E 164 90 2a 20
+        E 76 80 2a 00
+        E 358 90 2a 31
+        E 76 80 2a 00
+        E 458 90 2a 2a
+        E 76 80 2a 00
+        E 352 90 2a 2a
+        E 44 90 26 4a
+        E 32 80 2a 00
+        E 44 80 26 00
+        E 132 90 24 41
+        E 108 80 24 00
+        E 166 90 2e 3e
+        E 444 80 2e 00
+        E 2 90 24 51
+        E 0 90 2a 2e
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 410 90 2a 27
+        E 76 80 2a 00
+        E 356 90 2a 26
+        E 40 90 26 42
+        E 36 80 2a 00
+        E 40 80 26 00
+        E 134 90 24 3e
+        E 108 80 24 00
+        E 172 90 2a 22
+        E 76 80 2a 00
+        E 354 90 2c 24
+        E 76 80 2c 00
+        E 454 90 2a 25
+        E 12 90 24 41
+        E 64 80 2a 00
+        E 44 80 24 00
+        E 308 90 2a 29
+        E 44 90 26 49
+        E 32 80 2a 00
+        E 44 80 26 00
+        E 406 90 2e 38
+        E 444 80 2e 00
+        E 2 90 24 50
+        E 0 90 2a 2d
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 404 90 2a 24
+        E 76 80 2a 00
+        E 360 90 2a 26
+        E 42 90 26 46
+        E 34 80 2a 00
+        E 42 80 26 00
+        E 134 90 24 3d
+        E 108 80 24 00
+        E 164 90 2a 1d
+        E 76 80 2a 00
+        E 360 90 2a 30
+        E 76 80 2a 00
+        E 448 90 2a 2b
+        E 76 80 2a 00
+        E 366 90 2a 29
+        E 38 90 26 4a
+        E 38 80 2a 00
+        E 38 80 26 00
+        E 132 90 24 40
+        E 108 80 24 00
+        E 166 90 2e 3d
+        E 444 80 2e 00
+        E 2 90 24 50
+        E 0 90 2a 2f
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 410 90 2a 26
+        E 76 80 2a 00
+        E 352 90 2a 29
+        E 44 90 26 41
+        E 32 80 2a 00
+        E 44 80 26 00
+        E 134 90 24 3c
+        E 108 80 24 00
+        E 172 90 2a 1e
+        E 76 80 2a 00
+        E 358 90 2c 24
+        E 76 80 2c 00
+        E 442 90 2a 25
+        E 20 90 24 3f
+        E 56 80 2a 00
+        E 52 80 24 00
+        E 314 90 2a 28
+        E 38 90 26 49
+        E 38 80 2a 00
+        E 38 80 26 00
+        E 404 90 2e 36
+        E 446 80 2e 00
+        E 2 90 24 4d
+        E 108 80 24 00
+        E 3732 90 24 4b
+        E 0 90 2a 2e
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 408 90 2a 26
+        E 76 80 2a 00
+        E 358 90 2a 29
+        E 40 90 26 40
+        E 36 80 2a 00
+        E 40 80 26 00
+        E 134 90 24 3b
+        E 108 80 24 00
+        E 172 90 2a 1d
+        E 76 80 2a 00
+        E 350 90 2c 24
+        E 76 80 2c 00
+        E 456 90 2a 25
+        E 14 90 24 41
+        E 62 80 2a 00
+        E 46 80 24 00
+        E 306 90 2a 24
+        E 46 90 26 48
+        E 30 80 2a 00
+        E 46 80 26 00
+        E 406 90 2e 37
+        E 444 80 2e 00
+        E 2 90 24 4a
+        E 0 90 2a 28
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 404 90 2a 22
+        E 76 80 2a 00
+        E 366 90 2a 21
+        E 36 90 26 40
+        E 40 80 2a 00
+        E 36 80 26 00
+        E 134 90 24 3c
+        E 108 80 24 00
+        E 166 90 2a 1b
+        E 76 80 2a 00
+        E 356 90 2a 2d
+        E 76 80 2a 00
+        E 458 90 2a 25
+        E 76 80 2a 00
+        E 350 90 2a 29
+        E 46 90 26 44
+        E 30 80 2a 00
+        E 46 80 26 00
+        E 132 90 24 3f
+        E 108 80 24 00
+        E 172 90 2e 3a
+        E 438 80 2e 00
+        E 2 90 24 4e
+        E 0 90 2a 2c
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 410 90 2a 26
+        E 76 80 2a 00
+        E 356 90 2a 27
+        E 40 90 26 42
+        E 36 80 2a 00
+        E 40 80 26 00
+        E 134 90 24 3c
+        E 108 80 24 00
+        E 170 90 2a 1d
+        E 76 80 2a 00
+        E 352 90 2c 24
+        E 76 80 2c 00
+        E 456 90 2a 25
+        E 14 90 24 3e
+        E 62 80 2a 00
+        E 46 80 24 00
+        E 314 90 2a 25
+        E 38 90 26 46
+        E 38 80 2a 00
+        E 38 80 26 00
+        E 410 90 2e 38
+        E 440 80 2e 00
+        E 2 90 24 4c
+        E 0 90 2a 29
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 408 90 2a 21
+        E 76 80 2a 00
+        E 362 90 2a 23
+        E 36 90 26 42
+        E 40 80 2a 00
+        E 36 80 26 00
+        E 134 90 24 38
+        E 108 80 24 00
+        E 170 90 2a 1c
+        E 76 80 2a 00
+        E 358 90 2a 2b
+        E 76 80 2a 00
+        E 450 90 2a 28
+        E 76 80 2a 00
+        E 352 90 2a 25
+        E 46 90 26 45
+        E 30 80 2a 00
+        E 46 80 26 00
+        E 132 90 24 3e
+        E 108 80 24 00
+        E 166 90 2e 36
+        E 444 80 2e 00
+        E 2 90 24 49
+        E 0 90 2a 2d
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 410 90 2a 25
+        E 76 80 2a 00
+        E 352 90 2a 23
+        E 44 90 26 43
+        E 32 80 2a 00
+        E 44 80 26 00
+        E 134 90 24 3a
+        E 108 80 24 00
+        E 166 90 2a 1c
+        E 76 80 2a 00
+        E 358 90 2c 22
+        E 76 80 2c 00
+        E 450 90 2a 22
+        E 18 90 24 3d
+        E 58 80 2a 00
+        E 50 80 24 00
+        E 314 90 2a 24
+        E 38 90 26 44
+        E 38 80 2a 00
+        E 38 80 26 00
+        E 410 90 2e 34
+        E 440 80 2e 00
+        E 2 90 24 4c
+        E 0 90 2a 28
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 412 90 2a 20
+        E 76 80 2a 00
+        E 352 90 2a 23
+        E 42 90 26 40
+        E 34 80 2a 00
+        E 42 80 26 00
+        E 134 90 24 39
+        E 108 80 24 00
+        E 168 90 2a 1a
+        E 76 80 2a 00
+        E 362 90 2a 2f
+        E 76 80 2a 00
+        E 444 90 2a 27
+        E 76 80 2a 00
+        E 356 90 2a 25
+        E 46 90 26 46
+        E 30 80 2a 00
+        E 46 80 26 00
+        E 132 90 24 3c
+        E 108 80 24 00
+        E 172 90 2e 38
+        E 438 80 2e 00
+        E 2 90 24 48
+        E 0 90 2a 29
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 408 90 2a 23
+        E 76 80 2a 00
+        E 360 90 2a 22
+        E 38 90 26 3e
+        E 38 80 2a 00
+        E 38 80 26 00
+        E 134 90 24 3a
+        E 108 80 24 00
+        E 166 90 2a 1d
+        E 76 80 2a 00
+        E 358 90 2c 1f
+        E 76 80 2c 00
+        E 448 90 2a 24
+        E 20 90 24 3c
+        E 56 80 2a 00
+        E 52 80 24 00
+        E 314 90 2a 21
+        E 38 90 26 42
+        E 38 80 2a 00
+        E 38 80 26 00
+        E 410 90 2e 36
+        E 440 80 2e 00
+        E 2 90 24 49
+        E 0 90 2a 2a
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 406 90 2a 22
+        E 76 80 2a 00
+        E 356 90 2a 21
+        E 44 90 26 3f
+        E 32 80 2a 00
+        E 44 80 26 00
+        E 134 90 24 3a
+        E 108 80 24 00
+        E 166 90 2a 1b
+        E 76 80 2a 00
+        E 360 90 2a 2a
+        E 76 80 2a 00
+        E 450 90 2a 24
+        E 76 80 2a 00
+        E 354 90 2a 25
+        E 46 90 26 42
+        E 30 80 2a 00
+        E 46 80 26 00
+        E 132 90 24 3b
+        E 108 80 24 00
+        E 168 90 2e 37
+        E 442 80 2e 00
+        E 2 90 24 48
+        E 0 90 2a 2c
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 408 90 2a 23
+        E 76 80 2a 00
+        E 354 90 2a 25
+        E 44 90 26 40
+        E 32 80 2a 00
+        E 44 80 26 00
+        E 134 90 24 36
+        E 108 80 24 00
+        E 166 90 2a 1d
+        E 76 80 2a 00
+        E 360 90 2c 1e
+        E 76 80 2c 00
+        E 450 90 2a 24
+        E 16 90 24 3d
+        E 60 80 2a 00
+        E 48 80 24 00
+        E 306 90 2a 21
+        E 46 90 26 42
+        E 30 80 2a 00
+        E 46 80 26 00
+        E 412 90 2e 35
+        E 438 80 2e 00
+        E 2 90 24 4a
+        E 0 90 2a 28
+        E 76 80 2a 00
+        E 32 80 24 00
+        E 406 90 2a 21
+        E 76 80 2a 00
+        E 356 90 2a 22
+        E 44 90 26 41
+        E 32 80 2a 00
+        E 44 80 26 00
+        E 134 90 24 38
+        E 108 80 24 00
+        E 164 90 2e 31
+        E 438 80 2e 00
+        E 0 90 2a 2b
+        E 76 80 2a 00
+        E 9534 90 24 4b
+        E 108 80 24 00
+        E 15252 90 24 47
+        E 108 80 24 00
+        E 15252 90 24 45
+        E 108 80 24 00
+        E 107412 b0 7b 00
+        CCINTERP 32
+        CHASE_CC_TAKEOFFS 1
+        GUID {47F73D23-F7AF-4CC9-B3B7-522D102C4888}
+        IGNTEMPO 0 120 4 4
+        SRCCOLOR 13
+        EVTFILTER 0 -1 -1 -1 -1 0 0 0 0 -1 -1 -1 -1 0 -1 0 -1 -1
+      >
+    >
+  >
+>

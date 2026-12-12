@@ -1,5 +1,6 @@
 #include "core/MidiFile.h"
 #include "core/Journey.h"
+#include "core/Foreground.h"
 #include "core/DrumTemplate.h"
 
 #include <algorithm>
@@ -149,6 +150,11 @@ void checkThematicMotif()
     const auto scale = scalePitchClasses(settings.root, settings.scale);
     const auto classic = composeEnsemble(preset, harmony, 0).layers[motif];
     const auto thematic = composeThematicMotif(preset, harmony, MotifStyle::classic, 0);
+    auto calm = preset;
+    calm.harmony.tension = 0;
+    const auto settled = composeThematicMotif(calm, harmony, MotifStyle::classic, 0);
+    check(std::ranges::none_of(settled.notes, [](const auto& n) { return n.expansionPitch >= 0; }),
+          "Zero Tension introduced new passing tones.");
     check(thematic.notes.size() == classic.notes.size(), "Thematic Motif changed the prepared note budget.");
     check(thematic.notes == composeThematicMotif(preset, harmony, MotifStyle::classic, 0).notes,
           "Thematic Motif did not reproduce the same take.");
@@ -228,12 +234,48 @@ void checkParticleReplies()
     check(renderEnsembleLayer(score, Layer::particles, highSpace, 64, withReplies)
           == renderEnsembleLayer(score, Layer::particles, highSpace, 64, baseline), "Replies leaked through high Space.");
     score.layers[motif] = {};
-    check(renderEnsembleLayer(score, Layer::particles, controls, 64, withReplies) == ordinary, "Particles replied to an absent Motif.");
+    const auto solo = renderEnsembleLayer(score, Layer::particles, controls, 64, baseline);
+    check(renderEnsembleLayer(score, Layer::particles, controls, 64, withReplies) == solo, "Particles replied to an absent Motif.");
+    check(solo.size() == ordinary.size(), "Coordination changed the number of Particle notes.");
+    for (std::size_t i = 0; i < solo.size(); ++i)
+        check(solo[i].tick == ordinary[i].tick && solo[i].pitch == ordinary[i].pitch && solo[i].velocity >= ordinary[i].velocity,
+              "Coordination changed Particle timing, pitch or raised the accompaniment.");
+}
+
+void checkForeground()
+{
+    PerformanceNote lead { 480, 840, 74, 55, 40, 70 };
+    lead.recallPitch = PerformanceNote::recallRest;
+    const auto track = indexNotes({ lead });
+    std::array parts { MotifPart { &track, motif }, MotifPart {} };
+    const auto trim = [&](Layer type, int tick, PerformanceControls controls = {}, JourneyBlock clock = {}) {
+        return foregroundTrim(parts, type, tick, 76, 60, controls, clock);
+    };
+    const int near = trim(Layer::particles, 480);
+    check(foregroundTrim(parts, Layer::particles, 480, 76, 12, {}, {}) == 4,
+          "A quiet supporting note lost more than a third of its velocity.");
+    check(near > 0 && trim(Layer::ethereal, 120) > 0 && trim(Layer::particles, 120) == 0
+          && trim(Layer::particles, 840) == 0 && trim(Layer::bass, 480) == 0,
+          "Foreground masking escaped its instrument or timing window.");
+    check(trim(Layer::particles, 480, { 39, 25, 50 }) == 0 && trim(Layer::particles, 480, { 55, 71, 50 }) == 0,
+          "An inaudible Motif reduced Particle velocity.");
+    parts[1] = parts[0];
+    check(trim(Layer::particles, 480) == near, "Multiple Motifs compounded the reduction.");
+    parts[1].density = 0;
+    parts[0].octave = -1;
+    check(trim(Layer::particles, 480) < near, "The actual Motif register did not affect spacing.");
+    parts[0].density = 0;
+    check(trim(Layer::particles, 480) == 0, "A silent slot occupied the foreground.");
+    parts[0].density = 100;
+    const JourneyBlock clock { 76, 100, 1.0 / ticksPerBeat, 84291 };
+    check(trim(Layer::particles, 480, {}, clock) == 0, "A Journey rest occupied the foreground.");
+    parts[0].locked = true;
+    check(trim(Layer::particles, 480, {}, clock) > 0, "A locked Motif lost its foreground.");
 }
 
 void checkThematicResolution()
 {
-    int recalled = 0, intact = 0, answers = 0;
+    int recalled = 0, intact = 0, answers = 0, approaches = 0, contrasts = 0;
     for (const auto& preset : ensemblePresets())
     {
         auto settings = preset.harmony;
@@ -250,6 +292,7 @@ void checkThematicResolution()
             const PerformanceControls controls { 100, 0, 100 };
             const auto events = renderEnsembleLayer(score, Layer::motif, controls, 64, { .journey = true });
             std::size_t event = 0;
+            int lastContrast = -24;
             for (std::size_t first = 0; first < notes.size();)
             {
                 const int anchor = notes[first].phraseStart;
@@ -271,6 +314,14 @@ void checkThematicResolution()
                 const auto key = static_cast<unsigned>(anchor / ticksPerBar);
                 const auto gate = journeyNote(Layer::motif, motif, 84291, key, progress, false);
                 const bool recall = progress >= 0.65 && notes[first].recallPitch >= 0;
+                if (notes[first].recallPitch >= 0 && (notes[first + 1].recallPitch - notes[first].recallPitch)
+                    * (notes[1].pitch - notes[0].pitch) < 0)
+                {
+                    const int bar = anchor / ticksPerBar;
+                    check(bar >= 24 && bar - lastContrast >= 24, "The contrasting turn returned too soon.");
+                    lastContrast = bar;
+                    contrasts += recall && gate.play;
+                }
                 if (gate.play && progress >= 0.65 && size >= 4)
                     recall ? ++recalled : ++intact;
                 for (auto i = first; i < next; ++i)
@@ -280,7 +331,16 @@ void checkThematicResolution()
                     check(locked.play && locked.pitchOverride < 0, "Journey altered a locked Motif.");
                     if (!gate.play || (recall && i >= first + 2 && i + 1 < next))
                         continue;
-                    const int pitch = recall ? note.recallPitch : performancePitch(note, controls);
+                    int pitch = recall ? note.recallPitch : performancePitch(note, controls);
+                    if (journeyPhase(progress) == JourneyPhase::expansion && note.expansionPitch >= 0)
+                    {
+                        const auto chord = std::prev(std::ranges::upper_bound(harmony.chords, static_cast<int>(key),
+                                                                             {}, &ChordSpan::startBar));
+                        pitch = note.expansionPitch;
+                        check(i + 2 == next && !containsPitch(chord->chord.pitchClasses, pitch)
+                              && std::abs(pitch - notes[i + 1].pitch) <= 2, "Unresolved Expansion colour.");
+                        ++approaches;
+                    }
                     check(pitch >= layerRoutes[motif].low && pitch <= layerRoutes[motif].high && containsPitch(scale, pitch),
                           "Journey recall left the Motif register or scale.");
                     if (size >= 3 && i + 1 == next)
@@ -300,6 +360,7 @@ void checkThematicResolution()
         }
     }
     check(recalled && intact && answers, "Expected recalls, complete statements and delayed answers.");
+    check(approaches && contrasts, "Journey lacked harmonic approaches or contrasting returns.");
 }
 
 void checkHiHatPulse()
@@ -549,6 +610,7 @@ int main()
         checkThematicMotif();
         checkThematicResolution();
         checkParticleReplies();
+        checkForeground();
         checkHiHatPulse();
         checkDrumPhrasing();
         checkRhythmPresets();
