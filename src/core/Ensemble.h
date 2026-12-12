@@ -95,8 +95,14 @@ struct PerformanceNote
     int minimumEvolution = 0;
     int minimumDensity = 0; // Hat subdivisions use a threshold instead of per-note thinning.
     bool importedDrumHit = false;
+    int phraseStart = -1; // A shared gate for all notes in an explicitly planned Motif phrase.
     bool operator==(const PerformanceNote&) const = default;
 };
+
+inline int motifPhraseStart(const PerformanceNote& note) noexcept
+{
+    return note.phraseStart >= 0 ? note.phraseStart : note.start - note.start % ticksPerBar;
+}
 
 // A negative pitch means the controls leave this note silent.
 int performancePitch(const PerformanceNote& note, const PerformanceControls& controls) noexcept;
@@ -117,6 +123,22 @@ struct LayerScore
     int longestNote = 0;
 };
 
+// A reply borrows an existing Particle attack, including its timing and duration.
+inline constexpr int particleReplyVelocityTrim = 6;
+class ParticleReplies
+{
+public:
+    void hearMotif(const LayerScore&, std::size_t index, std::int64_t tick, int pitch) noexcept;
+    int pitchFor(const PerformanceNote& particle, std::int64_t tick, int pitch, int space,
+                 const std::vector<ChordSpan>&) const noexcept;
+    void answered(std::int64_t tick) noexcept;
+
+private:
+    int motifPitch = -1;
+    std::int64_t motifEnd = 0;
+    std::int64_t nextReply = 0;
+};
+
 struct EnsembleScore
 {
     int totalTicks;
@@ -127,6 +149,7 @@ struct EnsembleScore
 EnsembleScore composeEnsemble(const Preset& preset, int bars, int variation = 0);
 EnsembleScore composeEnsemble(const Preset& preset, const Composition& harmony, int variation);
 LayerScore composeMotifStyle(const Preset&, const Composition&, MotifStyle, int take);
+LayerScore composeThematicMotif(const Preset&, const Composition&, MotifStyle, int take);
 LayerScore composePulseStyle(const Preset&, const Composition&, PulseStyle, int take);
 LayerScore composeDrumGroove(const Preset& preset, int totalTicks, DrumGroove groove);
 LayerScore indexNotes(std::vector<PerformanceNote> notes);

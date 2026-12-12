@@ -67,6 +67,8 @@ private:
     juce::ToggleButton showConductor { "Conductor" };
     juce::ToggleButton journey { "Journey mode" };
     juce::ToggleButton ccEnabled { "CC modulation" };
+    juce::ToggleButton thematicMotif { "Thematic" };
+    juce::ToggleButton particleReplies { "Reply to Motif" };
     std::array<OrbitalRow, orbitalSlots> slots;
     std::array<juce::Label, 5> macroLabels;
     std::array<juce::Slider, 5> macroSliders;
@@ -80,6 +82,7 @@ private:
     std::unique_ptr<ComboAttachment> motifStyleAttachment, pulseStyleAttachment;
     std::unique_ptr<ButtonAttachment> generateAttachment, ccAttachment, enabledAttachment, soloAttachment, lockAttachment,
                                       ccEnabledAttachment, motionAttachment, journeyAttachment;
+    std::unique_ptr<ButtonAttachment> thematicMotifAttachment, particleRepliesAttachment;
     std::unique_ptr<SliderAttachment> seedAttachment, journeyMinutesAttachment;
     std::array<std::unique_ptr<SliderAttachment>, 3> macroAttachments;
     std::array<std::unique_ptr<HarmonyMacroAttachment>, 2> harmonyMacroAttachments;

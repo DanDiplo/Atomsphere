@@ -36,6 +36,8 @@ void printUsage()
         << "      [--bars 128] [--bpm 64] [--energy 55] [--space 25] [--evolution 50]\n"
         << "      [--rhythm submerged|after-hours|emergence] [--drums \"Four on the Floor\"]\n"
         << "      [--drum-template loop.mid]\n"
+        << "      [--motif-style \"Short phrases\"] [--pulse-style Triplet]\n"
+        << "      [--motif-take 1] [--pulse-take 1] [--thematic-motif] [--particle-replies]\n"
         << "      [--journey] [--report rhythm.csv] [--seed N]\n"
         << "  atomsphere_cli simulate --report metrics.csv [--seeds 100] [--all-scales] [options]\n\n"
         << "  --key D             Root name (C through B, # or b accepted)\n"
@@ -333,11 +335,23 @@ void generateEnsemble(int argc, char** argv)
     const RhythmPreset* rhythm = nullptr;
     std::optional<DrumGroove> drums;
     std::optional<std::uint32_t> seed;
+    MotifStyle motifStyle = MotifStyle::classic;
+    PulseStyle pulseStyle = PulseStyle::classic;
+    int motifTake = 1, pulseTake = 1;
+    bool thematicMotif = false;
     EnsembleExport options;
+    const auto styleIndex = [](std::string_view name, std::span<const char* const> names) {
+        const auto found = std::ranges::find(names, name, [](const char* value) { return std::string_view(value); });
+        if (found == names.end())
+            throw std::invalid_argument("Unknown melodic style " + std::string(name));
+        return found - names.begin();
+    };
     for (int i = 2; i < argc; ++i)
     {
         const std::string_view option = argv[i];
         if (option == "--journey") { options.journey = true; continue; }
+        if (option == "--thematic-motif") { thematicMotif = true; continue; }
+        if (option == "--particle-replies") { options.particleReplies = true; continue; }
         if (i + 1 == argc)
             throw std::invalid_argument("Missing value for " + std::string(option));
         const std::string_view value = argv[++i];
@@ -350,6 +364,10 @@ void generateEnsemble(int argc, char** argv)
         else if (option == "--energy")    controls.energy = number<int>(value, option);
         else if (option == "--space")     controls.space = number<int>(value, option);
         else if (option == "--evolution") controls.evolution = number<int>(value, option);
+        else if (option == "--motif-style") motifStyle = static_cast<MotifStyle>(styleIndex(value, motifStyleNames));
+        else if (option == "--pulse-style") pulseStyle = static_cast<PulseStyle>(styleIndex(value, pulseStyleNames));
+        else if (option == "--motif-take") motifTake = number<int>(value, option);
+        else if (option == "--pulse-take") pulseTake = number<int>(value, option);
         else if (option == "--rhythm")
         {
             const auto match = std::ranges::find(rhythmPresets, value, &RhythmPreset::id);
@@ -386,6 +404,8 @@ void generateEnsemble(int argc, char** argv)
         throw std::invalid_argument("The drum template and output must use different paths.");
     if (bpm < 20 || bpm > 240)
         throw std::invalid_argument("Use 20 to 240 BPM.");
+    if (motifTake < 1 || motifTake > orbitalVariations || pulseTake < 1 || pulseTake > orbitalVariations)
+        throw std::invalid_argument("Motif and Pulse takes must be 1 to 3.");
     for (const int value : { controls.energy, controls.space, controls.evolution })
         if (value < 0 || value > 100)
             throw std::invalid_argument("Energy, Space and Evolution must be in the range 0 to 100.");
@@ -397,11 +417,25 @@ void generateEnsemble(int argc, char** argv)
         palette.harmony.seed = *seed;
         options.journeySeed = *seed;
     }
-    auto score = composeEnsemble(palette, bars);
+    palette.harmony.bars = bars;
+    const auto harmony = compose(palette.harmony);
+    auto score = composeEnsemble(palette, harmony, 0);
+    auto& motif = score.layers[static_cast<std::size_t>(Layer::motif)];
+    auto& pulse = score.layers[static_cast<std::size_t>(Layer::pulse)];
+    if (thematicMotif)
+        motif = composeThematicMotif(palette, harmony, motifStyle, motifTake - 1);
+    else if (motifStyle != MotifStyle::classic)
+        motif = composeMotifStyle(palette, harmony, motifStyle, motifTake - 1);
+    else if (motifTake != 1)
+        motif = std::move(composeEnsemble(palette, harmony, motifTake - 1).layers[static_cast<std::size_t>(Layer::motif)]);
+    if (pulseStyle != PulseStyle::classic)
+        pulse = composePulseStyle(palette, harmony, pulseStyle, pulseTake - 1);
+    else if (pulseTake != 1)
+        pulse = std::move(composeEnsemble(palette, harmony, pulseTake - 1).layers[static_cast<std::size_t>(Layer::pulse)]);
     if (rhythm != nullptr)
     {
         if (rhythm->bass != BassStyle::dub)
-            score.layers[static_cast<std::size_t>(Layer::bass)] = std::move(composeEnsemble(palette, bars,
+            score.layers[static_cast<std::size_t>(Layer::bass)] = std::move(composeEnsemble(palette, harmony,
                 static_cast<int>(rhythm->bass)).layers[static_cast<std::size_t>(Layer::bass)]);
         if (drumMidi.empty())
             score.layers[static_cast<std::size_t>(Layer::drums)] = composeDrumGroove(palette, score.totalTicks, drums.value_or(rhythm->drums));

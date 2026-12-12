@@ -100,6 +100,10 @@ Select an Orbital in the editor to set its generator, MIDI channel, enable, solo
 
 **Motif** offers **Short phrases**, **Long phrases**, and **Call and response**. **Pulse** offers **Straight**, **Triplet**, and **Syncopated**. Each style has three takes. **Regenerate** plays the next take in the selected style, and **Classic** gives you the three original versions. The **Variation** automation parameter and Conductor target select the take for these two Orbitals.
 
+Enable **Thematic** in a Motif Orbital to hear short echoes of its theme, alternate endings, and occasional longer final notes. The [15-minute REAPER comparison](examples/Atomsphere-Motif-AB.rpp) lets you hear Classic, the first Thematic version, and Thematic with longer endings over the same backing.
+
+Enable **Reply to Motif** in the Particles Orbital settings to let an existing Particle note occasionally echo a Motif ending an octave higher and a little quieter. The [Particle replies REAPER A/B](examples/Atomsphere-Particle-Replies-AB.rpp) opens at the marked comparison. Press `T` on the selected Particles item to switch takes.
+
 The three included presets each supply a score that repeats after 512 four-beat bars. **Energy** changes decorative activity, **Space** leaves longer gaps, and **Evolution** changes selected motif and particle pitches.
 
 The [six-Orbital Dorian Drift MIDI example](examples/Atomsphere-Dorian-Drift-Six-Orbitals.mid) contains eight minutes at 64 BPM. Import it as separate tracks with the file tempo, or set the project to 64 BPM first. The CLI's `ensemble` command exports the default six-slot layout.

@@ -176,6 +176,10 @@ OrbitalEditor::OrbitalEditor(juce::AudioProcessor& processor, juce::AudioProcess
         addAndMakeVisible(*box);
     addChildComponent(motifStyle);
     addChildComponent(pulseStyle);
+    addChildComponent(thematicMotif);
+    thematicMotif.setTooltip("Develop this take with occasional fragments, alternate endings and held tones across chord changes.");
+    addChildComponent(particleReplies);
+    particleReplies.setTooltip("Occasionally use an existing Particle note to answer a Motif phrase.");
     for (auto* button : { &generate, &cc, &enabled, &solo, &locked, &ccEnabled, &details, &reducedMotion, &journey, &showConductor })
         addAndMakeVisible(*button);
     for (auto* button : { &regenerate, &rhythmPreset, &drumKit, &drumTemplateButton, &genesisButton, &rollSeed, &captureButton, &saveUniverse, &openUniverse, &helpButton })
@@ -472,6 +476,10 @@ void OrbitalEditor::refreshVariationControls()
     drumGroove.setEnabled(editable);
     motifStyle.setEnabled(editable);
     pulseStyle.setEnabled(editable);
+    thematicMotif.setEnabled(editable);
+    thematicMotif.setVisible(showingDetails && isMotif);
+    particleReplies.setEnabled(editable);
+    particleReplies.setVisible(showingDetails && generator == Layer::particles);
     motifStyle.setVisible(showingDetails && isMotif);
     pulseStyle.setVisible(showingDetails && isPulse);
     variation.setVisible(showingDetails && !isDrums && !hasMelodicStyle);
@@ -690,6 +698,8 @@ void OrbitalEditor::bindSlot(std::size_t slot)
     variationAttachment.reset();
     motifStyleAttachment.reset();
     pulseStyleAttachment.reset();
+    thematicMotifAttachment.reset();
+    particleRepliesAttachment.reset();
     enabledAttachment.reset();
     soloAttachment.reset();
     lockAttachment.reset();
@@ -708,6 +718,8 @@ void OrbitalEditor::bindSlot(std::size_t slot)
     variationAttachment = std::make_unique<ComboAttachment>(state, parameterId(slot, Setting::variation), variation);
     motifStyleAttachment = std::make_unique<ComboAttachment>(state, parameterId(slot, Setting::motifStyle), motifStyle);
     pulseStyleAttachment = std::make_unique<ComboAttachment>(state, parameterId(slot, Setting::pulseStyle), pulseStyle);
+    thematicMotifAttachment = std::make_unique<ButtonAttachment>(state, parameterId(slot, Setting::thematicMotif), thematicMotif);
+    particleRepliesAttachment = std::make_unique<ButtonAttachment>(state, parameterId(slot, Setting::particleReplies), particleReplies);
     enabledAttachment = std::make_unique<ButtonAttachment>(state, parameterId(slot, Setting::enabled), enabled);
     soloAttachment = std::make_unique<ButtonAttachment>(state, parameterId(slot, Setting::solo), solo);
     lockAttachment = std::make_unique<ButtonAttachment>(state, parameterId(slot, Setting::locked), locked);
@@ -1041,6 +1053,8 @@ void OrbitalEditor::layoutControls(juce::Rectangle<int> area)
     auto rhythmRow = routing.removeFromTop(rowHeight);
     regenerate.setBounds(rhythmRow.removeFromLeft(rhythmRow.getWidth() / 2).reduced(2));
     rhythmPreset.setBounds(rhythmRow.reduced(2));
+    thematicMotif.setBounds(routing.removeFromTop(rowHeight).reduced(2));
+    particleReplies.setBounds(thematicMotif.getBounds());
     for (std::size_t i = 0; i < settingSliders.size(); ++i)
     {
         auto row = voicing.removeFromTop(rowHeight);

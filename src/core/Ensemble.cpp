@@ -346,6 +346,83 @@ std::vector<PerformanceNote> styledMotif(const Preset& preset, const Composition
     return notes;
 }
 
+std::vector<PerformanceNote> developMotif(const Preset& preset, const Composition& harmony,
+                                          const std::vector<PerformanceNote>& theme, int take)
+{
+    const auto scale = scalePitchClasses(preset.harmony.root, preset.harmony.scale);
+    const auto& route = layerRoutes[static_cast<std::size_t>(Layer::motif)];
+    constexpr int extraEndingTicks = ticksPerBeat / 2;
+    const auto chordTones = [&](int bar) {
+        return static_cast<PitchClasses>(chordAt(harmony.chords, bar).pitchClasses & scale);
+    };
+    std::vector<PerformanceNote> notes;
+    notes.reserve(theme.size());
+    for (std::size_t first = 0, phrase = 0; first < theme.size(); ++phrase)
+    {
+        const int start = motifPhraseStart(theme[first]);
+        const int bar = start / ticksPerBar;
+        auto next = first + 1;
+        while (next < theme.size() && motifPhraseStart(theme[next]) == start)
+            ++next;
+        const int nextBar = next == theme.size() ? harmony.totalTicks / ticksPerBar : theme[next].start / ticksPerBar;
+        const auto phase = (phrase + static_cast<unsigned>(take)) % 4;
+        const bool split = phrase > 0 && next < theme.size() && next - first >= 4 && nextBar - bar >= 7 && phase <= 1;
+        const auto statementEnd = split ? next - 2 : next;
+        for (auto i = first; i < statementEnd; ++i)
+        {
+            auto note = theme[i];
+            note.phraseStart = start;
+            if (!split && phrase > 0 && i == next - 1)
+            {
+                const auto tones = chordTones(bar);
+                const int boundary = (bar + 1) * ticksPerBar;
+                if (phase == 2 && i > first)
+                {
+                    const int direction = theme[i - 1].pitch > note.pitch ? -1 : 1;
+                    note.pitch = nearestPitch(note.pitch + direction * 4, route.low, route.high, tones, tones);
+                    note.velocity = std::max(1, note.velocity - 4);
+                    note.end = std::min(note.end + extraEndingTicks, boundary);
+                }
+                if (phase == 3 && bar + 1 < nextBar && &chordAt(harmony.chords, bar + 1) != &chordAt(harmony.chords, bar))
+                {
+                    const auto shared = static_cast<PitchClasses>(tones & chordTones(bar + 1));
+                    if (shared != 0)
+                    {
+                        note.pitch = nearestPitch(note.pitch, route.low, route.high, shared, shared);
+                        note.end = boundary + ticksPerBeat / 3;
+                    }
+                }
+            }
+            notes.push_back(note);
+        }
+        if (split)
+        {
+            const int replyBar = bar + (nextBar - bar) / 2;
+            const auto tones = chordTones(replyBar);
+            const auto anchor = nearestPitch(theme[first].pitch, route.low, route.high, tones, tones);
+            for (auto i = first; i < first + 2; ++i)
+            {
+                auto note = theme[i];
+                const auto& replaced = theme[next - 2 + (i - first)];
+                const int duration = std::min(note.end - note.start, replaced.end - replaced.start);
+                note.pitch = nearestPitch(anchor + note.pitch - theme[first].pitch, route.low, route.high,
+                                          i == first ? tones : scale, tones);
+                note.start += (replyBar - bar) * ticksPerBar;
+                note.end = note.start + duration;
+                if (i == first + 1)
+                    note.end = std::min(note.end + extraEndingTicks, (replyBar + 1) * ticksPerBar);
+                note.velocity = std::max(1, note.velocity - 10);
+                note.maximumSpace = std::min(note.maximumSpace, 68);
+                note.evolutionThreshold = 101;
+                note.phraseStart = replyBar * ticksPerBar;
+                notes.push_back(note);
+            }
+        }
+        first = next;
+    }
+    return notes;
+}
+
 std::vector<PerformanceNote> styledPulse(const Preset& preset, const Composition& harmony, PulseStyle style, int take)
 {
     // Each row is one take on the same rhythmic grid.
@@ -435,6 +512,33 @@ LayerScore indexNotes(std::vector<PerformanceNote> notes)
     return score;
 }
 
+void ParticleReplies::hearMotif(const LayerScore& motif, std::size_t index, std::int64_t tick, int pitch) noexcept
+{
+    const auto& note = motif.notes[index];
+    const auto phrase = motifPhraseStart(note);
+    const bool endsStatement = index >= 2 && motifPhraseStart(motif.notes[index - 2]) == phrase
+        && (index + 1 == motif.notes.size() || motifPhraseStart(motif.notes[index + 1]) != phrase);
+    motifPitch = endsStatement ? pitch : -1;
+    motifEnd = tick + note.end - note.start;
+}
+
+int ParticleReplies::pitchFor(const PerformanceNote& particle, std::int64_t tick, int pitch, int space,
+                              const std::vector<ChordSpan>& chords) const noexcept
+{
+    const auto gap = tick - motifEnd;
+    if (motifPitch < 0 || space > 68 || tick < nextReply || gap < ticksPerBeat / 2 || gap > 4 * ticksPerBeat)
+        return -1;
+    const int reply = motifPitch + 12;
+    const auto& chord = chordAt(chords, particle.start / ticksPerBar);
+    return reply != pitch && containsPitch(chord.pitchClasses, reply) ? reply : -1;
+}
+
+void ParticleReplies::answered(std::int64_t tick) noexcept
+{
+    motifPitch = -1;
+    nextReply = tick + 8 * ticksPerBar;
+}
+
 std::span<const Preset> ensemblePresets()
 {
     return presets;
@@ -462,6 +566,19 @@ LayerScore composeMotifStyle(const Preset& preset, const Composition& harmony, M
         || static_cast<std::size_t>(style) >= motifStyleNames.size())
         throw std::invalid_argument("Unknown Motif style or take.");
     return indexNotes(styledMotif(preset, harmony, style, take));
+}
+
+LayerScore composeThematicMotif(const Preset& preset, const Composition& harmony, MotifStyle style, int take)
+{
+    if (take < 0 || take >= orbitalVariations || static_cast<std::size_t>(style) >= motifStyleNames.size())
+        throw std::invalid_argument("Unknown Motif style or take.");
+    if (style == MotifStyle::classic)
+    {
+        auto performance = preset;
+        performance.harmony.seed ^= static_cast<std::uint32_t>(take) * 0x9e3779b9u;
+        return indexNotes(developMotif(preset, harmony, motifNotes(performance, harmony), take));
+    }
+    return indexNotes(developMotif(preset, harmony, styledMotif(preset, harmony, style, take), take));
 }
 
 LayerScore composePulseStyle(const Preset& preset, const Composition& harmony, PulseStyle style, int take)

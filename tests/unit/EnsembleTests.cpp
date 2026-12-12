@@ -140,6 +140,97 @@ void checkMelodicStyles()
     }
 }
 
+void checkThematicMotif()
+{
+    const auto& preset = ensemblePresets()[1];
+    auto settings = preset.harmony;
+    settings.bars = 240;
+    const auto harmony = compose(settings);
+    const auto scale = scalePitchClasses(settings.root, settings.scale);
+    const auto classic = composeEnsemble(preset, harmony, 0).layers[motif];
+    const auto thematic = composeThematicMotif(preset, harmony, MotifStyle::classic, 0);
+    check(thematic.notes.size() == classic.notes.size(), "Thematic Motif changed the prepared note budget.");
+    check(thematic.notes == composeThematicMotif(preset, harmony, MotifStyle::classic, 0).notes,
+          "Thematic Motif did not reproduce the same take.");
+    check(thematic.notes != composeThematicMotif(preset, harmony, MotifStyle::classic, 1).notes,
+          "Regeneration did not change the thematic take.");
+    const auto classicStarts = [&](int tick) {
+        return std::ranges::any_of(classic.notes, [tick](const auto& note) { return motifPhraseStart(note) == tick; });
+    };
+    const auto echo = std::ranges::find_if(thematic.notes, [&](const auto& note) { return !classicStarts(note.phraseStart); });
+    check(echo != thematic.notes.end() && std::next(echo) != thematic.notes.end(), "Missing thematic echo.");
+    const auto& echoEnding = *std::next(echo);
+    check(echoEnding.phraseStart == echo->phraseStart && echoEnding.end - echoEnding.start > echo->end - echo->start
+          && echoEnding.end <= echo->phraseStart + ticksPerBar, "A thematic echo must linger on its last note within the bar.");
+    check(std::ranges::any_of(thematic.notes, [&](const auto& note) {
+        const auto original = std::ranges::lower_bound(classic.notes, note.start, {}, &PerformanceNote::start);
+        return original != classic.notes.end() && original->start == note.start && original->end < note.end
+            && note.end <= note.phraseStart + ticksPerBar;
+    }), "No full thematic phrase ended with an extended note.");
+    for (std::size_t style = 0; style < motifStyleNames.size(); ++style)
+        for (int take = 0; take < orbitalVariations; ++take)
+        {
+            const auto part = composeThematicMotif(preset, harmony, static_cast<MotifStyle>(style), take);
+            int previousEnd = 0;
+            for (const auto& note : part.notes)
+            {
+                check(note.start >= previousEnd && note.end > note.start && note.end <= harmony.totalTicks,
+                      "Thematic Motif overlaps a note or leaves the score.");
+                check(note.phraseStart >= 0 && note.phraseStart <= note.start && containsPitch(scale, note.pitch)
+                      && containsPitch(scale, performancePitch(note, { 100, 0, 100 })), "Invalid thematic note or phrase anchor.");
+                if (note.end > note.phraseStart + ticksPerBar)
+                {
+                    const int nextBar = note.phraseStart / ticksPerBar + 1;
+                    const auto next = std::ranges::lower_bound(harmony.chords, nextBar, {}, &ChordSpan::startBar);
+                    check(next != harmony.chords.end() && next->startBar == nextBar
+                          && containsPitch(next->chord.pitchClasses, note.pitch)
+                          && containsPitch(std::prev(next)->chord.pitchClasses, note.pitch),
+                          "A held thematic note was not common to both chords.");
+                }
+                previousEnd = note.end;
+            }
+        }
+}
+
+void checkParticleReplies()
+{
+    const auto& preset = ensemblePresets()[1];
+    auto settings = preset.harmony;
+    settings.bars = 240;
+    const auto harmony = compose(settings);
+    auto score = composeEnsemble(preset, harmony, 0);
+    score.layers[motif] = composeThematicMotif(preset, harmony, MotifStyle::classic, 0);
+    const PerformanceControls controls { 71, 45, 45 };
+    const EnsembleExport baseline { .journey = true };
+    const EnsembleExport withReplies { .journey = true, .particleReplies = true };
+    const auto ordinary = renderEnsembleLayer(score, Layer::particles, controls, 64, baseline);
+    const auto answered = renderEnsembleLayer(score, Layer::particles, controls, 64, withReplies);
+    check(answered != ordinary && answered.size() == ordinary.size(), "Replies must repurpose existing Particle notes.");
+    const auto audibleMotif = renderEnsembleLayer(score, Layer::motif, controls, 64, baseline);
+    int previousReply = -8 * ticksPerBar;
+    for (std::size_t i = 0; i < answered.size(); ++i)
+    {
+        const auto& event = answered[i];
+        check(event.tick == ordinary[i].tick && (event.velocity > 0) == (ordinary[i].velocity > 0),
+              "A Particle reply changed the attack or release timing.");
+        if (event == ordinary[i] || event.velocity == 0)
+            continue;
+        const auto ending = std::ranges::lower_bound(audibleMotif, event.tick, {}, &MidiEvent::tick);
+        check(ending != audibleMotif.begin(), "Particles replied before Motif played.");
+        const auto& lead = *std::prev(ending);
+        check(lead.velocity == 0 && event.pitch == lead.pitch + 12 && event.velocity < ordinary[i].velocity
+              && event.tick - lead.tick >= ticksPerBeat / 2 && event.tick - lead.tick <= 4 * ticksPerBeat
+              && event.tick - previousReply >= 8 * ticksPerBar, "A Particle reply broke the phrase or spacing rules.");
+        previousReply = event.tick;
+    }
+    check(renderEnsembleLayer(score, Layer::motif, controls, 64, withReplies) == audibleMotif, "Replies modified Motif.");
+    const PerformanceControls highSpace { 71, 75, 45 };
+    check(renderEnsembleLayer(score, Layer::particles, highSpace, 64, withReplies)
+          == renderEnsembleLayer(score, Layer::particles, highSpace, 64, baseline), "Replies leaked through high Space.");
+    score.layers[motif] = {};
+    check(renderEnsembleLayer(score, Layer::particles, controls, 64, withReplies) == ordinary, "Particles replied to an absent Motif.");
+}
+
 void checkHiHatPulse()
 {
     const auto& preset = ensemblePresets().front();
@@ -374,6 +465,8 @@ int main()
     {
         checkDrumGrooves();
         checkMelodicStyles();
+        checkThematicMotif();
+        checkParticleReplies();
         checkHiHatPulse();
         checkDrumPhrasing();
         checkRhythmPresets();

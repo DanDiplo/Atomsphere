@@ -138,6 +138,10 @@ juce::AudioProcessorValueTreeState::ParameterLayout makeParameters()
             juce::ParameterID { parameterId(slot, Setting::motifStyle), 4 }, prefix + "Motif style", motifStyles, 0));
         parameters.add(std::make_unique<juce::AudioParameterChoice>(
             juce::ParameterID { parameterId(slot, Setting::pulseStyle), 4 }, prefix + "Pulse style", pulseStyles, 0));
+        parameters.add(std::make_unique<juce::AudioParameterBool>(
+            juce::ParameterID { parameterId(slot, Setting::thematicMotif), 5 }, prefix + "Thematic Motif", false));
+        parameters.add(std::make_unique<juce::AudioParameterBool>(
+            juce::ParameterID { parameterId(slot, Setting::particleReplies), 6 }, prefix + "Reply to Motif", false));
     }
     return parameters;
 }
@@ -147,12 +151,15 @@ struct PresetScores
     std::array<EnsembleScore, orbitalVariations> variations;
     std::array<LayerScore, drumGrooveNames.size()> drumGrooves;
     std::array<std::array<LayerScore, orbitalVariations>, motifStyleNames.size() - 1> motifStyles;
+    std::array<std::array<LayerScore, orbitalVariations>, motifStyleNames.size()> thematicMotifs;
     std::array<std::array<LayerScore, orbitalVariations>, pulseStyleNames.size() - 1> pulseStyles;
 
-    const LayerScore& layer(Layer type, int variation, int style) const noexcept
+    const LayerScore& layer(Layer type, int variation, int style, bool thematic = false) const noexcept
     {
         if (type == Layer::drums)
             return drumGrooves[variation];
+        if (type == Layer::motif && thematic)
+            return thematicMotifs[style][variation];
         if (style > 0)
         {
             if (type == Layer::motif)
@@ -177,6 +184,8 @@ PresetScores composeScores(const Preset& preset)
         scores.drumGrooves[i] = std::move(variation.layers[static_cast<std::size_t>(Layer::drums)]);
         for (std::size_t style = 1; style < motifStyleNames.size(); ++style)
             scores.motifStyles[style - 1][i] = composeMotifStyle(preset, harmony, static_cast<MotifStyle>(style), i);
+        for (std::size_t style = 0; style < motifStyleNames.size(); ++style)
+            scores.thematicMotifs[style][i] = composeThematicMotif(preset, harmony, static_cast<MotifStyle>(style), i);
         for (std::size_t style = 1; style < pulseStyleNames.size(); ++style)
             scores.pulseStyles[style - 1][i] = composePulseStyle(preset, harmony, static_cast<PulseStyle>(style), i);
     }
@@ -317,6 +326,7 @@ struct Routing
     int variation = 0;
     bool enabled = false;
     int style = 0;
+    bool thematic = false;
     std::array<int, drumVoices.size()> kit{};
     std::uint64_t templateRevision = 0;
     bool operator==(const Routing&) const = default;
@@ -328,6 +338,7 @@ struct Playback
     int density = 100;
     int velocityTrim = 0;
     bool locked = false;
+    bool replies = false;
     const PreparedDrumTemplate* drumTemplate = nullptr;
 };
 
@@ -363,6 +374,7 @@ struct PendingBoundary
     NoteBoundary boundary;
     std::size_t slot;
     int sample;
+    std::int64_t tick;
 };
 
 class AtomsphereProcessor final : public juce::AudioProcessor, private ConductorActions, private juce::Timer
@@ -641,6 +653,19 @@ public:
                 stopSlot(slot, midi, 0);
             previousRouting[slot] = routing;
         }
+        const auto lead = std::ranges::find_if(playbacks, [](const auto& playback) {
+            return playback.route.enabled && playback.route.type == static_cast<int>(Layer::motif) && playback.density > 0;
+        });
+        const auto responder = std::ranges::find_if(playbacks, [](const auto& playback) {
+            return playback.route.enabled && playback.replies && !playback.locked && playback.density > 0;
+        });
+        const auto leadSlot = static_cast<std::size_t>(lead - playbacks.begin());
+        const auto replySlot = static_cast<std::size_t>(responder - playbacks.begin());
+        if (leadSlot != replyLead || replySlot != replyOrbital || (leadSlot < orbitalSlots && changed[leadSlot])
+            || (replySlot < orbitalSlots && changed[replySlot]))
+            particleReplies = {};
+        replyLead = leadSlot;
+        replyOrbital = replySlot;
         const unsigned cc1Channels = playableSamples > 0
             ? modulate(playbacks, restart, begin, step, firstPlayable, last, playableSamples, midi) : 0;
         const auto sendProbe = [probeCc1, cc1Channels](const Routing& route)
@@ -658,7 +683,7 @@ public:
                 continue;
             const auto* drumTemplate = playbacks[slot].drumTemplate;
             const auto& track = drumTemplate != nullptr ? drumTemplate->score
-                : playingScores->layer(static_cast<Layer>(routing.type), routing.variation, routing.style);
+                : playingScores->layer(static_cast<Layer>(routing.type), routing.variation, routing.style, routing.thematic);
             const int trackCycle = drumTemplate != nullptr ? drumTemplate->cycleTicks : cycleLength;
             if (!panicked && changed[slot] && first >= 0 && playableSamples > 0 && (!inTail || playbacks[slot].locked)
                 && routing.type != static_cast<int>(Layer::drums))
@@ -679,7 +704,7 @@ public:
                         return;
                     }
                     const auto sample = static_cast<int>(std::ceil((cycle + event->tick - begin) / step - sampleTolerance));
-                    pending[count++] = { &track, *event, slot, std::clamp(sample, 0, samples - 1) };
+                    pending[count++] = { &track, *event, slot, std::clamp(sample, 0, samples - 1), cycle + event->tick };
                 }
             }
         }
@@ -696,12 +721,11 @@ public:
             releaseJourneyTail(playbacks, journey, event.sample, midi);
             const auto& playback = playbacks[event.slot];
             const auto layer = static_cast<Layer>(playback.route.type);
-            const auto& note = event.score->notes[event.boundary.note];
             if (event.boundary.onset)
             {
                 if (!panicked || event.sample > 0)
-                    startNote(note, event.boundary.note, event.slot, event.sample,
-                              playback, controls, journey, pulse, 0, sendProbe(playback.route), midi);
+                    startNote(*event.score, event.boundary.note, event.slot, event.sample,
+                              playback, controls, journey, pulse, 0, sendProbe(playback.route), midi, event.tick);
             }
             else if (playback.locked || !sustainsThroughJourneyTail(layer) || !inJourney
                      || journey.seconds + event.sample / samplesPerSecond < journeyTailStart(journey.duration))
@@ -770,7 +794,7 @@ public:
                 for (const auto* id : { tensionId, gravityId })
                     restoreDefaultIfMissing(id, usePresetHarmony);
                 for (std::size_t slot = 0; slot < orbitalSlots; ++slot)
-                    for (const auto style : { Setting::motifStyle, Setting::pulseStyle })
+                    for (const auto style : { Setting::motifStyle, Setting::pulseStyle, Setting::thematicMotif, Setting::particleReplies })
                         restoreDefaultIfMissing(parameterId(slot, style), 0);
                 conductorParameters.discard();
                 state.replaceState(restored);
@@ -1132,11 +1156,13 @@ private:
                 : variation;
             const int style = type == static_cast<int>(Layer::motif) ? read(slot, Setting::motifStyle)
                 : type == static_cast<int>(Layer::pulse) ? read(slot, Setting::pulseStyle) : 0;
+            const bool thematic = type == static_cast<int>(Layer::motif) && read(slot, Setting::thematicMotif) != 0;
+            const bool replies = type == static_cast<int>(Layer::particles) && read(slot, Setting::particleReplies) != 0;
             solo[slot] = enabled && effective(Control::solo, slot, Setting::solo) != 0;
             anySolo |= solo[slot];
-            result[slot] = { { type, read(slot, Setting::channel), read(slot, Setting::octave), pattern, enabled, style },
+            result[slot] = { { type, read(slot, Setting::channel), read(slot, Setting::octave), pattern, enabled, style, thematic },
                              effective(Control::density, slot, Setting::density), effective(Control::velocity, slot, Setting::velocity),
-                             effective(Control::lock, slot, Setting::locked) != 0 };
+                             effective(Control::lock, slot, Setting::locked) != 0, replies };
             if (enabled && type == static_cast<int>(Layer::drums))
             {
                 for (std::size_t voice = 0; voice < drumVoices.size(); ++voice)
@@ -1217,10 +1243,11 @@ private:
         return cc1Channels;
     }
 
-    void startNote(const PerformanceNote& note, std::size_t index, std::size_t slot, int sample,
+    void startNote(const LayerScore& track, std::size_t index, std::size_t slot, int sample,
                    const Playback& playback, const PerformanceControls& controls, const JourneyBlock& journey,
-                   const LayerScore* pulse, int chaseTicks, bool sendCc, juce::MidiBuffer& midi)
+                   const LayerScore* pulse, int chaseTicks, bool sendCc, juce::MidiBuffer& midi, std::int64_t tick = -1)
     {
+        const auto& note = track.notes[index];
         const int original = performancePitch(note, controls);
         if (original < 0)
             return;
@@ -1240,8 +1267,8 @@ private:
             return;
 
         // Gate whole Motif phrases together. Other types can thin individual note attacks.
-        const auto key = playback.route.type == static_cast<int>(Layer::motif)
-            ? static_cast<unsigned>(note.start / ticksPerBar) : static_cast<unsigned>(index);
+        const int anchor = layer == Layer::motif ? motifPhraseStart(note) : note.start;
+        const auto key = layer == Layer::motif ? static_cast<unsigned>(anchor / ticksPerBar) : static_cast<unsigned>(index);
         unsigned hash = (key + 1u) * 0x9e3779b9u ^ (static_cast<unsigned>(slot) + 1u) * 0x85ebca6bu;
         hash ^= hash >> 16;
         if (note.minimumDensity > 0 ? playback.density < note.minimumDensity
@@ -1253,14 +1280,23 @@ private:
         {
             if (!playback.locked && journey.seconds + sample / samplesPerSecond >= journeyTailStart(journey.duration))
                 return;
-            const int phraseOffset = layer == Layer::motif ? note.start % ticksPerBar : 0;
             const double onset = journey.seconds + sample / samplesPerSecond
-                - (chaseTicks + phraseOffset) * journey.secondsPerTick;
+                - (chaseTicks + note.start - anchor) * journey.secondsPerTick;
             const auto shaped = journeyPerformanceNote(layer, note, slot, journey.seed, key,
                                                       std::max(0.0, onset) / journey.duration, playback.locked);
             if (!shaped.play)
                 return;
             journeyTrim = shaped.velocityTrim;
+        }
+
+        bool replying = false;
+        if (tick >= 0 && slot == replyOrbital)
+        {
+            const int reply = particleReplies.pitchFor(note, tick, original, controls.space, playingScores->variations.front().chords);
+            const int transposed = reply + playback.route.octave * 12;
+            replying = reply >= 0 && transposed >= 0 && transposed <= 127;
+            if (replying)
+                pitch = transposed;
         }
 
         for (auto& held : active[slot])
@@ -1274,9 +1310,14 @@ private:
                 origin[channel - 1][pitch] = static_cast<unsigned char>(slot);
                 if (sendCc)
                     sendController(slot, channel, 1, 64, sample, midi);
-                const auto velocity = std::clamp(performanceVelocity(note, layer, controls) + playback.velocityTrim + journeyTrim, 1, 127);
+                const auto velocity = std::clamp(performanceVelocity(note, layer, controls) + playback.velocityTrim + journeyTrim
+                                                 - (replying ? particleReplyVelocityTrim : 0), 1, 127);
                 midi.addEvent(juce::MidiMessage::noteOn(channel, pitch, static_cast<juce::uint8>(velocity)), sample);
                 recorder.event(sample, captureMessage(0x90 | (channel - 1), pitch, velocity, static_cast<unsigned>(slot)));
+                if (tick >= 0 && slot == replyLead && replyOrbital < orbitalSlots)
+                    particleReplies.hearMotif(track, index, tick, original);
+                if (replying)
+                    particleReplies.answered(tick);
             }
             held = { index, pitch, channel };
             return;
@@ -1329,7 +1370,7 @@ private:
         auto note = std::ranges::lower_bound(track.notes, tick - track.longestNote, {}, &PerformanceNote::start);
         for (; note != track.notes.end() && note->start < tick; ++note)
             if (note->end > tick)
-                startNote(*note, static_cast<std::size_t>(note - track.notes.begin()), slot, 0, playback, controls,
+                startNote(track, static_cast<std::size_t>(note - track.notes.begin()), slot, 0, playback, controls,
                           journey, pulse, tick - note->start, sendCc, midi);
     }
 
@@ -1355,6 +1396,7 @@ private:
         for (std::size_t slot = 0; slot < orbitalSlots; ++slot)
             stopSlot(slot, midi, sample);
         nextTick.reset();
+        particleReplies = {};
         activity.store(0, std::memory_order_relaxed);
         performance.chord.store(nullptr, std::memory_order_relaxed);
         performance.phase.store(-1, std::memory_order_relaxed);
@@ -1391,6 +1433,8 @@ private:
     std::array<std::array<unsigned char, 128>, 16> owners{};
     std::array<std::array<unsigned char, 128>, 16> origin{};
     std::array<Routing, orbitalSlots> previousRouting{};
+    ParticleReplies particleReplies;
+    std::size_t replyLead = orbitalSlots, replyOrbital = orbitalSlots;
     std::array<Modulation, orbitalSlots> modulationLanes{};
     std::array<int, orbitalSlots> lastModulationValue{};
     TakeRecorder recorder;

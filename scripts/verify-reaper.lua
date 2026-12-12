@@ -139,6 +139,8 @@ local function setup()
     setParameter("Orbital 8 Kick MIDI note", 61 / 128) -- Remap to note 60.
     setParameter("Orbital 8 Closed hi-hat MIDI note", 0) -- Disable this voice.
     setParameter("Orbital 4 Motif style", 1) -- Call and response.
+    setParameter("Orbital 4 Thematic Motif", 1)
+    setParameter("Orbital 3 Reply to Motif", 1)
     setParameter("Orbital 5 Pulse style", 2 / 3) -- Triplet.
     setParameter("Orbital 4 Variation", 0.5) -- Second take.
     setParameter("Orbital 5 Variation", 1) -- Third take.
@@ -163,11 +165,14 @@ local function setup()
     assert(r.TrackFX_GetParamNormalized(source, generator, parameter("Orbital 4 Enabled")) < 0.5,
         "Motif mute did not survive reload")
     assert(r.TrackFX_GetParamNormalized(source, generator, parameter("Orbital 4 Motif style")) == 1
+        and r.TrackFX_GetParamNormalized(source, generator, parameter("Orbital 4 Thematic Motif")) == 1
         and math.abs(r.TrackFX_GetParamNormalized(source, generator, parameter("Orbital 5 Pulse style")) - 2 / 3) < 0.001
         and r.TrackFX_GetParamNormalized(source, generator, parameter("Orbital 4 Variation")) == 0.5
         and r.TrackFX_GetParamNormalized(source, generator, parameter("Orbital 5 Variation")) == 1,
         "Motif and Pulse styles or takes did not survive reload")
     log("Motif and Pulse styles and their selected takes survived project reload")
+    assert(r.TrackFX_GetParamNormalized(source, generator, parameter("Orbital 3 Reply to Motif")) == 1,
+        "Particle replies did not survive reload")
     for name, value in pairs({ ["Orbital 8 Enabled"] = 1, ["Orbital 8 Generator"] = 1,
                                ["Orbital 8 MIDI channel"] = 11 / 15, ["Orbital 8 Density"] = 0.63,
                                ["Orbital 8 Lock variation"] = 1, ["Orbital 8 CC waveform"] = 0.75,
@@ -185,6 +190,8 @@ local function setup()
     setParameter("Tension", 0)
     setParameter("Gravity", 0)
     setParameter("Orbital 4 Motif style", 0)
+    setParameter("Orbital 4 Thematic Motif", 0)
+    setParameter("Orbital 3 Reply to Motif", 0)
     setParameter("Orbital 5 Pulse style", 0)
     setParameter("Orbital 4 Variation", 0)
     setParameter("Orbital 5 Variation", 0)

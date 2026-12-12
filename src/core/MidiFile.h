@@ -12,6 +12,7 @@ struct EnsembleExport
     bool includeRhythm = false;
     bool journey = false;
     std::uint32_t journeySeed = 84291;
+    bool particleReplies = false;
 };
 
 std::vector<MidiEvent> renderEnsembleLayer(const EnsembleScore&, Layer, const PerformanceControls&, int bpm,

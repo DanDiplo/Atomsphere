@@ -141,10 +141,15 @@ std::vector<MidiEvent> renderEnsembleLayer(const EnsembleScore& score, Layer typ
     std::array<int, maximumDrumTemplatePolyphony> heldUntil{};
     std::vector<MidiEvent> events;
     events.reserve(layer.boundaries.size());
+    const auto audibleMotif = options.particleReplies && type == Layer::particles
+        ? renderEnsembleLayer(score, Layer::motif, controls, bpm, options) : std::vector<MidiEvent>{};
+    const auto& motif = score.layers[static_cast<std::size_t>(Layer::motif)];
+    auto heard = audibleMotif.begin();
+    ParticleReplies replies;
     for (std::size_t index = 0; index < layer.notes.size(); ++index)
     {
         const auto& note = layer.notes[index];
-        const int pitch = performancePitch(note, controls);
+        int pitch = performancePitch(note, controls);
         if (pitch < 0 || !rhythmNoteHasSpace(note, type, pulse, controls))
             continue;
         int end = note.end;
@@ -154,9 +159,9 @@ std::vector<MidiEvent> renderEnsembleLayer(const EnsembleScore& score, Layer typ
             const double onset = note.start * secondsPerTick;
             if (onset >= tailStart)
                 continue;
-            const unsigned key = type == Layer::motif ? static_cast<unsigned>(note.start / ticksPerBar)
+            const int anchorTick = type == Layer::motif ? motifPhraseStart(note) : note.start;
+            const unsigned key = type == Layer::motif ? static_cast<unsigned>(anchorTick / ticksPerBar)
                                                       : static_cast<unsigned>(index);
-            const int anchorTick = type == Layer::motif ? note.start - note.start % ticksPerBar : note.start;
             const auto decision = journeyPerformanceNote(type, note, slot, options.journeySeed, key,
                                                           static_cast<double>(anchorTick) / score.totalTicks, false);
             if (!decision.play)
@@ -172,6 +177,19 @@ std::vector<MidiEvent> renderEnsembleLayer(const EnsembleScore& score, Layer typ
                 end = sustainsThroughJourneyTail(type) ? release : std::min(end, release);
             }
             *voice = end;
+        }
+        for (; heard != audibleMotif.end() && heard->tick <= note.start; ++heard)
+            if (heard->velocity > 0)
+            {
+                const auto source = std::ranges::lower_bound(motif.notes, heard->tick, {}, &PerformanceNote::start);
+                replies.hearMotif(motif, static_cast<std::size_t>(source - motif.notes.begin()), heard->tick, heard->pitch);
+            }
+        const int reply = replies.pitchFor(note, note.start, pitch, controls.space, score.chords);
+        if (reply >= 0)
+        {
+            pitch = reply;
+            velocity = std::max(1, velocity - particleReplyVelocityTrim);
+            replies.answered(note.start);
         }
         events.push_back({ note.start, pitch, velocity });
         events.push_back({ end, pitch, 0 });
