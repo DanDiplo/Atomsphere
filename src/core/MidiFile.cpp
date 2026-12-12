@@ -166,6 +166,8 @@ std::vector<MidiEvent> renderEnsembleLayer(const EnsembleScore& score, Layer typ
                                                           static_cast<double>(anchorTick) / score.totalTicks, false);
             if (!decision.play)
                 continue;
+            if (decision.pitchOverride >= 0)
+                pitch = decision.pitchOverride;
             velocity = std::clamp(velocity + decision.velocityTrim, 1, 127);
             const auto voice = std::ranges::find_if(heldUntil, [&](int tick) { return tick <= note.start; });
             if (voice == heldUntil.end())

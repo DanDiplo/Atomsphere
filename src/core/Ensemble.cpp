@@ -152,7 +152,7 @@ std::vector<PerformanceNote> motifNotes(const Preset& preset, const Composition&
     return notes;
 }
 
-int particlePitch(const LayerRoute& route, const Chord& chord, PitchClasses scale, int last, Random& random)
+int particlePitch(const LayerRoute& route, const Chord& chord, PitchClasses scale, int last, bool paired, Random& random)
 {
     std::array<std::pair<int, int>, 25> choices{};
     int count = 0;
@@ -162,8 +162,17 @@ int particlePitch(const LayerRoute& route, const Chord& chord, PitchClasses scal
         if (!containsPitch(scale, pitch) || pitch == last)
             continue;
         const int interval = (pitch % 12 - chord.root + 12) % 12;
-        const int weight = containsPitch(chord.pitchClasses, pitch) ? 6 + (interval == 7 || interval == 2 ? 5 : 0)
-                         : interval == 2 ? 5 : 1;
+        const bool chordTone = containsPitch(chord.pitchClasses, pitch);
+        int weight = chordTone ? 6 + (interval == 7 || interval == 2 ? 5 : 0) : interval == 2 ? 5 : 1;
+        if (paired)
+        {
+            // Hear two close attacks as one gesture. Let a colour tone lean into a nearby
+            // chord tone, but keep the full register available for occasional jumps.
+            const int distance = std::abs(pitch - last);
+            weight *= distance <= 4 ? 7 : distance <= 7 ? 4 : distance < 12 ? 2 : 1;
+            if (distance <= 3 && chordTone && !containsPitch(chord.pitchClasses, last))
+                weight *= 3;
+        }
         total += weight;
         choices[count++] = { pitch, total };
     }
@@ -204,11 +213,14 @@ std::vector<PerformanceNote> particleNotes(const Preset& preset, const Compositi
             // Alternate quieter and more active eight-bar sections.
             gate += bar % 16 >= 8 ? 12 : 0;
             const int space = 25 + static_cast<int>(random.next(73));
-            const int pitch = particlePitch(route, chord, scale, lastPitch, random);
+            const bool paired = !notes.empty() && onset - notes.back().start <= 2 * ticksPerBeat;
+            const int pitch = particlePitch(route, chord, scale, lastPitch, paired, random);
             const int slotEnd = slot == 0 && count > 1 ? 950 : ticksPerBar;
             const int end = std::min(onset + 65 + static_cast<int>(random.next(220)), barStart + slotEnd);
             PerformanceNote event { onset, end, pitch, 34 + static_cast<int>(random.next(28)),
                                     first ? 0 : std::clamp(gate, 0, 98), first ? 75 : space };
+            if (paired)
+                event.velocity = std::max(30, std::min(event.velocity, notes.back().velocity - 4));
             if (bar > 0 && random.next(5) == 0)
             {
                 event.evolvedPitch = pitch + (pitch + 12 <= route.high ? 12 : -12);
@@ -346,14 +358,67 @@ std::vector<PerformanceNote> styledMotif(const Preset& preset, const Composition
     return notes;
 }
 
+// Keep the intended contour where possible, but give a landing room to turn back.
+// A tied ending may have only one pitch class available, so allow a repeated note.
+int landingPitch(int previous, int target, PitchClasses tones, int evolvedPrevious = -1)
+{
+    const auto& route = layerRoutes[static_cast<std::size_t>(Layer::motif)];
+    int best = previous;
+    int cost = std::numeric_limits<int>::max();
+    for (int pitch = route.low; pitch <= route.high; ++pitch)
+    {
+        if (!containsPitch(tones, pitch))
+            continue;
+        const int distance = std::abs(pitch - previous);
+        const int candidate = 2 * std::abs(pitch - target) + distance
+                            + 6 * std::max(0, distance - 7) + (distance == 0 ? 15 : 0)
+                            + (pitch == evolvedPrevious ? 8 : 0);
+        if (candidate < cost)
+        {
+            best = pitch;
+            cost = candidate;
+        }
+    }
+    return best;
+}
+
 std::vector<PerformanceNote> developMotif(const Preset& preset, const Composition& harmony,
-                                          const std::vector<PerformanceNote>& theme, int take)
+                                          const std::vector<PerformanceNote>& theme, MotifStyle style, int take)
 {
     const auto scale = scalePitchClasses(preset.harmony.root, preset.harmony.scale);
     const auto& route = layerRoutes[static_cast<std::size_t>(Layer::motif)];
     constexpr int extraEndingTicks = ticksPerBeat / 2;
     const auto chordTones = [&](int bar) {
         return static_cast<PitchClasses>(chordAt(harmony.chords, bar).pitchClasses & scale);
+    };
+    const auto shapeStatement = [&](std::span<PerformanceNote> phrase, bool alternate, bool recall) {
+        if (phrase.size() < 3)
+            return;
+        auto& ending = phrase.back();
+        const int bar = ending.start / ticksPerBar;
+        const auto current = chordTones(bar);
+        auto tones = current;
+        if (ending.end > (bar + 1) * ticksPerBar)
+            tones &= chordTones(bar + 1);
+
+        const auto& previous = phrase[phrase.size() - 2];
+        const int before = phrase[phrase.size() - 3].pitch;
+        const int target = alternate ? previous.pitch + (previous.pitch >= before ? -2 : 2) : ending.pitch;
+        ending.pitch = landingPitch(previous.pitch, target, tones, previous.evolvedPitch);
+        if (alternate || ending.pitch <= previous.pitch)
+            ending.velocity = std::min(ending.velocity, phrase.front().velocity - 5);
+
+        if (!recall)
+            return;
+        // Recall the take's opening interval over the current chord. Keep the
+        // original release, leaving a breath in place of the intervening decoration.
+        const int head = nearestPitch(theme[0].pitch, route.low + 5, route.high - 7, current, current);
+        const int second = nearestPitch(head + theme[1].pitch - theme[0].pitch, route.low, route.high, scale, scale);
+        phrase[0].recallPitch = static_cast<std::int8_t>(head);
+        phrase[1].recallPitch = static_cast<std::int8_t>(second);
+        for (auto& inner : phrase.subspan(2, phrase.size() - 3))
+            inner.recallPitch = PerformanceNote::recallRest;
+        ending.recallPitch = static_cast<std::int8_t>(landingPitch(second, head, tones));
     };
     std::vector<PerformanceNote> notes;
     notes.reserve(theme.size());
@@ -367,7 +432,9 @@ std::vector<PerformanceNote> developMotif(const Preset& preset, const Compositio
         const int nextBar = next == theme.size() ? harmony.totalTicks / ticksPerBar : theme[next].start / ticksPerBar;
         const auto phase = (phrase + static_cast<unsigned>(take)) % 4;
         const bool split = phrase > 0 && next < theme.size() && next - first >= 4 && nextBar - bar >= 7 && phase <= 1;
-        const auto statementEnd = split ? next - 2 : next;
+        const bool dialogue = style == MotifStyle::callAndResponse;
+        const auto statementEnd = split ? next - (dialogue ? 3 : 2) : next;
+        const auto begin = notes.size();
         for (auto i = first; i < statementEnd; ++i)
         {
             auto note = theme[i];
@@ -376,10 +443,8 @@ std::vector<PerformanceNote> developMotif(const Preset& preset, const Compositio
             {
                 const auto tones = chordTones(bar);
                 const int boundary = (bar + 1) * ticksPerBar;
-                if (phase == 2 && i > first)
+                if (phase == 2)
                 {
-                    const int direction = theme[i - 1].pitch > note.pitch ? -1 : 1;
-                    note.pitch = nearestPitch(note.pitch + direction * 4, route.low, route.high, tones, tones);
                     note.velocity = std::max(1, note.velocity - 4);
                     note.end = std::min(note.end + extraEndingTicks, boundary);
                 }
@@ -387,29 +452,33 @@ std::vector<PerformanceNote> developMotif(const Preset& preset, const Compositio
                 {
                     const auto shared = static_cast<PitchClasses>(tones & chordTones(bar + 1));
                     if (shared != 0)
-                    {
-                        note.pitch = nearestPitch(note.pitch, route.low, route.high, shared, shared);
                         note.end = boundary + ticksPerBeat / 3;
-                    }
                 }
             }
             notes.push_back(note);
         }
+        // Let complete statements punctuate the recalls, independently of the four-phase cycle.
+        const bool recall = phrase % 3 != 1;
+        shapeStatement(std::span(notes).subspan(begin), phrase > 0 && phase == 2 && !split, recall);
         if (split)
         {
             const int replyBar = bar + (nextBar - bar) / 2;
             const auto tones = chordTones(replyBar);
-            const auto anchor = nearestPitch(theme[first].pitch, route.low, route.high, tones, tones);
-            for (auto i = first; i < first + 2; ++i)
+            // Move the complete lower answer as a unit. Other styles echo just the head.
+            const auto source = dialogue ? statementEnd : first;
+            const int ceiling = dialogue ? theme[first].pitch - 1 : route.high;
+            const auto anchor = nearestPitch(theme[source].pitch, route.low, ceiling, tones, tones);
+            const auto replyStart = notes.size();
+            for (auto i = statementEnd; i < next; ++i)
             {
-                auto note = theme[i];
-                const auto& replaced = theme[next - 2 + (i - first)];
+                auto note = theme[source + (i - statementEnd)];
+                const auto& replaced = theme[i];
                 const int duration = std::min(note.end - note.start, replaced.end - replaced.start);
-                note.pitch = nearestPitch(anchor + note.pitch - theme[first].pitch, route.low, route.high,
-                                          i == first ? tones : scale, tones);
+                note.pitch = nearestPitch(anchor + note.pitch - theme[source].pitch, route.low, route.high,
+                                          i == statementEnd ? tones : scale, tones);
                 note.start += (replyBar - bar) * ticksPerBar;
                 note.end = note.start + duration;
-                if (i == first + 1)
+                if (i + 1 == next)
                     note.end = std::min(note.end + extraEndingTicks, (replyBar + 1) * ticksPerBar);
                 note.velocity = std::max(1, note.velocity - 10);
                 note.maximumSpace = std::min(note.maximumSpace, 68);
@@ -417,6 +486,7 @@ std::vector<PerformanceNote> developMotif(const Preset& preset, const Compositio
                 note.phraseStart = replyBar * ticksPerBar;
                 notes.push_back(note);
             }
+            shapeStatement(std::span(notes).subspan(replyStart), false, false);
         }
         first = next;
     }
@@ -576,9 +646,9 @@ LayerScore composeThematicMotif(const Preset& preset, const Composition& harmony
     {
         auto performance = preset;
         performance.harmony.seed ^= static_cast<std::uint32_t>(take) * 0x9e3779b9u;
-        return indexNotes(developMotif(preset, harmony, motifNotes(performance, harmony), take));
+        return indexNotes(developMotif(preset, harmony, motifNotes(performance, harmony), style, take));
     }
-    return indexNotes(developMotif(preset, harmony, styledMotif(preset, harmony, style, take), take));
+    return indexNotes(developMotif(preset, harmony, styledMotif(preset, harmony, style, take), style, take));
 }
 
 LayerScore composePulseStyle(const Preset& preset, const Composition& harmony, PulseStyle style, int take)

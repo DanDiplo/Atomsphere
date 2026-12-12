@@ -95,6 +95,9 @@ struct PerformanceNote
     int minimumEvolution = 0;
     int minimumDensity = 0; // Hat subdivisions use a threshold instead of per-note thinning.
     bool importedDrumHit = false;
+    // Journey can rest an inner note or recall a prepared Motif pitch on the same gate.
+    static constexpr int recallRest = -2;
+    std::int8_t recallPitch = -1;
     int phraseStart = -1; // A shared gate for all notes in an explicitly planned Motif phrase.
     bool operator==(const PerformanceNote&) const = default;
 };

@@ -231,6 +231,77 @@ void checkParticleReplies()
     check(renderEnsembleLayer(score, Layer::particles, controls, 64, withReplies) == ordinary, "Particles replied to an absent Motif.");
 }
 
+void checkThematicResolution()
+{
+    int recalled = 0, intact = 0, answers = 0;
+    for (const auto& preset : ensemblePresets())
+    {
+        auto settings = preset.harmony;
+        settings.bars = 240;
+        const auto harmony = compose(settings);
+        const auto scale = scalePitchClasses(settings.root, settings.scale);
+        auto score = composeEnsemble(preset, harmony, 0);
+        for (std::size_t style = 0; style < motifStyleNames.size(); ++style)
+        {
+            const auto type = static_cast<MotifStyle>(style);
+            auto& part = score.layers[motif];
+            part = composeThematicMotif(preset, harmony, type, 0);
+            const auto& notes = part.notes;
+            const PerformanceControls controls { 100, 0, 100 };
+            const auto events = renderEnsembleLayer(score, Layer::motif, controls, 64, { .journey = true });
+            std::size_t event = 0;
+            for (std::size_t first = 0; first < notes.size();)
+            {
+                const int anchor = notes[first].phraseStart;
+                auto next = first + 1;
+                while (next < notes.size() && notes[next].phraseStart == anchor)
+                    ++next;
+                const auto size = next - first;
+                if (type == MotifStyle::callAndResponse)
+                {
+                    check(size == 3 || size == 6, "A split left an incomplete call or answer.");
+                    if (size == 3 && first % 6 == 0)
+                    {
+                        check(first + 5 < notes.size() && notes[first + 5].phraseStart == notes[next].phraseStart
+                              && notes[next].pitch < notes[first].pitch, "A call lost its lower three-note answer.");
+                        ++answers;
+                    }
+                }
+                const auto progress = static_cast<double>(anchor) / harmony.totalTicks;
+                const auto key = static_cast<unsigned>(anchor / ticksPerBar);
+                const auto gate = journeyNote(Layer::motif, motif, 84291, key, progress, false);
+                const bool recall = progress >= 0.65 && notes[first].recallPitch >= 0;
+                if (gate.play && progress >= 0.65 && size >= 4)
+                    recall ? ++recalled : ++intact;
+                for (auto i = first; i < next; ++i)
+                {
+                    const auto& note = notes[i];
+                    const auto locked = journeyPerformanceNote(Layer::motif, note, motif, 84291, key, 0.75, true);
+                    check(locked.play && locked.pitchOverride < 0, "Journey altered a locked Motif.");
+                    if (!gate.play || (recall && i >= first + 2 && i + 1 < next))
+                        continue;
+                    const int pitch = recall ? note.recallPitch : performancePitch(note, controls);
+                    check(pitch >= layerRoutes[motif].low && pitch <= layerRoutes[motif].high && containsPitch(scale, pitch),
+                          "Journey recall left the Motif register or scale.");
+                    if (size >= 3 && i + 1 == next)
+                        for (int bar = note.start / ticksPerBar; bar <= (note.end - 1) / ticksPerBar; ++bar)
+                        {
+                            const auto chord = std::prev(std::ranges::upper_bound(harmony.chords, bar, {}, &ChordSpan::startBar));
+                            check(containsPitch(chord->chord.pitchClasses, pitch), "A cadence left its supporting chord.");
+                        }
+                    check(event + 1 < events.size() && events[event].tick == note.start && events[event].pitch == pitch
+                          && events[event].velocity > 0 && events[event + 1] == MidiEvent { note.end, pitch, 0 },
+                          "Journey broke a phrase gate or released the wrong pitch.");
+                    event += 2;
+                }
+                first = next;
+            }
+            check(event == events.size(), "Extra notes in Journey recall.");
+        }
+    }
+    check(recalled && intact && answers, "Expected recalls, complete statements and delayed answers.");
+}
+
 void checkHiHatPulse()
 {
     const auto& preset = ensemblePresets().front();
@@ -335,17 +406,27 @@ void checkMotifAndParticles(const EnsembleScore& score)
 
     const auto& decorations = score.layers[particles].notes;
     int chordTones = 0;
+    int pairs = 0, wide = 0;
+    int lastPitch = -1;
     int previous = -ticksPerBeat;
     for (const auto& note : decorations)
     {
         const auto chord = std::prev(std::ranges::upper_bound(score.chords, note.start / ticksPerBar, {}, &ChordSpan::startBar));
         chordTones += containsPitch(chord->chord.pitchClasses, note.pitch);
+        if (lastPitch >= 0 && note.start - previous <= 2 * ticksPerBeat)
+        {
+            ++pairs;
+            wide += std::abs(note.pitch - lastPitch) >= 12;
+            check(note.pitch != lastPitch, "A paired Particle repeated the same pitch.");
+        }
+        lastPitch = note.pitch;
         check(note.start - previous >= 150, "Particles were too close together.");
         const auto nearby = std::ranges::lower_bound(phrases, note.start - 120, {}, &PerformanceNote::start);
         check(nearby == phrases.end() || nearby->start > note.start + 120, "A Particle stepped on a motif onset.");
         previous = note.start;
     }
     check(chordTones * 2 > static_cast<int>(decorations.size()), "Particles did not favour the current chord.");
+    check(wide > 0 && wide * 4 < pairs, "Close Particle gestures lost their balance of local motion and leaps.");
 
 }
 
@@ -466,6 +547,7 @@ int main()
         checkDrumGrooves();
         checkMelodicStyles();
         checkThematicMotif();
+        checkThematicResolution();
         checkParticleReplies();
         checkHiHatPulse();
         checkDrumPhrasing();

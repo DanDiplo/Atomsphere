@@ -1248,24 +1248,12 @@ private:
                    const LayerScore* pulse, int chaseTicks, bool sendCc, juce::MidiBuffer& midi, std::int64_t tick = -1)
     {
         const auto& note = track.notes[index];
-        const int original = performancePitch(note, controls);
+        int original = performancePitch(note, controls);
         if (original < 0)
             return;
         const auto layer = static_cast<Layer>(playback.route.type);
         if (!playback.locked && !rhythmNoteHasSpace(note, layer, pulse, controls))
             return;
-        int pitch = original + playback.route.octave * 12;
-        if (layer == Layer::drums)
-        {
-            const auto voice = std::ranges::find(drumVoices, original, &DrumVoice::pitch);
-            if (voice == drumVoices.end() && !note.importedDrumHit)
-                return;
-            pitch = voice == drumVoices.end() ? original
-                : playback.route.kit[static_cast<std::size_t>(voice - drumVoices.begin())];
-        }
-        if (pitch < 0 || pitch > 127)
-            return;
-
         // Gate whole Motif phrases together. Other types can thin individual note attacks.
         const int anchor = layer == Layer::motif ? motifPhraseStart(note) : note.start;
         const auto key = layer == Layer::motif ? static_cast<unsigned>(anchor / ticksPerBar) : static_cast<unsigned>(index);
@@ -1286,8 +1274,22 @@ private:
                                                       std::max(0.0, onset) / journey.duration, playback.locked);
             if (!shaped.play)
                 return;
+            if (shaped.pitchOverride >= 0)
+                original = shaped.pitchOverride;
             journeyTrim = shaped.velocityTrim;
         }
+
+        int pitch = original + playback.route.octave * 12;
+        if (layer == Layer::drums)
+        {
+            const auto voice = std::ranges::find(drumVoices, original, &DrumVoice::pitch);
+            if (voice == drumVoices.end() && !note.importedDrumHit)
+                return;
+            pitch = voice == drumVoices.end() ? original
+                : playback.route.kit[static_cast<std::size_t>(voice - drumVoices.begin())];
+        }
+        if (pitch < 0 || pitch > 127)
+            return;
 
         bool replying = false;
         if (tick >= 0 && slot == replyOrbital)

@@ -23,6 +23,7 @@ struct JourneyDecision
 {
     bool play;
     int velocityTrim;
+    int pitchOverride = -1;
 };
 
 inline double journeyTailStart(double duration) noexcept
@@ -83,7 +84,18 @@ inline JourneyDecision journeyPerformanceNote(Layer layer, const PerformanceNote
                                                double progress, bool locked) noexcept
 {
     auto decision = journeyNote(layer, slot, seed, eventKey, progress, locked);
-    if (locked || progress < 0.0 || progress >= 1.0 || (layer != Layer::bass && layer != Layer::drums))
+    if (locked || progress < 0.0 || progress >= 1.0)
+        return decision;
+
+    // Use the phrase anchor's phase for the whole gesture, including its last note.
+    if (layer == Layer::motif && journeyPhase(progress) >= JourneyPhase::resolution)
+    {
+        if (note.recallPitch == PerformanceNote::recallRest)
+            decision.play = false;
+        else
+            decision.pitchOverride = note.recallPitch;
+    }
+    if (layer != Layer::bass && layer != Layer::drums)
         return decision;
 
     if (note.importedDrumHit)

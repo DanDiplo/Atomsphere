@@ -100,7 +100,9 @@ Select an Orbital in the editor to set its generator, MIDI channel, enable, solo
 
 **Motif** offers **Short phrases**, **Long phrases**, and **Call and response**. **Pulse** offers **Straight**, **Triplet**, and **Syncopated**. Each style has three takes. **Regenerate** plays the next take in the selected style, and **Classic** gives you the three original versions. The **Variation** automation parameter and Conductor target select the take for these two Orbitals.
 
-Enable **Thematic** in a Motif Orbital to hear short echoes of its theme, alternate endings, and occasional longer final notes. The [15-minute REAPER comparison](examples/Atomsphere-Motif-AB.rpp) lets you hear Classic, the first Thematic version, and Thematic with longer endings over the same backing.
+Enable **Thematic** in a Motif Orbital for short echoes, alternate endings and occasional longer final notes. Endings favour nearby chord tones. Call and response can spread the two three-note gestures across separate bars. From Journey Resolution onwards, some phrases return to the opening interval and leave a pause before the last note. Lock variation keeps the full written part. The [earlier REAPER comparison](examples/Atomsphere-Motif-AB.rpp) covers Classic and the first two Thematic versions.
+
+Nearby Particles now favour smaller intervals and a softer second attack. To compare both changes, open the [15-minute Lydian Glass A/B](examples/Atomsphere-Musicality-AB.rpp). Play from **10:32** and press `T` with both top items selected to switch from the earlier version to the revision. Replay from the marker to hear the shorter Motif return. Try **8:28** for the ending and Particle reply, then **11:59** for the high Particle pair.
 
 Enable **Reply to Motif** in the Particles Orbital settings to let an existing Particle note occasionally echo a Motif ending an octave higher and a little quieter. The [Particle replies REAPER A/B](examples/Atomsphere-Particle-Replies-AB.rpp) opens at the marked comparison. Press `T` on the selected Particles item to switch takes.
 
