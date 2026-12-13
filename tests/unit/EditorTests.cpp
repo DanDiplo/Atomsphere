@@ -1,5 +1,5 @@
 #include "plugin/OrbitalParameters.h"
-#include "plugin/UniverseLibrary.h"
+#include "plugin/UniverseBrowser.h"
 #include "core/MidiFile.h"
 #include <chrono>
 #include <iostream>
@@ -26,7 +26,7 @@ auto openEditor(juce::AudioProcessor& processor)
     return std::unique_ptr<juce::AudioProcessorEditor, decltype(close)>(editor, close);
 }
 
-juce::Button& button(juce::AudioProcessorEditor& editor, const juce::String& text)
+juce::Button& button(juce::Component& editor, const juce::String& text)
 {
     for (auto* child : editor.getChildren())
         if (auto* item = dynamic_cast<juce::Button*>(child); item && item->getButtonText() == text)
@@ -98,6 +98,12 @@ void testExpressionPlayback()
     check(std::ranges::none_of(dry, [](auto e) { return e[1] >= 0xb0; }), "Default emitted expression.");
     {
         auto editor = openEditor(*processor);
+        check(button(*editor, "Save MIDI capture").isEnabled(), "Playback was not available for export.");
+        bool duration = false;
+        for (auto* child : editor->getChildren())
+            if (auto* label = dynamic_cast<juce::Label*>(child))
+                duration |= label->getText() == "0:16 available to save";
+        check(duration, "Capture preview did not reflect played time.");
         button(*editor, "Chords").setToggleState(true, juce::sendNotificationSync);
         bool preview = false;
         for (auto* child : editor->getChildren())
@@ -429,8 +435,75 @@ void testLibrary()
     const auto entries = UniverseLibrary(file).entries;
     check(entries.size() == 2 && entries[0].file == first && entries[0].favourite && entries[1].file == other,
           "Library mixed up folders or lost a favourite.");
+    using View = UniverseLibrary::View;
+    const auto favourites = UniverseLibrary(file).matching(View::favourites, " seA ");
+    check(favourites.size() == 1 && favourites.front().file == first, "Favourite filter missed the selected file.");
+    check(UniverseLibrary(file).matching(View::recent, "& LIVE").size() == 1, "Folder search failed.");
+    check(UniverseLibrary(file).update(other, Action::toggleFavourite) && UniverseLibrary(file).entries.front().file == first,
+          "Changing favourites reordered recent files.");
     check(UniverseLibrary(file).update(other, Action::forget) && UniverseLibrary(file).entries.size() == 1,
           "Cannot forget a missing file.");
+}
+
+void testUniverseBrowser()
+{
+    std::unique_ptr<juce::AudioProcessor> processor(createPluginFilter());
+    auto editor = openEditor(*processor);
+    editor->setSize(940, 650);
+    button(*editor, "Compact").setToggleState(true, juce::sendNotificationSync);
+    check(!button(*editor, "Harmonic arc").isVisible() && !button(*editor, "Save MIDI capture").isEnabled(),
+          "Endless playback should start with no Journey details or exportable capture.");
+
+    juce::TemporaryFile index(".xml");
+    UniverseLibrary library(index.getFile());
+    auto base = juce::File::getCurrentWorkingDirectory();
+    while (base != base.getParentDirectory())
+        base = base.getParentDirectory();
+    base = base.getChildFile("Music/Universes");
+    const auto cloud = base.getChildFile("Ambient/High Cloud.atomsphere");
+    const auto tides = base.getChildFile("Dub/Dub Tides.atomsphere");
+    check(library.update(base.getChildFile("Ambient/Slow Bloom.atomsphere"))
+          && library.update(cloud, UniverseLibrary::Action::toggleFavourite)
+          && library.update(tides), "Cannot create test library.");
+    const auto folders = library.matching(UniverseLibrary::View::folders, "");
+    check(folders.size() == 3 && folders.front().file == cloud && folders.back().file == tides, "Incorrect folder order.");
+    using Command = UniverseBrowser::Command;
+    std::vector<std::pair<Command, juce::File>> commands;
+    UniverseBrowser browser(library, [&](Command action, juce::File file) { commands.emplace_back(action, file); });
+    browser.setSize(490, 314);
+    juce::CallOutBox callout(browser, button(*editor, "Universes"), editor.get());
+    check(editor->getLocalBounds().contains(callout.getBounds()), "Universe browser cropped in Compact.");
+    if (const auto folder = juce::SystemStats::getEnvironmentVariable("ATOMSPHERE_TEST_IMAGES", ""); folder.isNotEmpty())
+    {
+        const auto image = editor->createComponentSnapshot(editor->getLocalBounds());
+        juce::FileOutputStream stream(juce::File(folder).getChildFile("universes.png"));
+        stream.setPosition(0);
+        stream.truncate();
+        check(juce::PNGImageFormat().writeImageToStream(image, stream), "Unable to save browser layout.");
+    }
+    juce::TextEditor* search = nullptr;
+    for (auto* child : browser.getChildren())
+        if (auto* field = dynamic_cast<juce::TextEditor*>(child))
+            search = field;
+    check(search != nullptr, "Missing Universe search.");
+    button(browser, "Favourites").setToggleState(true, juce::sendNotificationSync);
+    search->setText("Dub", false);
+    search->onTextChange();
+    check(!button(browser, "Load selected").isEnabled(), "No results still allows loading.");
+    search->onReturnKey();
+    button(browser, "Recent").setToggleState(true, juce::sendNotificationSync);
+    button(browser, "Add favourite").onClick();
+    check(UniverseLibrary(index.getFile()).entries.front().favourite, "Favourite not saved.");
+    check(commands.empty(), "Browsing triggered an editor action.");
+    search->onReturnKey();
+    check(commands.size() == 1 && commands.back() == std::pair{ Command::load, tides }, "Enter loaded the wrong item.");
+    button(browser, "Forget").onClick();
+    check(UniverseLibrary(index.getFile()).entries.size() == 2 && !button(browser, "Load selected").isEnabled(),
+          "Forgotten Universe still available.");
+    search->setText("", false);
+    search->onTextChange();
+    button(browser, "Load selected").onClick();
+    check(commands.size() == 2 && commands.back() == std::pair{ Command::load, cloud }, "Explicit load failed.");
 }
 
 void testComparison()
@@ -573,6 +646,7 @@ int main()
     try
     {
         testLibrary();
+        testUniverseBrowser();
         testComparison();
         testExpressionPlayback();
         if (juce::SystemStats::getEnvironmentVariable("ATOMSPHERE_PROFILE", "") == "1")

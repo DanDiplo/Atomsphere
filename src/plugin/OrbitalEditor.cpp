@@ -1,7 +1,7 @@
 #include "plugin/OrbitalEditor.h"
 #include "plugin/TakeRecorder.h"
 #include "plugin/UniverseFiles.h"
-#include "plugin/UniverseLibrary.h"
+#include "plugin/UniverseBrowser.h"
 #include "core/Genesis.h"
 #include "core/Expression.h"
 #include "core/Journey.h"
@@ -119,7 +119,6 @@ OrbitalEditor::OrbitalEditor(juce::AudioProcessor& processor, juce::AudioProcess
     title.setText("ATOMSPHERE", juce::dontSendNotification);
     title.setFont(look.heading(30.0f));
     selected.setFont(look.heading(16.0f));
-    orbitalsLabel.setText("ORBITALS", juce::dontSendNotification);
     tonalLabel.setText("TONAL CENTRE / SCALE", juce::dontSendNotification);
     harmonyLabel.setText("HARMONY", juce::dontSendNotification);
     tempoLabel.setText("HOST TEMPO", juce::dontSendNotification);
@@ -158,7 +157,7 @@ OrbitalEditor::OrbitalEditor(juce::AudioProcessor& processor, juce::AudioProcess
     for (const auto* name : pulseStyleNames)
         pulseStyle.addItem(name, pulseStyle.getNumItems() + 1);
 
-    for (auto* label : { &orbitalsLabel, &tonalLabel, &harmonyLabel, &tempoLabel, &seedLabel })
+    for (auto* label : { &tonalLabel, &harmonyLabel, &tempoLabel, &seedLabel })
     {
         label->setFont(look.controls(11.0f));
         label->setColour(juce::Label::textColourId, theme::muted);
@@ -169,7 +168,12 @@ OrbitalEditor::OrbitalEditor(juce::AudioProcessor& processor, juce::AudioProcess
         label->setFont(look.heading(17.0f));
         addAndMakeVisible(*label);
     }
-    journeyStatus.setJustificationType(juce::Justification::centredRight);
+    addAndMakeVisible(focusStatus);
+    for (auto* label : { &focusStatus, &journeyStatus, &captureStatus })
+    {
+        label->setFont(look.controls(13));
+        label->setColour(juce::Label::textColourId, theme::muted);
+    }
     for (auto* label : { &title, &selected, &typeLabel, &channelLabel, &variationLabel, &captureStatus, &journeyStatus, &templateName })
         addAndMakeVisible(*label);
     captureWindow.setTitle("Capture window");
@@ -190,7 +194,7 @@ OrbitalEditor::OrbitalEditor(juce::AudioProcessor& processor, juce::AudioProcess
         addAndMakeVisible(*button);
     details.setClickingTogglesState(true);
     addAndMakeVisible(details);
-    for (auto* button : { &regenerate, &rhythmPreset, &drumKit, &drumTemplateButton, &genesisButton, &rollSeed, &captureButton, &saveUniverse, &openUniverse, &helpButton })
+    for (auto* button : { &regenerate, &rhythmPreset, &drumKit, &drumTemplateButton, &genesisButton, &rollSeed, &captureButton, &helpButton })
         addAndMakeVisible(*button);
     genesisButton.setColour(juce::TextButton::buttonColourId, theme::accent);
     addAndMakeVisible(arc);
@@ -200,13 +204,14 @@ OrbitalEditor::OrbitalEditor(juce::AudioProcessor& processor, juce::AudioProcess
         journeyShape.addItem(name, journeyShape.getNumItems() + 1);
     addAndMakeVisible(journeyShape);
     shapeLabel.setText("Shape", juce::dontSendNotification);
-    shapeLabel.attachToComponent(&journeyShape, true);
+    addAndMakeVisible(shapeLabel);
     shapeLabel.setColour(juce::Label::textColourId, theme::muted);
     compact.setClickingTogglesState(true);
     compact.setTooltip("Hide the composition controls during performance. Orbital settings restores the full view.");
     compact.onClick = [this] { setCompact(compact.getToggleState()); };
     addAndMakeVisible(compact);
-    library.setTooltip("Open a recent Universe, browse by folder or manage favourites.");
+    library.getProperties().set("menuButton", true);
+    library.setTooltip("Open or save a Universe, search recent files and manage favourites.");
     library.onClick = [this] { showLibrary(); };
     addAndMakeVisible(library);
     arc.setTooltip("In Journey, build harmonic tension, recall the opening chords in Resolution and come home at the end.");
@@ -224,7 +229,7 @@ OrbitalEditor::OrbitalEditor(juce::AudioProcessor& processor, juce::AudioProcess
     sideB.onClick = [this] { selectComparison(true); };
     copySide.onClick = [this] {
         comparison.copyToOther(state, drumTemplates);
-        captureStatus.setText(comparison.isB() ? "Copied B to A" : "Copied A to B", juce::dontSendNotification);
+        showNotice(comparison.isB() ? "Copied B to A" : "Copied A to B");
         getAudioProcessor()->updateHostDisplay(juce::AudioProcessor::ChangeDetails{}.withNonParameterStateChanged(true));
     };
     genesisButton.setColour(juce::TextButton::textColourOffId, theme::background);
@@ -388,8 +393,6 @@ OrbitalEditor::OrbitalEditor(juce::AudioProcessor& processor, juce::AudioProcess
     rollSeed.setTooltip("Choose a new seed for the next Genesis or for Journey playback.");
     reducedMotion.setTooltip("Refresh the MIDI timeline in one-second steps.");
     director.setTooltip("Pass the lead between Orbitals and leave space before a returning phrase. Locked parts keep their notes and dynamics.");
-    saveUniverse.setTooltip("Save this configuration as a named file for reuse in other projects.");
-    openUniverse.setTooltip("Apply a configuration previously saved by Atomsphere.");
     details.setTooltip("Show the selected Orbital's routing, variation, and modulation settings.");
     journey.setTooltip("Shape a finite piece from project time zero. The Genesis seed controls which optional notes play.");
     journeyMinutes.setTooltip("Length from project time zero. Locked Orbitals bypass the Journey shape and release at its end.");
@@ -458,8 +461,6 @@ OrbitalEditor::OrbitalEditor(juce::AudioProcessor& processor, juce::AudioProcess
     genesisButton.onClick = [this] { genesis(); };
     rollSeed.onClick = [this] { setParameter(state, "genesisSeed", juce::Random::getSystemRandom().nextInt(1'000'000)); };
     captureButton.onClick = [this] { saveCapture(); };
-    saveUniverse.onClick = [this] { universeFile(true); };
-    openUniverse.onClick = [this] { universeFile(false); };
     details.onClick = [this] { showDetails(details.getToggleState()); };
     helpButton.onClick = [this] { showHelp(); };
 
@@ -474,6 +475,8 @@ OrbitalEditor::OrbitalEditor(juce::AudioProcessor& processor, juce::AudioProcess
 
 OrbitalEditor::~OrbitalEditor()
 {
+    if (browser)
+        browser->dismiss();
     stopTimer();
     setLookAndFeel(nullptr);
 }
@@ -987,9 +990,33 @@ void OrbitalEditor::showHelp()
         "For a remembered theme, combine the Director with Thematic on Motif and Harmonic arc in Journey mode.\n\n"
         "JOURNEY MODE\nSet the duration and Shape and play from the start. The green curve follows Motif and pink follows Pulse. "
         "Unlocked notes release gradually before the end. Compact hides the editing panels.\n\n"
-        "GENESIS AND CAPTURE\nGenesis varies the preset. Save MIDI capture exports playback. Save Universe stores your setup. "
-        "Find recent Universes and favourites in Library.",
+        "GENESIS AND CAPTURE\nGenesis varies the preset. Save MIDI capture exports playback. "
+        "Open Universes in the header to save your setup, open a file or browse your favourites.",
         "Close", this);
+}
+
+void OrbitalEditor::showNotice(const juce::String& message)
+{
+    noticeUntil = juce::Time::getMillisecondCounterHiRes() + 5000;
+    captureStatus.setText(message, juce::dontSendNotification);
+    captureStatus.setTooltip(message);
+}
+
+void OrbitalEditor::refreshCapture()
+{
+    const auto available = recorder.availableMicros();
+    if (available < 0)
+        return;
+    captureButton.setEnabled(available > 0);
+    if (juce::Time::getMillisecondCounterHiRes() < noticeUntil)
+        return;
+    const auto choice = std::clamp(captureWindow.getSelectedItemIndex(), 0, static_cast<int>(captureMinutes.size() - 1));
+    const auto seconds = static_cast<int>(std::min<std::int64_t>(available / 1'000'000, 60 * captureMinutes[choice]));
+    const auto detail = available == 0 ? juce::String("Play to capture MIDI")
+        : seconds == 0 ? juce::String("Less than a second available")
+        : juce::String(seconds / 60) + ":" + juce::String(seconds % 60).paddedLeft('0', 2) + " available to save";
+    captureStatus.setText(detail, juce::dontSendNotification);
+    captureStatus.setTooltip("The available playback within the selected window. Stopped time is excluded.");
 }
 
 void OrbitalEditor::saveCapture()
@@ -1017,15 +1044,15 @@ void OrbitalEditor::saveCapture()
                 {
                     const auto midi = result.hasFileExtension("mid;midi") ? result : result.withFileExtension("mid");
                     const bool saved = midi.replaceWithData(bytes.data(), bytes.size());
-                    editor->captureStatus.setText(saved ? (truncated ? "Saved available capture history." : "Saved " + midi.getFileName())
-                                                       : "Could not save the MIDI file.", juce::dontSendNotification);
+                    editor->showNotice(saved ? (truncated ? "Saved available capture history." : "Saved " + midi.getFileName())
+                                             : "Could not save the MIDI file.");
                 }
                 editor->chooser.reset();
             });
     }
     catch (const std::exception& error)
     {
-        captureStatus.setText(juce::String(error.what()), juce::dontSendNotification);
+        showNotice(juce::String(error.what()));
     }
 }
 
@@ -1044,9 +1071,20 @@ void OrbitalEditor::universeFile(bool save)
             if (editor == nullptr)
                 return;
             const auto file = dialog.getResult();
-            if (file != juce::File{})
-                editor->useUniverse(file, save);
             editor->chooser.reset();
+            if (file == juce::File{})
+                return;
+            if (save && !file.hasFileExtension("atomsphere"))
+            {
+                const auto target = file.getSiblingFile(file.getFileName() + ".atomsphere");
+                // The chooser's overwrite prompt only applied to the original name.
+                if (target.exists())
+                    editor->showNotice("Select the existing .atomsphere file to replace it.");
+                else
+                    editor->useUniverse(target, true);
+                return;
+            }
+            editor->useUniverse(file, save);
         });
 }
 
@@ -1061,64 +1099,37 @@ void OrbitalEditor::useUniverse(const juce::File& file, bool save)
                              : (save ? "Could not save the Universe." : "Invalid or unreadable Universe file.");
     if (ok && !UniverseLibrary{}.update(file))
         message = save ? "Saved, library unchanged" : "Opened, library unchanged";
-    captureStatus.setText(message, juce::dontSendNotification);
+    showNotice(message);
 }
 
 void OrbitalEditor::showLibrary()
 {
-    auto entries = UniverseLibrary{}.entries;
-    juce::PopupMenu menu;
-    menu.addItem(1, "Open Universe...");
-    juce::StringArray folders;
-    for (const auto& entry : entries)
-        folders.addIfNotAlreadyThere(entry.file.getParentDirectory().getFullPathName());
-    folders.sort(true);
-    const auto add = [&](juce::PopupMenu& target, std::size_t i, bool withFolder)
+    if (chooser || browser)
+        return;
+    using Command = UniverseBrowser::Command;
+    const juce::Component::SafePointer<OrbitalEditor> editor(this);
+    auto panel = std::make_unique<UniverseBrowser>(UniverseLibrary{}, [editor](Command command, juce::File file)
     {
-        const auto& file = entries[i].file;
-        const auto label = file.getFileNameWithoutExtension()
-                         + (withFolder ? "  /  " + file.getParentDirectory().getFileName() : juce::String{});
-        juce::PopupMenu actions;
-        const int id = 10 + static_cast<int>(i) * 3;
-        actions.addItem(id, "Open");
-        actions.addItem(id + 1, entries[i].favourite ? "Remove from favourites" : "Add to favourites");
-        actions.addItem(id + 2, "Forget in library");
-        target.addSubMenu(label, actions, true, nullptr, false, id);
-    };
-    if (std::ranges::any_of(entries, &UniverseLibrary::Entry::favourite))
-    {
-        menu.addSectionHeader("Favourites");
-        for (std::size_t i = 0; i < entries.size(); ++i)
-            if (entries[i].favourite)
-                add(menu, i, true);
-    }
-    menu.addSectionHeader(entries.empty() ? "Open or save a Universe to add it here" : "Recent");
-    for (std::size_t i = 0; i < std::min<std::size_t>(entries.size(), 6); ++i)
-        add(menu, i, true);
-    if (!folders.isEmpty())
-        menu.addSectionHeader("By folder");
-    for (const auto& path : folders)
-    {
-        juce::PopupMenu folder;
-        for (std::size_t i = 0; i < entries.size(); ++i)
-            if (entries[i].file.getParentDirectory().getFullPathName() == path)
-                add(folder, i, false);
-        menu.addSubMenu(path, folder);
-    }
-    menu.showMenuAsync(juce::PopupMenu::Options{}.withTargetComponent(&library),
-        [editor = juce::Component::SafePointer<OrbitalEditor>(this), entries = std::move(entries)](int result)
+        if (!editor)
+            return;
+        if (editor->browser)
+            editor->browser->dismiss();
+        if (command == Command::close)
+            return;
+        // Leave the callout's modal state before opening the native chooser.
+        juce::MessageManager::callAsync([editor, command, file]
         {
-            if (!editor || !result)
+            if (!editor)
                 return;
-            if (result == 1)
-                return editor->universeFile(false);
-            const auto& file = entries.at(static_cast<std::size_t>((result - 10) / 3)).file;
-            const auto action = static_cast<UniverseLibrary::Action>((result - 10) % 3);
-            if (action == UniverseLibrary::Action::remember)
-                return editor->useUniverse(file, false);
-            if (!UniverseLibrary{}.update(file, action))
-                editor->captureStatus.setText("Could not update library", juce::dontSendNotification);
+            if (command == Command::load)
+                editor->useUniverse(file, false);
+            else
+                editor->universeFile(command == Command::saveAs);
         });
+    });
+    panel->setSize(490, std::min(432, getHeight() - 112));
+    browser = &juce::CallOutBox::launchAsynchronously(std::move(panel), library, this);
+    browser->setDismissalMouseClicksAreAlwaysConsumed(true);
 }
 
 void OrbitalEditor::selectComparison(bool b)
@@ -1127,10 +1138,9 @@ void OrbitalEditor::selectComparison(bool b)
         return;
     if (!comparison.select(b, state, drumTemplates))
     {
-        captureStatus.setText("Could not load comparison", juce::dontSendNotification);
+        showNotice("Could not load comparison");
         return;
     }
-    captureStatus.setText(b ? "Selected B" : "Selected A", juce::dontSendNotification);
     getAudioProcessor()->updateHostDisplay(juce::AudioProcessor::ChangeDetails{}.withNonParameterStateChanged(true));
     refreshEditor();
 }
@@ -1154,8 +1164,10 @@ void OrbitalEditor::timerCallback()
 void OrbitalEditor::refreshEditor()
 {
     refreshComparison();
-    arc.setEnabled(journey.getToggleState());
-    journeyShape.setEnabled(journey.getToggleState());
+    refreshCapture();
+    const bool inJourney = journey.getToggleState();
+    if (journeyMinutes.isVisible() != inJourney)
+        layoutFooter();
     const unsigned playing = activity.load(std::memory_order_relaxed);
     std::array<PerformanceView::Orbital, orbitalSlots> orbitals;
     for (std::size_t i = 0; i < slots.size(); ++i)
@@ -1171,7 +1183,6 @@ void OrbitalEditor::refreshEditor()
         slots[i].setToggleState(i == currentSlot, juce::dontSendNotification);
     }
     refreshVariationControls();
-    journeyMinutes.setEnabled(journey.getToggleState());
 
     const auto presets = ensemblePresets();
     const auto presetIndex = std::clamp(static_cast<int>(state.getRawParameterValue("preset")->load()),
@@ -1202,8 +1213,8 @@ void OrbitalEditor::refreshEditor()
                            : juce::String("Stopped"), juce::dontSendNotification);
     const auto phase = performance.phase.load(std::memory_order_relaxed);
     constexpr std::array phases { "Opening", "Emergence", "Expansion", "Resolution", "Dissolution" };
-    juce::String journeyText;
-    if (phase >= 0 && static_cast<std::size_t>(phase) < phases.size())
+    juce::String journeyText = inJourney ? "Ready" : "Endless playback";
+    if (inJourney && phase >= 0 && static_cast<std::size_t>(phase) < phases.size())
     {
         const int percent = performance.journeyPercent.load(std::memory_order_relaxed);
         journeyText = percent == 100 ? juce::String("Journey complete")
@@ -1212,17 +1223,18 @@ void OrbitalEditor::refreshEditor()
     if (live && director.getToggleState())
     {
         const auto focus = performance.focus.load(std::memory_order_relaxed);
-        journeyText = juce::String("Focus  ") + focusNames[static_cast<std::size_t>(focus)]
-                    + (journeyText.isEmpty() ? juce::String{} : "     |     " + journeyText);
+        focusStatus.setText(juce::String("Focus   ") + focusNames[static_cast<std::size_t>(focus)], juce::dontSendNotification);
     }
+    else
+        focusStatus.setText(director.getToggleState() ? "Waiting for playback" : "Enable to share the lead", juce::dontSendNotification);
     journeyStatus.setText(journeyText, juce::dontSendNotification);
-    performanceView.setJourney(journey.getToggleState(), static_cast<JourneyShape>(std::max(0, journeyShape.getSelectedItemIndex())),
+    performanceView.setJourney(inJourney, static_cast<JourneyShape>(std::max(0, journeyShape.getSelectedItemIndex())),
         static_cast<int>(journeyMinutes.getValue()) * 60, phase < 0 ? 0 : performance.elapsedSeconds.load(std::memory_order_relaxed));
 
     const auto idle = !generate.getToggleState() ? "Turn Generate on to follow the chords"
                     : harmonyState == PerformanceStatus::HarmonyState::preparing ? "Preparing the progression"
                     : harmonyState == PerformanceStatus::HarmonyState::unavailable ? "Harmony unavailable"
-                    : phase >= 0 && performance.journeyPercent.load(std::memory_order_relaxed) == 100 ? "Journey complete"
+                    : inJourney && phase >= 0 && performance.journeyPercent.load(std::memory_order_relaxed) == 100 ? "Journey complete"
                     : "Press play in your DAW to follow the chords";
     performanceView.setChords(showChords.getToggleState(), chordGuide, idle);
     if (showLive.getToggleState())
@@ -1244,7 +1256,7 @@ void OrbitalEditor::paint(juce::Graphics& graphics)
 {
     graphics.fillAll(theme::background);
     graphics.setColour(theme::panel);
-    for (const auto bounds : { contextPanel, controlsPanel, footerPanel })
+    for (const auto bounds : { contextPanel, controlsPanel, capturePanel, directorPanel, journeyPanel })
         if (!bounds.isEmpty())
             graphics.fillRoundedRectangle(bounds.toFloat(), 9.0f);
 
@@ -1290,11 +1302,11 @@ void OrbitalEditor::resized()
     auto header = area.removeFromTop(48);
     generate.setBounds(header.removeFromRight(148).reduced(0, 4));
     header.removeFromRight(8);
-    saveUniverse.setBounds(header.removeFromRight(114).reduced(0, 4));
+    helpButton.setBounds(header.removeFromRight(62).reduced(0, 4));
+    header.removeFromRight(16);
+    library.setBounds(header.removeFromRight(134).reduced(0, 4));
     header.removeFromRight(8);
-    openUniverse.setBounds(header.removeFromRight(114).reduced(0, 4));
-    header.removeFromRight(8);
-    preset.setBounds(header.removeFromRight(std::clamp(getWidth() / 5, 175, 250)).reduced(0, 4));
+    preset.setBounds(header.removeFromRight(std::clamp(getWidth() / 4, 190, 268) - 20).reduced(0, 4));
     header.removeFromRight(10);
     copySide.setBounds(header.removeFromRight(52).reduced(1, 7));
     sideB.setBounds(header.removeFromRight(32).reduced(1, 7));
@@ -1313,29 +1325,20 @@ void OrbitalEditor::resized()
         area.removeFromTop(8);
     }
 
-    footerPanel = area.removeFromBottom(66);
+    auto footer = area.removeFromBottom(68);
+    capturePanel = footer.removeFromLeft(std::clamp(footer.getWidth() / 3, 288, 400));
+    footer.removeFromLeft(gap);
+    directorPanel = footer.removeFromLeft(std::clamp(footer.getWidth() / 3, 184, 260));
+    footer.removeFromLeft(gap);
+    journeyPanel = footer;
+    layoutFooter();
     area.removeFromBottom(gap);
-    auto footer = footerPanel.reduced(10, 4);
-    auto footerActions = footer.removeFromTop(31);
-    captureWindow.setBounds(footerActions.removeFromLeft(139).reduced(2));
-    captureButton.setBounds(footerActions.removeFromLeft(148).reduced(2));
-    helpButton.setBounds(footerActions.removeFromLeft(62).reduced(2));
-    reducedMotion.setBounds(footerActions.removeFromRight(133));
-    journeyMinutes.setBounds(footerActions.removeFromRight(88).reduced(2));
-    journey.setBounds(footerActions.removeFromRight(119));
-    director.setBounds(footerActions.removeFromRight(150));
-    arc.setBounds(footer.withX(journey.getX()).withWidth(135));
-    journeyShape.setBounds(footer.withLeft(arc.getRight() + 52).reduced(1));
-    footer.setRight(journey.getX() - 8);
-    journeyStatus.setBounds(footer.removeFromRight(310).reduced(3, 0));
-    captureStatus.setBounds(footer);
 
     auto toolbar = area.removeFromTop(30);
     const int listWidth = std::clamp(getWidth() / 4, 217, 294);
     auto tools = toolbar.removeFromLeft(listWidth + gap).withTrimmedRight(gap);
-    compact.setBounds(tools.removeFromRight(76).reduced(2, 3));
-    library.setBounds(tools.removeFromRight(70).reduced(2, 3));
-    orbitalsLabel.setBounds(tools);
+    compact.setBounds(tools.removeFromRight(86).reduced(1, 2));
+    reducedMotion.setBounds(tools);
     auto tabs = toolbar.removeFromRight(std::clamp(toolbar.getWidth() / 3, 211, 280));
     showConductor.setBounds(tabs.removeFromRight(tabs.getWidth() * 42 / 100).reduced(1, 2));
     showLive.setBounds(tabs.removeFromLeft(tabs.getWidth() * 44 / 100).reduced(1, 2));
@@ -1356,6 +1359,38 @@ void OrbitalEditor::resized()
     performanceView.setBounds(area);
     conductorPanel.setBounds(area);
     repaint();
+}
+
+void OrbitalEditor::layoutFooter()
+{
+    auto capture = capturePanel.reduced(12, 6);
+    auto save = capture.removeFromTop(30);
+    captureWindow.setBounds(save.removeFromLeft(save.getWidth() / 2 - 8));
+    save.removeFromLeft(8);
+    captureButton.setBounds(save);
+    captureStatus.setBounds(capture);
+
+    auto lead = directorPanel.reduced(10, 6);
+    director.setBounds(lead.removeFromTop(30));
+    focusStatus.setBounds(lead);
+
+    auto arrangement = journeyPanel.reduced(12, 6);
+    auto clock = arrangement.removeFromTop(30);
+    journey.setBounds(clock.removeFromLeft(124));
+    const bool inJourney = journey.getToggleState();
+    for (auto* item : std::array<juce::Component*, 4>{ &arc, &journeyMinutes, &shapeLabel, &journeyShape })
+        item->setVisible(inJourney);
+    journeyStatus.setJustificationType(inJourney ? juce::Justification::centredRight : juce::Justification::centredLeft);
+    if (!inJourney)
+    {
+        journeyStatus.setBounds(arrangement);
+        return;
+    }
+    journeyMinutes.setBounds(clock.removeFromLeft(111).reduced(1, 2));
+    arc.setBounds(clock.removeFromRight(123));
+    shapeLabel.setBounds(arrangement.removeFromLeft(52));
+    journeyStatus.setBounds(arrangement.removeFromRight(136));
+    journeyShape.setBounds(arrangement.reduced(1));
 }
 
 void OrbitalEditor::layoutControls(juce::Rectangle<int> area)

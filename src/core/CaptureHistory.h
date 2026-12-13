@@ -51,6 +51,8 @@ public:
     void push(CaptureEvent event) noexcept;
     void publish(std::int64_t tick, std::int64_t micros) noexcept;
     CaptureSnapshot snapshot(std::size_t maximumEvents = static_cast<std::size_t>(-1)) const;
+    // A negative value means the reader caught a publish or wrap in progress.
+    std::int64_t availableMicros() const noexcept;
 
     // One cursor per display, never shared with the audio thread. Keep the
     // already copied prefix when only the playhead or a few events changed.

@@ -12,7 +12,7 @@ Double-click an Orbital to open its settings and double-click it again to close 
 
 ## Compare two Universes
 
-Start with **A** in the header. Click **B** to try a change. The first switch copies A, then each side remembers its own edits whenever you switch. **A > B** replaces B with A and **B > A** replaces A with B. Both sides travel with the DAW project. **Save Universe** exports only the selected side.
+Start with **A** in the header. Click **B** to try a change. The first switch copies A, then each side remembers its own edits whenever you switch. **A > B** replaces B with A and **B > A** replaces A with B. Both sides travel with the DAW project. **Universes → Save as…** exports only the selected side.
 
 Snapshots include harmony, Journey, macros, the Genesis seed, Orbital settings, routing and imported drum templates. Conductor, Generate notes, Test CC1, Reduced motion and the capture window stay shared. Existing DAW automation still applies. For a matched comparison, replay the same section at the same tempo.
 
@@ -41,7 +41,7 @@ Drum expression changes note timing and velocity only. It leaves the kit mapping
 
 ## Key, scale and factory presets
 
-Use the two selectors under **Tonal Centre / Scale** to set the root and scale independently. Choose the entry marked **(preset)** in either selector to follow the factory preset again. An explicit choice carries across factory presets. Projects and **Save Universe** store both choices.
+Use the two selectors under **Tonal Centre / Scale** to set the root and scale independently. Choose the entry marked **(preset)** in either selector to follow the factory preset again. An explicit choice carries across factory presets. Projects and Universe files store both choices.
 
 The factory list includes Dorian Drift (D Dorian), Lydian Glass (C Lydian), Minor Stillness (A natural minor), Afterglow (E-flat major), Estuary (G Mixolydian), Nightfall (F-sharp natural minor), High Cloud (B-flat Lydian) and Umbra (E Phrygian). **Genesis** makes variations inside the selected tonality.
 
@@ -121,7 +121,7 @@ atomsphere_cli ensemble --preset afterglow --bars 240 --bpm 64 --journey --direc
 
 ## Journey mode
 
-Use **Shape** beside **Harmonic arc** to choose Classic, Waves, Slow Bloom, Ebb and Flow or Stillness. The timeline previews Motif in green and Pulse in pink. The moving marker follows playback. **Compact** hides the editing panels and **Library** lists recent and favourite Universe files by folder. See the [performance guide](docs/user-manual.md#play-a-journey) for details.
+Turn on **Journey mode** in the footer and use **Shape** to choose Classic, Waves, Slow Bloom, Ebb and Flow or Stillness. The timeline previews Motif in green and Pulse in pink. The moving marker follows playback. **Compact** hides the editing panels. See the [performance guide](docs/user-manual.md#play-a-journey) for details.
 
 Enable **Journey mode**, set a duration, and play from the start of the REAPER project. The default is **15 minutes**. Foundation and Drone begin quietly, the other parts emerge into the middle, and the texture thins towards the end. In the outro, unlocked Orbitals stop starting new notes and the held Foundation and Drone voices release in stages. The receiving instruments supply the release and reverb tails while REAPER continues playing.
 
@@ -131,11 +131,11 @@ The current preset supplies the harmony. The **Genesis seed** also drives the Jo
 
 ### Harmonic arc
 
-To try the new arrangement, set the host to **64 BPM** and use **Open Universe** to load [High Cloud · Waves](examples/High-Cloud-Waves.atomsphere) into a fresh instance. It uses all eight Orbitals, Dub Bounce and Natural expression. Compare Waves with Classic around **7:48** and listen for the returning Motif around **9:49**.
+To try the new arrangement, set the host to **64 BPM** and use **Universes → Open file…** to load [High Cloud · Waves](examples/High-Cloud-Waves.atomsphere) into a fresh instance. It uses all eight Orbitals, Dub Bounce and Natural expression. Compare Waves with Classic around **7:48** and listen for the returning Motif around **9:49**.
 
 For a musical return, enable **Journey mode**, **Harmonic arc**, **Musical Director** and **Thematic** on an unlocked Motif. With at least 32 bars, a suitable phrase in Expansion can borrow the opening interval. During Resolution the first complete three-note idea heard earlier can return over the home harmony.
 
-Enable **Journey mode**, then **Harmonic arc** below it. This optional setting favours open, settled chords early on and more tension in Expansion. At Resolution it brings back up to three opening chords, choosing new voicings where they fit. The last chord returns to the opening harmony. All pitched parts and rhythmic pickups follow the same progression. The default setting is off.
+Enable **Journey mode**, then **Harmonic arc** alongside it. This optional setting favours open, settled chords early on and more tension in Expansion. At Resolution it brings back up to three opening chords, choosing new voicings where they fit. The last chord returns to the opening harmony. All pitched parts and rhythmic pickups follow the same progression. The default setting is off.
 
 The plug-in prepares the score in the background from the Journey duration and host tempo at playback start or seek. Use a steady tempo for precise alignment with the phases. Live harmony changes can take until the next bar after preparation. For a CLI export, add `--journey --harmonic-arc` to `ensemble` and specify the total number of bars.
 
@@ -145,7 +145,7 @@ Try [Dorian Drift, 15 minutes at 64 BPM](examples/Atomsphere-Harmonic-Arc-AB.rpp
 
 The editor opens on the performance view. It shows the current chord, host tempo, sounding Orbitals and the last 16 seconds of emitted MIDI note attacks. The numbered timeline lanes match the slots on the left. Select an Orbital to access its enable, solo and lock controls, or turn on **Orbital settings** to edit its MIDI routing, variation and CC modulation.
 
-**Save Universe** creates a named `.atomsphere` file with the current preset, macros, Genesis seed and Orbital settings. **Open Universe** applies that file to the current instance. Capture history belongs to the current session and can be saved separately as MIDI. Use **Reduced motion** for a timeline that advances in one-second steps.
+**Universes → Save as…** creates a named `.atomsphere` file with the current preset, macros, Genesis seed and Orbital settings. **Universes → Open file…** applies that file to the selected A/B side. Search **Recent**, **Favourites** or **By folder**, then double-click a file or choose **Load selected**. Capture history belongs to the current session and can be saved separately as MIDI. Use **Reduced motion** for a timeline that advances in one-second steps.
 
 ## M4 modulation, Genesis and capture
 
@@ -153,8 +153,8 @@ Open [Atomsphere-M4.rpp](templates/reaper/Atomsphere-M4.rpp) in your usual REAPE
 
 - Select an Orbital and enable **CC modulation**. New setups default to CC1 (mod wheel) and a triangle waveform. Choose Triangle, Sine, Rising saw, Falling saw or Square, then set the Low, High and cycle length in beats. The receiving instrument uses its own CC mapping. If two active slots share the same output channel and CC number, the lower-numbered slot supplies the modulation.
 - Enter a **Genesis seed** and press **Genesis** for reproducible variations within the selected preset. **Roll seed** picks a new seed for the next Genesis. Genesis preserves MIDI routing and locked slots. An enabled, locked slot also protects the global macros.
-- Click an Orbital to select it, or double-click to open its settings. Hover over a dial to see what it changes. Open **Help** beside the MIDI capture controls for a quick guide.
-- Play the project normally, then choose a capture window and press **Save MIDI capture**. Capture keeps up to 5, 10, 30 or 60 minutes of recent playback, subject to the buffer's capacity. The Type 1 file contains notes, controllers, tempo, meter and separate named Orbital tracks. Stopped time is omitted. Loops and seeks are captured in the order heard. Capture history is session-local, so export it before closing the project. The plug-in settings are saved with the project.
+- Click an Orbital to select it, or double-click to open or close its settings. Hover over a dial to see what it changes. Open **Help** next to **Generate** for a quick guide.
+- Play the project normally, then choose a capture window and press **Save MIDI capture**. The footer shows how much playback you can save. Capture keeps up to 5, 10, 30 or 60 minutes of recent playback, subject to the buffer's capacity. The Type 1 file contains notes, controllers, tempo, meter and separate named Orbital tracks. Stopped time is omitted. Loops and seeks are captured in the order heard. Capture history is session-local, so export it before closing the project. The plug-in settings are saved with the project.
 
 The isolated REAPER verification profile uses Dummy Audio and its own configuration directory. REAPER may show Evaluation in this test instance because it reads the licence from the separate resource directory. For normal playback, open the project from your regular REAPER shortcut.
 

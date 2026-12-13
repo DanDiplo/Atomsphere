@@ -45,6 +45,23 @@ void CaptureHistory::publish(std::int64_t tick, std::int64_t micros) noexcept
     publication.fetch_add(1);
 }
 
+std::int64_t CaptureHistory::availableMicros() const noexcept
+{
+    const auto stamp = publication.load();
+    const auto count = publishedCount.load();
+    if (stamp & 1u)
+        return -1;
+    if (!count)
+        return 0;
+    const auto first = count > capacity ? count - capacity : 0;
+    const auto& entry = entries[first % capacity];
+    const auto expected = 2 * (first + 1);
+    if (entry.sequence.load() != expected)
+        return -1;
+    const auto duration = endMicros.load() - entry.micros.load();
+    return entry.sequence.load() == expected && publication.load() == stamp ? duration : -1;
+}
+
 CaptureSnapshot CaptureHistory::snapshot(std::size_t maximumEvents) const
 {
     Reader reader;

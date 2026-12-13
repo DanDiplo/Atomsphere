@@ -54,7 +54,7 @@ The guide follows the prepared progression and updates when you seek or a new ha
 
 While the transport runs, the Nucleus shows the selected Orbital's activity. **Waiting** means the part is between attacks. **Solo muted** means another Orbital has Solo enabled. **Energy**, **Space**, **Density**, **Evolution**, **Journey** or **Director** identifies why the last attack was skipped. Recent controller values and channel pressure (**AT**) appear alongside the status. They show the MIDI sent by Atomsphere. The receiving instrument controls how it sounds.
 
-The header shows the current harmony and host tempo. The **Nucleus** visualises sounding Orbitals, and the **MIDI Field** shows the last 16 seconds of note activity in numbered lanes. Click an Orbital to select its lane and controls. **Reduced motion** holds the particle positions steady and refreshes the timeline once per second. **Help** opens a quick guide inside the plug-in.
+The panel above the macro dials shows the current harmony and host tempo. The **Nucleus** visualises sounding Orbitals, and the **MIDI Field** shows the last 16 seconds of note activity in numbered lanes. Click an Orbital to select its lane and controls. **Reduced motion** beside **Compact** holds the particle positions steady and refreshes the timeline once per second. **Help** in the header opens a quick guide inside the plug-in.
 
 ## Use Atomsphere in another DAW
 
@@ -176,13 +176,13 @@ The loop is embedded in the project or Universe when saved. To switch back, sele
 
 ## Play a Journey
 
-With **Journey mode** off, Atomsphere plays in **Endless** mode while the transport runs. To play a piece with a definite ending, turn on **Journey mode**, set its duration from 1 to 60 minutes, and play from the start of the project. The default duration is 15 minutes.
+With **Journey mode** off, Atomsphere plays in **Endless** mode while the transport runs. To play a piece with a definite ending, turn on **Journey mode** in the footer. This reveals the duration, **Harmonic arc** and **Shape**. Set the duration from 1 to 60 minutes and play from the start of the project. The phase and percentage appear beside **Shape**. The default duration is 15 minutes.
 
 The phase and progress display follows project time as you seek. In **Opening**, Foundation and Drone set the scene. More Orbitals enter during **Emergence**, and **Expansion** brings the fullest arrangement. **Resolution** simplifies the parts, and **Dissolution** releases the remaining notes in stages. The DAW keeps playing after the Journey ends, so allow time for the instruments' release and reverb tails.
 
 ### Choose a Journey shape
 
-Use **Shape** next to **Harmonic arc**. The timeline previews the activity of Motif in green and Pulse in pink. Actual notes also depend on the score, controls and locks. All five shapes share the same phase boundaries.
+Use **Shape** below the Journey switch. The timeline previews the activity of Motif in green and Pulse in pink. Actual notes also depend on the score, controls and locks. All five shapes share the same phase boundaries.
 
 | Shape | What to listen for |
 | --- | --- |
@@ -237,18 +237,20 @@ Mappings can set a value, toggle, act while held, use note velocity, step a para
 | What you want to keep | What to use |
 | --- | --- |
 | The full session, including instruments, routing and Conductor mappings | Save the REAPER project. |
-| Atomsphere settings to reuse in another project | Use **Save Universe** to create an `.atomsphere` file, then **Open Universe** on another instance. |
+| Atomsphere settings to reuse in another project | Use **Universes → Save as…** to create an `.atomsphere` file, then **Universes → Open file…** on another instance. |
 | A Conductor mapping profile to reuse or share | Use **Conductor → Profiles → Export profile** to save JSON, then **Import profile** to load it. |
 | The MIDI you just heard | Use **Save MIDI capture**. |
 
 A Universe includes the preset, harmony choices, macros, Genesis seed, Orbital settings, imported drum loops, Journey settings and Musical Director switch. Opening it applies those settings to the current instance. Its Conductor profile stays with the project, and its sends and instruments are managed in REAPER.
 
-Click **Library** for recent Universes, favourites and a list grouped by folder. Opening or saving a Universe adds its path to the local library. Use the menu beside an entry to add or remove a favourite. **Forget in library** removes only the listing. The index holds up to 64 files and keeps favourites when older entries roll off. It stays on this computer, separate from A/B snapshots and projects.
+Open **Universes** in the header. **Recent** shows files you have opened or saved. **By folder** sorts those same files by folder and name. Search by name or folder in any view. Selecting a row leaves playback settings alone. Double-click a row, press Enter in the search box or list, or click **Load selected** to apply it to the selected A/B side.
+
+Use **Add favourite** to keep a file in **Favourites**. **Remove favourite** leaves it in **Recent**. **Forget** removes the listing and keeps the file on disk. The index holds up to 64 files and keeps favourites when older entries roll off. It stays on this computer, separate from A/B snapshots and projects.
 
 ### Capture a performance after playing it
 
 1. Play the project. Atomsphere keeps a rolling history even when REAPER's record button is off.
-2. Choose **Last 5 min**, **Last 10 min**, **Last 30 min** or **Last 60 min**, then click **Save MIDI capture**. The available history depends on the buffer capacity. Export it before closing the project.
+2. Choose **Last 5 min**, **Last 10 min**, **Last 30 min** or **Last 60 min**, then click **Save MIDI capture**. The footer shows the available playback within that window, subject to buffer capacity. The button becomes available once playback has been captured. Export it before closing the project.
 3. Import the resulting Type 1 MIDI file and expand it to separate tracks. Import the tempo map if you want to preserve the captured timing. Assign instruments to the imported tracks and check their listening channels.
 
 Capture contains named Orbital tracks, notes, CC messages, tempo and meter. Stops are omitted, and loops and seeks appear in the order you heard them. If you trigger **Mark MIDI capture** in Conductor, the marker is written when you export the capture.

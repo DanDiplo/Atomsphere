@@ -75,6 +75,7 @@ target_sources(Atomsphere PRIVATE
     src/plugin/ConductorPanel.cpp
     src/plugin/ConductorState.cpp
     src/plugin/OrbitalEditor.cpp
+    src/plugin/UniverseBrowser.cpp
     src/plugin/PerformanceView.cpp
     src/plugin/AtomsphereLookAndFeel.cpp)
 target_compile_features(Atomsphere PRIVATE cxx_std_20)

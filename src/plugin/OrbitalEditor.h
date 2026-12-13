@@ -30,6 +30,9 @@ private:
     void refreshEditor();
     void genesis();
     void saveCapture();
+    void showNotice(const juce::String&);
+    void refreshCapture();
+    void layoutFooter();
     void showHelp();
     void universeFile(bool save);
     void useUniverse(const juce::File&, bool save);
@@ -67,13 +70,16 @@ private:
     std::size_t currentSlot = 0;
     bool editingDrums = false;
     bool returnToCompact = false;
-    juce::Label title, selected, orbitalsLabel, tonalLabel, harmonyLabel, harmonyValue,
+    juce::Label title, selected, tonalLabel, harmonyLabel, harmonyValue,
                 tempoLabel, tempoValue, typeLabel, channelLabel, variationLabel, seedLabel, captureStatus, journeyStatus, templateName;
     juce::ComboBox preset, rootPicker, scalePicker, type, channel, variation, bassStyle, drumGroove, captureWindow, ccShape;
     juce::ComboBox motifStyle, pulseStyle;
     juce::ComboBox journeyShape;
     juce::Label shapeLabel;
-    juce::TextButton compact { "Compact" }, library { "Library" };
+    juce::TextButton compact { "Compact" }, library { "Universes" };
+    juce::Component::SafePointer<juce::CallOutBox> browser;
+    juce::Label focusStatus;
+    double noticeUntil = 0;
     juce::Slider seed, journeyMinutes;
     juce::ToggleButton generate { "Generate notes" }, cc { "Test CC1 across Orbitals" };
     juce::ToggleButton enabled { "Enabled" }, solo { "Solo" }, locked { "Lock variation" };
@@ -82,7 +88,7 @@ private:
     juce::TextButton drumTemplateButton { "MIDI template" };
     juce::TextButton ccPage { "CC settings" }, expressionPage { "Expression" }, natural { "Natural" }, resetFeel { "Reset" };
     juce::TextButton genesisButton { "Genesis" }, rollSeed { "Roll seed" }, captureButton { "Save MIDI capture" };
-    juce::TextButton saveUniverse { "Save Universe" }, openUniverse { "Open Universe" }, helpButton { "Help" };
+    juce::TextButton helpButton { "Help" };
     juce::TextButton sideA { "A" }, sideB { "B" }, copySide { "A > B" };
     juce::ToggleButton reducedMotion { "Reduced motion" };
     juce::TextButton details { "Orbital settings" };
@@ -116,7 +122,7 @@ private:
     std::array<std::unique_ptr<SliderAttachment>, 4> ccSliderAttachments;
     std::array<std::unique_ptr<SliderAttachment>, expressionSettings.size()> expressionAttachments;
     std::unique_ptr<juce::FileChooser> chooser;
-    juce::Rectangle<int> contextPanel, controlsPanel, footerPanel;
+    juce::Rectangle<int> contextPanel, controlsPanel, capturePanel, directorPanel, journeyPanel;
     std::optional<Layer> variationGenerator;
     juce::TooltipWindow tooltips { this };
 };

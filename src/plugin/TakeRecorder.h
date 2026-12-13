@@ -68,6 +68,7 @@ public:
     }
 
     CaptureSnapshot snapshot() const { return history.snapshot(); }
+    std::int64_t availableMicros() const noexcept { return history.availableMicros(); }
     void recentActivity(CaptureHistory::Reader& reader) const { history.refresh(reader, 4096); }
 
 private:

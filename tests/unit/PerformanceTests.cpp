@@ -83,18 +83,22 @@ void testDrumExpression()
 void testCapture()
 {
     CaptureHistory history(4);
+    check(history.availableMicros() == 0, "Empty history has a duration.");
     for (int i = 0; i < 7; ++i)
         history.push({ i, i * 1000, captureMessage(0xb0, 74, i) });
     history.publish(7, 7000);
+    check(history.availableMicros() == 4000, "Available duration included overwritten playback.");
     const auto retained = history.snapshot();
     CaptureHistory::Reader reader;
     history.refresh(reader, 3);
     check(reader.view.events.size() == 3 && reader.view.events.front().tick == 4, "Wrong first display window.");
     const auto* allocation = reader.view.events.data();
     history.publish(8, 8000);
+    check(history.availableMicros() == 5000, "Duration did not advance during a rest.");
     history.refresh(reader, 3);
     check(reader.view.endMicros == 8000 && reader.view.events.data() == allocation, "Playhead-only change recopied history.");
     history.push({ 8, 8000, captureReset });
+    check(history.availableMicros() < 0, "Unpublished overwrite returned a stale duration.");
     history.publish(9, 9000);
     history.refresh(reader, 3);
     check(reader.view.events.front().tick == 5 && reader.view.events.back().status() == captureReset

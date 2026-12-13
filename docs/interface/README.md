@@ -139,8 +139,16 @@ Two plug-in references informed the design. [Scaler 3's Main Track](https://down
 
 Double-click the selected Orbital to open or close its editor. A different row switches the editor to that part. The visible Orbital settings button offers the same action without a double-click. Compact temporarily expands for editing and restores its previous height when the panel closes.
 
+### Footer and Universes
+
+The footer stays visible in Compact. The left panel shows the MIDI available for export within the chosen window. The centre panel shows which part the Musical Director has brought forward. The right panel shows Endless playback until Journey mode is enabled, then reveals duration, Harmonic arc, Shape and progress. Reduced motion sits beside Compact.
+
+![Universes browser in Compact with example files](06-universes.png)
+
+**Universes** in the header groups file commands with search, recent files and favourites. One click selects a row for inspection. Double-click, Enter or **Load selected** applies it to the current A/B side. **Forget** removes the listing and leaves the file on disk. The screenshot uses a temporary index with sample names.
+
 ### Next usability checks
 
 - Ask a player to join mid-piece without touching the mouse. Check that the countdown is legible at playing distance and that the beat dots distinguish the downbeat.
-- Ask a new user to save a sound, export the last five minutes and recall a favourite. If they confuse settings with recorded MIDI, separate the Universe controls more clearly from capture and keep the two save actions explicit.
+- Ask a new user to save a setup, export the last five minutes and recall a favourite. Check that they can distinguish the two save actions and browse without interrupting playback.
 - Try the smallest supported window at high display scaling. Prioritise readable chord symbols, the current Orbital and the next change over secondary labels.

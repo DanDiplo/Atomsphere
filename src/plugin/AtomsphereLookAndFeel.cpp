@@ -20,6 +20,18 @@ juce::Colour outlineFor(const juce::Component& component, juce::Colour normal = 
 {
     return component.hasKeyboardFocus(true) ? theme::accent : normal;
 }
+
+void drawMenuArrow(juce::Graphics& g, const juce::Component& component)
+{
+    const float x = static_cast<float>(component.getWidth() - 14);
+    const float y = component.getHeight() * 0.5f;
+    juce::Path arrow;
+    arrow.startNewSubPath(x - 4, y - 2);
+    arrow.lineTo(x, y + 2);
+    arrow.lineTo(x + 4, y - 2);
+    g.setColour(component.isEnabled() ? theme::accent : theme::disabled);
+    g.strokePath(arrow, juce::PathStrokeType(1.4f));
+}
 }
 
 juce::Colour theme::generatorColour(std::size_t generator)
@@ -119,6 +131,8 @@ void AtomsphereLookAndFeel::drawButtonBackground(juce::Graphics& g, juce::Button
 {
     const auto fill = pressed ? colour.darker(0.15f) : hovered ? colour.brighter(0.12f) : colour;
     surface(g, button.getLocalBounds().toFloat(), fill, outlineFor(button));
+    if (button.getProperties().contains("menuButton"))
+        drawMenuArrow(g, button);
 }
 
 void AtomsphereLookAndFeel::drawToggleButton(juce::Graphics& g, juce::ToggleButton& button, bool hovered, bool pressed)
@@ -156,14 +170,7 @@ void AtomsphereLookAndFeel::drawComboBox(juce::Graphics& g, int width, int heigh
 {
     surface(g, { 0.0f, 0.0f, static_cast<float>(width), static_cast<float>(height) },
             pressed ? theme::border : theme::panel, outlineFor(box));
-    const float x = static_cast<float>(width - 14);
-    const float y = height * 0.5f;
-    juce::Path arrow;
-    arrow.startNewSubPath(x - 4, y - 2);
-    arrow.lineTo(x, y + 2);
-    arrow.lineTo(x + 4, y - 2);
-    g.setColour(box.isEnabled() ? theme::accent : theme::disabled);
-    g.strokePath(arrow, juce::PathStrokeType(1.4f));
+    drawMenuArrow(g, box);
 }
 
 void AtomsphereLookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, int width, int height, float position,
