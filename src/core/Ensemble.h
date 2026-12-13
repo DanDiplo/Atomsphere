@@ -134,11 +134,21 @@ struct NoteBoundary
     bool operator==(const NoteBoundary&) const = default;
 };
 
+struct Reprise
+{
+    std::size_t first = 0, end = 0;
+    int totalTicks = 0;
+    PitchClasses scale = 0, chord = 0;
+    int pitch(std::size_t index, const std::array<int, 3>& statement) const noexcept;
+};
+
 struct LayerScore
 {
     std::vector<PerformanceNote> notes;
     std::vector<NoteBoundary> boundaries;
     int longestNote = 0;
+    Reprise reprise{};
+    Reprise fragment{};
 };
 
 // A reply borrows an existing Particle attack, including its timing and duration.

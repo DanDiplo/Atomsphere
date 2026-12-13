@@ -42,13 +42,15 @@ class OrbitalRow final : public juce::TextButton
 public:
     void update(std::size_t index, const juce::String& name, std::size_t type, int channel, juce::Colour tint,
                 bool enabled, bool active, bool solo, bool locked);
-    std::function<void()> onDoubleClick;
+    std::function<void(bool wasSelected)> onDoubleClick;
 
 private:
+    void mouseDown(const juce::MouseEvent&) override;
     void mouseDoubleClick(const juce::MouseEvent&) override;
     void paintButton(juce::Graphics&, bool hovered, bool pressed) override;
     juce::String number, generator, description, route, status;
     juce::Colour colour;
     bool playing = false;
+    bool selectedAtFirstClick = false;
 };
 }

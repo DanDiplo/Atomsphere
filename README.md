@@ -4,6 +4,12 @@ Atomsphere is a VST3 plug-in that generates ambient MIDI. REAPER is the tested h
 
 The [Atomsphere User Manual](docs/user-manual.md) covers setup, MIDI routing, performance controls and export.
 
+## Play along
+
+Choose **Chords** beside **Live** and **Conductor**. The chart shows the current chord and its notes, the beats left and the next two chords. **Compact** keeps this visible in a smaller window. When the DAW supplies its stopped position, **At cursor** lets you prepare your starting chord. See [Play along with Chords](docs/user-manual.md#play-along-with-chords).
+
+Double-click an Orbital to open its settings and double-click it again to close them. Select another Orbital to edit that part while keeping settings open. **CC settings** and **Expression** have separate tabs and keep playing when you change views.
+
 ## Compare two Universes
 
 Start with **A** in the header. Click **B** to try a change. The first switch copies A, then each side remembers its own edits whenever you switch. **A > B** replaces B with A and **B > A** replaces A with B. Both sides travel with the DAW project. **Save Universe** exports only the selected side.
@@ -115,6 +121,8 @@ atomsphere_cli ensemble --preset afterglow --bars 240 --bpm 64 --journey --direc
 
 ## Journey mode
 
+Use **Shape** beside **Harmonic arc** to choose Classic, Waves, Slow Bloom, Ebb and Flow or Stillness. The timeline previews Motif in green and Pulse in pink. The moving marker follows playback. **Compact** hides the editing panels and **Library** lists recent and favourite Universe files by folder. See the [performance guide](docs/user-manual.md#play-a-journey) for details.
+
 Enable **Journey mode**, set a duration, and play from the start of the REAPER project. The default is **15 minutes**. Foundation and Drone begin quietly, the other parts emerge into the middle, and the texture thins towards the end. In the outro, unlocked Orbitals stop starting new notes and the held Foundation and Drone voices release in stages. The receiving instruments supply the release and reverb tails while REAPER continues playing.
 
 Bass begins with occasional anchors. Rhythmic figures and backbeats arrive next, followed by pickups, more percussion voices and phrase endings. During resolution the rhythm section returns to simpler figures, then occasional anchors.
@@ -122,6 +130,10 @@ Bass begins with occasional anchors. Rhythmic figures and backbeats arrive next,
 The current preset supplies the harmony. The **Genesis seed** also drives the Journey's note selection. Use **Lock variation** to keep an Orbital's normal density and velocity through the piece. Locked parts still stop at the Journey end. The performance view shows the current phase and progress. Seeking follows the host's project time. The mode and duration are saved in the project and in Universe files.
 
 ### Harmonic arc
+
+To try the new arrangement, set the host to **64 BPM** and use **Open Universe** to load [High Cloud · Waves](examples/High-Cloud-Waves.atomsphere) into a fresh instance. It uses all eight Orbitals, Dub Bounce and Natural expression. Compare Waves with Classic around **7:48** and listen for the returning Motif around **9:49**.
+
+For a musical return, enable **Journey mode**, **Harmonic arc**, **Musical Director** and **Thematic** on an unlocked Motif. With at least 32 bars, a suitable phrase in Expansion can borrow the opening interval. During Resolution the first complete three-note idea heard earlier can return over the home harmony.
 
 Enable **Journey mode**, then **Harmonic arc** below it. This optional setting favours open, settled chords early on and more tension in Expansion. At Resolution it brings back up to three opening chords, choosing new voicings where they fit. The last chord returns to the opening harmony. All pitched parts and rhythmic pickups follow the same progression. The default setting is off.
 
@@ -193,6 +205,7 @@ $atomsphere = '.\build\windows-x64-core\Release\atomsphere_cli.exe'
 & $atomsphere simulate --all-scales --seeds 156 --minutes 60 --report simulation.csv
 & $atomsphere ensemble --rhythm after-hours --bars 32 --bpm 64 --output after-hours.mid --report after-hours.csv
 & $atomsphere ensemble --rhythm emergence --journey --bars 240 --bpm 64 --output emergence-journey.mid
+& $atomsphere ensemble --preset high-cloud --bars 240 --bpm 64 --energy 67 --space 30 --evolution 70 --rhythm dub-bounce --journey-shape waves --harmonic-arc --director --thematic-motif --particle-replies --natural --output high-cloud-waves.mid
 & $atomsphere ensemble --drum-template loop.mid --journey --bars 300 --bpm 80 --output imported-groove-journey.mid
 ```
 

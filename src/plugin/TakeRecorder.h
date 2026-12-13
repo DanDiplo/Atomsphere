@@ -68,7 +68,7 @@ public:
     }
 
     CaptureSnapshot snapshot() const { return history.snapshot(); }
-    CaptureSnapshot recentActivity() const { return history.snapshot(4096); }
+    void recentActivity(CaptureHistory::Reader& reader) const { history.refresh(reader, 4096); }
 
 private:
     struct Pending { int sample; std::uint32_t message; std::size_t order; };

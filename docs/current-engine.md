@@ -1,6 +1,6 @@
 # Atomsphere current engine specification
 
-Implementation snapshot for technical and musical review, 11 December 2026. This describes the Windows VST3 and the C++ engine in the current workspace, including Conductor, live Tension and Gravity, and the named Motif and Pulse styles. The [original product design](spec.md), [rhythm design](drum-bass.md), and [Conductor design](midi-control.md) include proposals beyond this snapshot.
+Implementation snapshot for technical and musical review, 13 December 2026. This describes the Windows VST3 and the C++ engine in the current workspace, including Musical Director, Journey shapes, thematic returns and ensemble expression. The [original product design](spec.md), [rhythm design](drum-bass.md), and [Conductor design](midi-control.md) include proposals beyond this snapshot.
 
 ## 1. Engine model
 
@@ -18,7 +18,7 @@ flowchart LR
     E --> I[Retrospective MIDI capture]
 ```
 
-The VST3 bank holds 512 bars per harmony configuration. Its musical grid is 480 ticks per quarter note and four beats per bar. REAPER’s meter is recorded in MIDI capture, while generation bars and Conductor’s bar and phrase quantisation use the engine’s four-beat grid. Endless playback indexes the score modulo its length. Journey applies a separate form over elapsed seconds. Changing the form does not change the number of bars in the score. [Score and host integration](../src/plugin/PluginProcessor.cpp) · [Timing and note data](../src/core/Ensemble.h)
+Factory scores share an immutable bank of 512 bars per harmony configuration. Harmonic arc uses a separately prepared score sized to the duration and starting tempo. Its musical grid is 480 ticks per quarter note and four beats per bar. REAPER’s meter is recorded in MIDI capture, while generation bars and Conductor’s bar and phrase quantisation use the engine’s four-beat grid. Endless playback indexes the score modulo its length. Journey applies a separate form over elapsed seconds. Changing the Journey shape does not change the number of bars in the score. [Score and host integration](../src/plugin/PluginProcessor.cpp) · [Timing and note data](../src/core/Ensemble.h)
 
 ## 2. Harmony and seeds
 
@@ -86,7 +86,13 @@ Journey is a timed performance of the current score. Its duration is 1–60 minu
 | Resolution | 65–84% | 9:45–12:36 | Pitched layers thin. Bass and Drums retain anchors and figures and briefly keep some colour. |
 | Dissolution | 84–100% | 12:36–15:00 | Decorative notes fade out. Rhythm drops to occasional anchors. The final tail staggers Foundation and Drone releases. |
 
-For pitched layers, Journey uses a smooth curve and a reproducible draw for each event. Classic Motif’s candidate gaps are 4, 5, 6, 8, 10 or 12 four-beat bars. Short phrases uses 3–6 bars. Long phrases and Call and response use 6–9. Ethereal tries an entrance every 9–18 bars, can yield to Classic Motif during score preparation, and often sustains for 2–8 bars. Journey can skip available phrases, and even peak allowance cannot fill a gap already present in the score. Bass and Drums use role-based phase rules in place of the generic Journey gate. Imported drum hits receive no Journey velocity trim.
+For pitched layers, Journey uses a smooth curve and a reproducible draw for each event. Classic Motif’s candidate gaps are 4, 5, 6, 8, 10 or 12 four-beat bars. Short phrases uses 3–6 bars. Long phrases and Call and response use 6–9. Ethereal tries an entrance every 9–18 bars, can yield to Classic Motif during score preparation, and often sustains for 2–8 bars. The ordinary Journey gate can skip available phrases. A thematic return has a separate opportunity to use a reserved rhythm. Bass and Drums use role-based phase rules in place of the generic Journey gate. Imported drum hits receive no Journey velocity trim.
+
+**Shape.** Classic retains the original activity curves. Waves, Slow Bloom, Ebb and Flow and Stillness change the relative motion of melodic and rhythmic parts while keeping the five phase boundaries fixed. The editor draws the same Motif and Pulse curves used for performance. Rhythm troughs reduce the kit to selected pulses and anchors. [Shape functions](../src/core/JourneyForm.h)
+
+**Memory.** With Director, Thematic Motif, Journey and Harmonic arc enabled, scores of at least 32 bars can reserve a short return. The processor tracks three audible attacks from one phrase per unlocked Motif slot. A prepared midpoint gesture can quote the first interval if the following note is within five semitones. At Resolution the opening and landing fit the current harmony. A transport seek projects the opening from up to 256 candidate notes using the current gates. Live edits before that seek are unavailable. [Preparation](../src/core/Ensemble.cpp) · [Playback and reconstruction](../src/core/Foreground.h)
+
+**Expression.** The Director uses the enabled dynamics, articulation, Swell and pressure ranges to support the part in focus. The manual CC lane retains its waveform and limits. A manual CC11 assignment suppresses automatic Swell, and shared channels suppress both automatic Swell and pressure. Drums have independent timing, accent and touch settings. [Expression](../src/core/Expression.h) · [Ensemble adjustments](../src/core/EnsembleExpression.h)
 
 The normal tail begins `clamp(8% of duration, 2 s, 16 s)` before the end. At 15 minutes this is the last 16 seconds. Unlocked slots stop starting notes in the tail. Sustained bed voices finish in stages, then MIDI generation stops while the host transport can continue. [Journey curve, role gates and release rules](../src/core/Journey.h) · [Transport and tail scheduling](../src/plugin/PluginProcessor.cpp)
 
@@ -109,11 +115,11 @@ Targets include Energy, Space, Evolution, Tension, Gravity, Generate, Journey, G
 
 The factory **Keyboard** profile assigns notes 60–67 to Orbital toggles. Notes 68–71 cue Build, Breakdown, Bloom and Dissolve. Notes 72–76 select Panic, Genesis, Regenerate unlocked, Restart Journey and Mark MIDI capture. **Pads** follows the same sequence from note 36. Both use CC 1, 11 and 74 for Energy, Space and Evolution respectively. Tension and Gravity can be learned. [Factory profiles](../src/plugin/ConductorState.cpp)
 
-**Persistence and export.** REAPER project state includes parameters, imported templates, and the active Conductor profile. A `.atomsphere` Universe stores musical configuration and templates. It leaves the current project’s Conductor setup in place. Older state restores the original variations through Classic and follows preset Tension and Gravity when their fields are absent. Retrospective capture stores recent emitted playback in a bounded session-local buffer. Type 1 MIDI export includes separate Orbital tracks, tempo, meter, controllers and capture markers. It represents what the plug-in sent, including live changes. The standalone CLI exports a prepared Foundation or ensemble score and can simulate a Journey without a host. It currently exposes the legacy ensemble parts and rhythm options rather than named Motif and Pulse styles. [Universe format](../src/plugin/UniverseFiles.h) · [Capture and export](../src/core/MidiFile.cpp) · [CLI](../src/cli/Main.cpp)
+**Persistence and export.** REAPER project state includes parameters, imported templates, and the active Conductor profile. A `.atomsphere` Universe stores musical configuration and templates. It leaves the current project’s Conductor setup in place. Older state restores the original variations through Classic and follows preset Tension and Gravity when their fields are absent. Retrospective capture stores recent emitted playback in a bounded session-local buffer. Type 1 MIDI export includes separate Orbital tracks, tempo, meter, controllers and capture markers. It represents what the plug-in sent, including live changes. The standalone CLI exports a prepared Foundation or ensemble score and can simulate a Journey without a host. It accepts named Motif and Pulse styles, Journey shape, Director and Natural expression. The separate per-user Universe library holds recent and favourite paths. [Universe format](../src/plugin/UniverseFiles.h) · [Capture and export](../src/core/MidiFile.cpp) · [CLI](../src/cli/Main.cpp)
 
 ## 8. Current limits and review questions
 
-The engine has no configurable long-term musical recall system or Memory macro. Motif recurrence comes from its take’s prepared contour, and harmony weighting uses progression history within a prepared score. Journey uses one global activity and velocity form over whichever preset is selected. It has no automatic sequence of saved Universes. Incoming MIDI controls the performance. It supplies neither held-key harmony nor a live melody line.
+Thematic memory covers a short phrase within the current performance. The engine has no cross-project musical memory or automatic sequence of saved Universes. Incoming MIDI controls the performance. It supplies neither held-key harmony nor a live melody line.
 
 For a design review, the following questions connect the implementation to the current musical concern.
 

@@ -27,6 +27,7 @@ inline constexpr auto tensionId = "tension";
 inline constexpr auto gravityId = "gravity";
 inline constexpr auto directorId = "musicalDirector";
 inline constexpr auto arcId = "harmonicArc";
+inline constexpr auto journeyShapeId = "journeyShape";
 inline constexpr int usePresetHarmony = -1;
 inline constexpr std::array rootNames { "C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B" };
 

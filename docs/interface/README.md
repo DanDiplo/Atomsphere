@@ -128,3 +128,19 @@ Orbital rows show generator, output channel, activity and Off, Solo or Lock stat
 The default editor size is 1100 × 790. Selecting an Orbital highlights its card, Nucleus ring and MIDI lane. **Orbital settings** opens the routing and modulation editor in the macro area and keeps both live displays visible.
 
 The MIDI Field shows the last 16 seconds by Orbital. The horizontal bars show emitted note durations. Pitch sets the vertical position within a lane, and velocity affects brightness. The Nucleus uses the same note history and active Orbital state. Reduced motion keeps particle positions fixed and refreshes the timeline in one-second steps.
+
+## Playing and editing in the current build
+
+![Compact Chords view during a High Cloud performance](05-chords.png)
+
+**Live**, **Chords** and **Conductor** share one area. A tab changes what the musician sees. A switch such as Solo or Journey mode changes the performance. Fixed tab names keep the active view visible, including when moving between CC settings and Expression. This follows the [NN/g guidance on related views](https://www.nngroup.com/articles/tabs-used-right/).
+
+Two plug-in references informed the design. [Scaler 3's Main Track](https://downloads.scalermusic.com/Scaler-3_User_Guide.pdf#page=13) places the progression in reading order. [FabFilter Pro-Q's piano display](https://www.fabfilter.com/help/pro-q/using/overview) lets a musician change how the same space is used. For Atomsphere, the performance task is anticipating the next change while playing with both hands. The current chord gets the largest type and a fixed position. Each card shows chord tones and timing. The Journey timeline stays in place.
+
+Double-click the selected Orbital to open or close its editor. A different row switches the editor to that part. The visible Orbital settings button offers the same action without a double-click. Compact temporarily expands for editing and restores its previous height when the panel closes.
+
+### Next usability checks
+
+- Ask a player to join mid-piece without touching the mouse. Check that the countdown is legible at playing distance and that the beat dots distinguish the downbeat.
+- Ask a new user to save a sound, export the last five minutes and recall a favourite. If they confuse settings with recorded MIDI, separate the Universe controls more clearly from capture and keep the two save actions explicit.
+- Try the smallest supported window at high display scaling. Prioritise readable chord symbols, the current Orbital and the next change over secondary labels.

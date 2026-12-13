@@ -15,6 +15,25 @@ inline bool passesDensity(unsigned key, std::size_t slot, int density, int minim
     return hash % 100 < static_cast<unsigned>(density);
 }
 
+struct MotifMemory
+{
+    std::array<int, 3> pitches{};
+    int start = -1;
+    int count = 0;
+
+    void hear(const PerformanceNote& note, int pitch) noexcept
+    {
+        if (count == 3)
+            return;
+        if (start != motifPhraseStart(note))
+        {
+            start = motifPhraseStart(note);
+            count = 0;
+        }
+        pitches[count++] = pitch;
+    }
+};
+
 struct PartView
 {
     Layer layer = Layer::foundation;
@@ -22,6 +41,62 @@ struct PartView
     int density = 100;
     int octave = 0;
     bool locked = false;
+    bool remember = false;
+    MotifMemory memory{};
+    bool reconstruct = true;
+
+    int recalled(std::size_t slot, std::size_t index, const PerformanceControls& controls,
+                 const JourneyBlock& clock) const noexcept
+    {
+        if (!remember || locked || !score || !density || clock.duration <= 0)
+            return -1;
+        const bool fragment = index < score->reprise.first;
+        const auto& cue = fragment ? score->fragment : score->reprise;
+        if (index < cue.first || index >= cue.end)
+            return -1;
+        const auto& notes = score->notes;
+        // A fragment may colour an existing phrase, never open a closed gate.
+        if (fragment && (performancePitch(notes[cue.first], controls) < 0
+                      || performancePitch(notes[cue.first + 1], controls) < 0))
+            return -1;
+        const auto quote = [&](const MotifMemory& heard) {
+            if (heard.start >= motifPhraseStart(notes[cue.first]))
+                return -1;
+            if (fragment)
+            {
+                const int join = performancePitch(notes[cue.end], controls);
+                const int second = cue.pitch(cue.first + 1, heard.pitches);
+                if (join < 0 || std::abs(second - join) > 5)
+                    return -1;
+            }
+            return cue.pitch(index, heard.pitches);
+        };
+        if (memory.count == 3)
+            return quote(memory);
+        if (!reconstruct)
+            return -1;
+
+        // A transport seek can skip the original statement. Reconstruct its
+        // first three eligible attacks from the same score, seed and gates.
+        MotifMemory source;
+        const auto begin = std::ranges::lower_bound(notes, cue.totalTicks * 0.12, {}, &PerformanceNote::start);
+        const auto limit = std::min(cue.first, static_cast<std::size_t>(begin - notes.begin()) + 256);
+        for (auto i = static_cast<std::size_t>(begin - notes.begin()); i < limit; ++i)
+        {
+            const auto& note = notes[i];
+            const int pitch = performancePitch(note, controls);
+            const auto key = performanceKey(Layer::motif, note, i);
+            if (pitch < 0 || !passesDensity(key, slot, density, note.minimumDensity))
+                continue;
+            const auto progress = static_cast<double>(motifPhraseStart(note)) / cue.totalTicks;
+            const auto decision = journeyPerformanceNote(Layer::motif, note, slot, clock.seed, key, progress, false, clock.shape);
+            if (decision.play)
+                source.hear(note, decision.pitchOverride >= 0 ? decision.pitchOverride : pitch);
+            if (source.count == 3)
+                return quote(source);
+        }
+        return -1;
+    }
 };
 
 // Both the short overlap check and the Director project the same playback gates.
@@ -32,7 +107,8 @@ inline int projectedPitch(const PartView& part, std::size_t slot, std::size_t in
     const bool motif = part.layer == Layer::motif;
     const int anchor = motif ? motifPhraseStart(note) : note.start;
     const auto key = performanceKey(part.layer, note, index);
-    int pitch = performancePitch(note, controls);
+    const int recall = part.recalled(slot, index, controls, clock);
+    int pitch = recall == -1 ? performancePitch(note, controls) : recall;
     if (pitch < 0 || !passesDensity(key, slot, part.density, note.minimumDensity))
         return -1;
     if (clock.duration > 0)
@@ -42,7 +118,7 @@ inline int projectedPitch(const PartView& part, std::size_t slot, std::size_t in
             return -1;
         const double time = clock.seconds + (anchor - tick) * clock.secondsPerTick;
         const auto decision = journeyPerformanceNote(part.layer, note, slot, clock.seed, key,
-                                                    std::max(0.0, time) / clock.duration, part.locked);
+                                                    std::max(0.0, time) / clock.duration, part.locked, clock.shape, recall);
         if (!decision.play)
             return -1;
         if (decision.pitchOverride >= 0)

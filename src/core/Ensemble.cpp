@@ -1,8 +1,10 @@
 #include "core/Ensemble.h"
 #include "core/Random.h"
 #include "core/GrooveEngine.h"
+#include "core/JourneyForm.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdlib>
 #include <limits>
 #include <stdexcept>
@@ -700,17 +702,78 @@ LayerScore composeMotifStyle(const Preset& preset, const Composition& harmony, M
     return indexNotes(styledMotif(preset, harmony, style, take));
 }
 
+int Reprise::pitch(std::size_t index, const std::array<int, 3>& statement) const noexcept
+{
+    const auto& route = layerRoutes[static_cast<std::size_t>(Layer::motif)];
+    const int head = nearestPitch(statement[0], route.low + 4, route.high - 5, chord, chord);
+    if (index == first)
+        return head;
+    if (index == first + 1)
+        return nearestPitch(head + statement[1] - statement[0], route.low, route.high, scale, scale);
+    if (index == end - 1)
+        return nearestPitch(head + statement[2] - statement[0], route.low, route.high, chord, chord);
+    return PerformanceNote::recallRest;
+}
+
 LayerScore composeThematicMotif(const Preset& preset, const Composition& harmony, MotifStyle style, int take)
 {
     if (take < 0 || take >= orbitalVariations || static_cast<std::size_t>(style) >= motifStyleNames.size())
         throw std::invalid_argument("Unknown Motif style or take.");
-    if (style == MotifStyle::classic)
+    auto performance = preset;
+    performance.harmony.seed ^= static_cast<std::uint32_t>(take) * 0x9e3779b9u;
+    const auto theme = style == MotifStyle::classic ? motifNotes(performance, harmony)
+                                                   : styledMotif(preset, harmony, style, take);
+    auto notes = developMotif(preset, harmony, theme, style, take);
+    const int bars = harmony.totalTicks / ticksPerBar;
+    if (!preset.harmony.harmonicArc || bars < 32 || notes.size() < 3)
+        return indexNotes(std::move(notes));
+
+    // Give the returning harmony one short statement. Prefer the take's own
+    // rhythm. Only reserve extra gates if the next four bars are empty.
+    const int arrival = static_cast<int>(std::ceil(bars * journeyPhaseEnds[2]));
+    auto first = std::ranges::lower_bound(notes, arrival * ticksPerBar, {}, &PerformanceNote::start);
+    if (first == notes.end() || first->start >= (arrival + 4) * ticksPerBar)
     {
-        auto performance = preset;
-        performance.harmony.seed ^= static_cast<std::uint32_t>(take) * 0x9e3779b9u;
-        return indexNotes(developMotif(preset, harmony, motifNotes(performance, harmony), style, take));
+        const int at = (arrival + 1) * ticksPerBar;
+        // Unreachable through ordinary Energy settings. Only a remembered
+        // statement may open these gates, including in Director projections.
+        first = notes.insert(first, { { at + 240, at + 500, 67, 52, 101 },
+                                      { at + 600, at + 820, 67, 49, 101 },
+                                      { at + 960, at + 1520, 67, 45, 101 } });
     }
-    return indexNotes(developMotif(preset, harmony, styledMotif(preset, harmony, style, take), style, take));
+    const int start = motifPhraseStart(*first);
+    auto end = first;
+    while (end != notes.end() && motifPhraseStart(*end) == start)
+        ++end;
+    const auto scale = scalePitchClasses(preset.harmony.root, preset.harmony.scale);
+    auto chord = static_cast<PitchClasses>(chordAt(harmony.chords, start / ticksPerBar).pitchClasses & scale);
+    if (std::prev(end)->end > start + ticksPerBar)
+        chord &= chordAt(harmony.chords, start / ticksPerBar + 1).pitchClasses;
+    if (end - first < 3 || !chord)
+        return indexNotes(std::move(notes));
+    const Reprise reprise { static_cast<std::size_t>(first - notes.begin()), static_cast<std::size_t>(end - notes.begin()),
+                            harmony.totalTicks, scale, chord };
+    auto score = indexNotes(std::move(notes));
+    score.reprise = reprise;
+    // Borrow just the head of a phrase around the midpoint. Keep the
+    // original rhythm and leave room for its own approach and cadence.
+    const auto& written = score.notes;
+    for (std::size_t i = 1; i + 2 < reprise.first; ++i)
+    {
+        const int anchor = motifPhraseStart(written[i]);
+        if (anchor >= harmony.totalTicks * 0.57)
+            break;
+        if (anchor < harmony.totalTicks * 0.46 || anchor == motifPhraseStart(written[i - 1])
+            || anchor != motifPhraseStart(written[i + 2]) || written[i + 1].expansionPitch >= 0)
+            continue;
+        const auto tones = static_cast<PitchClasses>(chordAt(harmony.chords, anchor / ticksPerBar).pitchClasses & scale);
+        if (tones)
+        {
+            score.fragment = { i, i + 2, harmony.totalTicks, scale, tones };
+            break;
+        }
+    }
+    return score;
 }
 
 LayerScore composePulseStyle(const Preset& preset, const Composition& harmony, PulseStyle style, int take)

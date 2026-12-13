@@ -47,22 +47,42 @@ void CaptureHistory::publish(std::int64_t tick, std::int64_t micros) noexcept
 
 CaptureSnapshot CaptureHistory::snapshot(std::size_t maximumEvents) const
 {
+    Reader reader;
+    refresh(reader, maximumEvents);
+    return std::move(reader.view);
+}
+
+void CaptureHistory::refresh(Reader& reader, std::size_t maximumEvents) const
+{
     for (int attempt = 0; attempt < 8; ++attempt)
     {
         const auto before = publication.load();
         if ((before & 1u) != 0)
             continue;
         const auto count = publishedCount.load();
-        CaptureSnapshot result;
-        result.endTick = endTick.load();
-        result.endMicros = endMicros.load();
+        const auto tick = endTick.load();
+        const auto micros = endMicros.load();
         if (before != publication.load())
             continue;
 
+        auto& result = reader.view;
+        result.endTick = tick;
+        result.endMicros = micros;
         const auto first = count - std::min<std::uint64_t>(count, std::min(capacity, maximumEvents));
         result.truncated = first != 0;
+        const auto previousFirst = reader.count - result.events.size();
+        auto next = first;
+        if (first >= previousFirst && first < reader.count && reader.count <= count)
+        {
+            const auto expired = static_cast<std::ptrdiff_t>(first - previousFirst);
+            if (expired)
+                result.events.erase(result.events.begin(), result.events.begin() + expired);
+            next = reader.count;
+        }
+        else
+            result.events.clear();
         result.events.reserve(static_cast<std::size_t>(count - first));
-        for (auto i = first; i < count; ++i)
+        for (auto i = next; i < count; ++i)
         {
             const auto& entry = entries[i % capacity];
             const auto expected = 2 * (i + 1);
@@ -81,7 +101,8 @@ CaptureSnapshot CaptureHistory::snapshot(std::size_t maximumEvents) const
                 result.truncated = true;
             }
         }
-        return result;
+        reader.count = count;
+        return;
     }
     throw std::runtime_error("Capture was updating. Try saving again.");
 }

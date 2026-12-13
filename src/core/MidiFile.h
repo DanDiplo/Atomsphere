@@ -1,6 +1,8 @@
 #pragma once
 
 #include "core/Ensemble.h"
+#include "core/Expression.h"
+#include "core/JourneyForm.h"
 #include "core/CaptureHistory.h"
 
 namespace atomsphere
@@ -14,6 +16,9 @@ struct EnsembleExport
     std::uint32_t journeySeed = 84291;
     bool particleReplies = false;
     bool director = false;
+    JourneyShape shape = JourneyShape::classic;
+    bool natural = false;
+    DrumExpression drums{};
 };
 
 std::vector<MidiEvent> renderEnsembleLayer(const EnsembleScore&, Layer, const PerformanceControls&, int bpm,

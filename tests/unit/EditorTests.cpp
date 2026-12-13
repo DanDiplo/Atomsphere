@@ -1,4 +1,7 @@
 #include "plugin/OrbitalParameters.h"
+#include "plugin/UniverseLibrary.h"
+#include "core/MidiFile.h"
+#include <chrono>
 #include <iostream>
 #include <stdexcept>
 
@@ -12,12 +15,37 @@ void check(bool condition, const char* message)
         throw std::runtime_error(message);
 }
 
+auto openEditor(juce::AudioProcessor& processor)
+{
+    const auto close = [&processor](juce::AudioProcessorEditor* editor) {
+        processor.editorBeingDeleted(editor);
+        delete editor;
+    };
+    auto* editor = processor.createEditorAndMakeActive();
+    check(editor != nullptr, "Cannot open editor.");
+    return std::unique_ptr<juce::AudioProcessorEditor, decltype(close)>(editor, close);
+}
+
 juce::Button& button(juce::AudioProcessorEditor& editor, const juce::String& text)
 {
     for (auto* child : editor.getChildren())
         if (auto* item = dynamic_cast<juce::Button*>(child); item && item->getButtonText() == text)
             return *item;
     throw std::runtime_error("Missing button " + text.toStdString());
+}
+
+void doubleClick(juce::Component& row)
+{
+    const auto point = row.getLocalBounds().getCentre().toFloat();
+    for (int count = 1; count <= 2; ++count)
+    {
+        const juce::MouseEvent event(juce::Desktop::getInstance().getMainMouseSource(), point,
+            juce::ModifierKeys::leftButtonModifier, 1, 0, 0, 0, 0, &row, &row, {}, point, {}, count, false);
+        row.mouseDown(event);
+        if (count == 2)
+            row.mouseDoubleClick(event);
+        row.mouseUp(event);
+    }
 }
 
 juce::RangedAudioParameter& parameter(juce::AudioProcessor& processor, const juce::String& id)
@@ -68,6 +96,15 @@ void testExpressionPlayback()
     };
     const auto dry = play(2048);
     check(std::ranges::none_of(dry, [](auto e) { return e[1] >= 0xb0; }), "Default emitted expression.");
+    {
+        auto editor = openEditor(*processor);
+        button(*editor, "Chords").setToggleState(true, juce::sendNotificationSync);
+        bool preview = false;
+        for (auto* child : editor->getChildren())
+            if (child->getTitle() == "Chord guide")
+                preview = child->getDescription().startsWith("At cursor ") && child->getDescription().contains("Next ");
+        check(preview, "A stopped transport with a valid position lost the chord preview.");
+    }
     for (std::size_t slot = 0; slot < atomsphere::orbitalSlots; ++slot)
         for (auto setting : expressionSettings)
             set(slot, setting, 80);
@@ -137,6 +174,265 @@ void testExpressionPlayback()
     processor->setPlayHead(nullptr);
 }
 
+void testJourneyRender(atomsphere::JourneyShape shape, int palette = 6, int bpm = 64, int bufferSize = 4096)
+{
+    using namespace atomsphere;
+    constexpr int bars = 240, rate = 48000;
+    const int samplesPerBeat = rate * 60 / bpm;
+    const int duration = bars * beatsPerBar * samplesPerBeat;
+    check(rate * 60 % bpm == 0 && bars * beatsPerBar % bpm == 0, "Test requires integral beats and minutes.");
+    auto preset = ensemblePresets()[palette];
+    preset.harmony.harmonicArc = true;
+    preset.harmony.bars = bars;
+    const auto harmony = compose(preset.harmony);
+    auto score = composeEnsemble(preset, harmony, 0);
+    score.layers[3] = composeThematicMotif(preset, harmony, MotifStyle::classic, 0);
+    score.layers[6] = composeBassStyle(preset, harmony, BassStyle::dubBounce);
+    score.layers[7] = composeDrumGroove(preset, harmony, DrumGroove::dubAmbient);
+    EnsembleExport options { true, true, 84291, true, true, JourneyShape::classic, true, naturalDrums(DrumGroove::dubAmbient) };
+    options.shape = shape;
+    const auto bytes = encodeEnsembleMidi(score, { 67, 30, 70 }, bpm, options);
+    juce::MemoryInputStream stream(bytes.data(), bytes.size(), false);
+    juce::MidiFile midi;
+    check(midi.readFrom(stream) && midi.getNumTracks() == 9, "Cannot read expressive MIDI export.");
+    using Event = std::array<int, 4>;
+    const auto event = [](int tick, const juce::MidiMessage& m) {
+        const auto* data = m.getRawData();
+        return Event { tick, data[0], data[1], m.getRawDataSize() == 3 ? data[2] : -1 };
+    };
+    std::vector<Event> expected;
+    for (int i = 1; i < midi.getNumTracks(); ++i)
+        for (auto* e : *midi.getTrack(i))
+            if (!e->message.isMetaEvent())
+                expected.push_back(event(juce::roundToInt(e->message.getTimeStamp()), e->message));
+    std::ranges::sort(expected);
+
+    Transport head;
+    std::unique_ptr<juce::AudioProcessor> processor(createPluginFilter());
+    processor->setPlayHead(&head);
+    processor->setNonRealtime(true);
+    processor->prepareToPlay(rate, 4096);
+    const auto set = [&](const juce::String& id, int value) {
+        auto& p = parameter(*processor, id);
+        p.setValueNotifyingHost(p.convertTo0to1(static_cast<float>(value)));
+    };
+    set("preset", palette);
+    set("journeyMinutes", bars * beatsPerBar / bpm);
+    set("energy", 67);
+    set("space", 30);
+    set("evolution", 70);
+    set("journeyEnabled", 1);
+    set(journeyShapeId, static_cast<int>(shape));
+    set(arcId, 1);
+    set(directorId, 1);
+    set(parameterId(3, Setting::thematicMotif), 1);
+    set(parameterId(2, Setting::particleReplies), 1);
+    set(parameterId(6, Setting::bassStyle), 1);
+    set(parameterId(7, Setting::drumRhythm), 1);
+    for (std::size_t slot = 0; slot < orbitalSlots; ++slot)
+    {
+        set(parameterId(slot, Setting::enabled), 1);
+        const auto p = naturalExpression(static_cast<Layer>(slot));
+        const auto d = options.drums;
+        const auto values = slot == 7 ? std::array { d.dynamics, d.humanise, d.feel, d.accent, d.finesse }
+                                     : std::array { p.dynamics, p.humanise, p.articulation, p.swell, p.aftertouch };
+        for (std::size_t i = 0; i < values.size(); ++i)
+            set(parameterId(slot, (slot == 7 ? drumExpressionSettings : expressionSettings)[i]), values[i]);
+    }
+    const auto play = [&](int first, int end, int blockSize) {
+        juce::AudioBuffer<float> audio(2, blockSize);
+        juce::MidiBuffer buffer;
+        std::vector<Event> events;
+        head.position.setBpm(bpm);
+        for (int sample = first; sample <= end; sample += audio.getNumSamples())
+        {
+            head.position.setIsPlaying(sample < end);
+            head.position.setPpqPosition(static_cast<double>(sample) / samplesPerBeat);
+            head.position.setTimeInSeconds(static_cast<double>(sample) / rate);
+            audio.setSize(2, sample == end ? 1 : std::min(blockSize, end - sample), false, false, true);
+            buffer.clear();
+            processor->processBlock(audio, buffer);
+            if (first > 0 && shape == JourneyShape::waves && palette == 6 && bpm == 64 && sample < 590 * rate
+                && sample + audio.getNumSamples() >= 590 * rate)
+            {
+                auto editor = openEditor(*processor);
+                button(*editor, "A > B").onClick();
+                juce::MemoryBlock snapshot;
+                processor->getStateInformation(snapshot);
+                auto project = juce::AudioProcessor::getXmlFromBinary(snapshot.getData(), static_cast<int>(snapshot.getSize()));
+                auto* comparison = project ? project->getChildByName("UniverseComparison") : nullptr;
+                check(comparison != nullptr, "Missing Universe comparison.");
+                const auto universe = comparison->getAllSubText();
+                const auto xml = juce::XmlDocument::parse(universe);
+                check(xml != nullptr && xml->getChildByAttribute("id", journeyShapeId) != nullptr
+                      && xml->getChildByAttribute("id", journeyShapeId)->getIntAttribute("value") == 1,
+                      "Missing Waves shape in saved Universe.");
+                editor.reset();
+                auto reopened = openEditor(*processor);
+                if (const auto folder = juce::SystemStats::getEnvironmentVariable("ATOMSPHERE_TEST_IMAGES", ""); folder.isNotEmpty())
+                {
+                    check(juce::File(folder).getChildFile("High-Cloud-Waves.atomsphere").replaceWithText(universe),
+                          "Cannot save example Universe.");
+                    reopened->setSize(940, 650);
+                    button(*reopened, "Compact").setToggleState(true, juce::sendNotificationSync);
+                    const auto image = reopened->createComponentSnapshot(reopened->getLocalBounds());
+                    juce::FileOutputStream stream(juce::File(folder).getChildFile("playing.png"));
+                    stream.setPosition(0);
+                    stream.truncate();
+                    check(juce::PNGImageFormat().writeImageToStream(image, stream), "Unable to save playback layout.");
+                }
+                auto& chords = button(*reopened, "Chords");
+                chords.setToggleState(true, juce::sendNotificationSync);
+                check(!button(*reopened, "Live").getToggleState() && !button(*reopened, "Conductor").getToggleState(),
+                      "Performance tabs were not exclusive.");
+                bool found = false;
+                for (auto* child : reopened->getChildren())
+                    if (child->isVisible() && child->getTitle() == "Chord guide")
+                        found = child->getDescription().startsWith("Now Bbmaj9, ")
+                             && child->getDescription().contains("Bb   D   F   A   C. Next ");
+                check(found, "The chord display lost the actual harmony after a seek.");
+                if (const auto folder = juce::SystemStats::getEnvironmentVariable("ATOMSPHERE_TEST_IMAGES", ""); folder.isNotEmpty())
+                {
+                    for (int width : { 940, 1100 })
+                    {
+                        if (width == 1100)
+                        {
+                            button(*reopened, "Compact").setToggleState(false, juce::sendNotificationSync);
+                            reopened->setSize(width, 790);
+                        }
+                        const auto image = reopened->createComponentSnapshot(reopened->getLocalBounds());
+                        juce::FileOutputStream stream(juce::File(folder).getChildFile("chords-" + juce::String(width) + ".png"));
+                        stream.setPosition(0);
+                        stream.truncate();
+                        check(juce::PNGImageFormat().writeImageToStream(image, stream), "Unable to save chord guide.");
+                    }
+                }
+                button(*reopened, "Conductor").setToggleState(true, juce::sendNotificationSync);
+                check(!chords.getToggleState(), "Conductor did not replace the chord guide.");
+                button(*reopened, "Live").setToggleState(true, juce::sendNotificationSync);
+                check(!button(*reopened, "Conductor").getToggleState(), "Could not return to the Live view.");
+            }
+            for (auto e : buffer)
+                events.push_back(event(juce::roundToInt((sample + e.samplePosition) * (double(ticksPerBeat) / samplesPerBeat)), e.getMessage()));
+        }
+        std::ranges::sort(events);
+        return events;
+    };
+    const auto before = std::chrono::steady_clock::now();
+    const auto rendered = play(0, duration, bufferSize);
+    const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - before);
+    std::cout << preset.id << " " << journeyShapeNames[static_cast<int>(shape)] << " " << bpm << " BPM, "
+              << rendered.size() << " MIDI events in " << ms.count() << "ms including score preparation and sort.\n";
+    processor->setNonRealtime(false);
+    const auto seek = play(155 * 4 * samplesPerBeat, 161 * 4 * samplesPerBeat, 127);
+    const auto returns = [](const auto& events) {
+        std::vector<Event> notes;
+        for (const auto& e : events)
+            if (e[1] == 0x93 && e[0] >= 156 * ticksPerBar && e[0] < 160 * ticksPerBar)
+                notes.push_back(e);
+        return notes;
+    };
+    check((palette != 6 || returns(expected).size() == 3) && returns(rendered) == returns(expected) && returns(rendered) == returns(seek),
+          "Resolution memory differs after seek or in MIDI export.");
+    if (expected != rendered)
+    {
+        std::vector<Event> diff;
+        std::ranges::set_symmetric_difference(expected, rendered, std::back_inserter(diff));
+        std::cerr << "Different events: " << diff.size() << "\n";
+        for (std::size_t i = 0; i < std::min<std::size_t>(diff.size(), 12); ++i)
+            std::cerr << diff[i][0] << " " << diff[i][1] << " " << diff[i][2] << " " << diff[i][3] << "\n";
+        check(false, "MIDI export differed from plug-in playback.");
+    }
+    processor->releaseResources();
+    processor->setPlayHead(nullptr);
+}
+
+void profilePerformance()
+{
+    using namespace atomsphere;
+    using Clock = std::chrono::steady_clock;
+    const auto micros = [](auto start) {
+        return std::chrono::duration_cast<std::chrono::microseconds>(Clock::now() - start).count();
+    };
+    CaptureHistory history(4096);
+    for (int i = 0; i < 4096; ++i)
+        history.push({ i, i * 1000, captureMessage(0xb0, 11, i % 128) });
+    history.publish(4096, 4'096'000);
+    for (bool cached : { false, true })
+    {
+        CaptureHistory::Reader reader;
+        const auto start = Clock::now();
+        for (int frame = 0; frame < 3000; ++frame)
+        {
+            if (frame % 2 == 0)
+                history.push({ frame, frame * 1000, captureMessage(0xb0, 11, frame % 128) });
+            history.publish(frame, frame * 1000);
+            if (cached)
+                history.refresh(reader, 4096);
+            else
+                reader.view = history.snapshot(4096);
+            check(reader.view.events.size() == 4096 && reader.view.endTick == frame, "Display benchmark dropped data.");
+        }
+        std::cout << "3,000 display snapshots (" << (cached ? "incremental" : "full") << ") " << micros(start) << " us\n";
+    }
+    Transport head;
+    head.position.setIsPlaying(true);
+    head.position.setBpm(96);
+    std::array<std::unique_ptr<juce::AudioProcessor>, 4> players;
+    constexpr int samples = 128, rate = 48000;
+    juce::AudioBuffer<float> audio(2, samples);
+    juce::MidiBuffer buffer;
+    buffer.ensureSize(4096);
+    for (auto& player : players)
+    {
+        player.reset(createPluginFilter());
+        player->setPlayHead(&head);
+        player->prepareToPlay(rate, samples);
+        parameter(*player, directorId).setValueNotifyingHost(1);
+        for (int i = 0; i < 8; ++i)
+            parameter(*player, parameterId(i, Setting::enabled)).setValueNotifyingHost(1);
+        for (int i = 0; i < 7; ++i)
+            for (auto setting : expressionSettings)
+                parameter(*player, parameterId(i, setting)).setValueNotifyingHost(0.50f);
+    }
+    const auto start = Clock::now();
+    int events = 0;
+    for (int sample = 0; sample < rate * 60; sample += samples)
+    {
+        head.position.setPpqPosition(sample * 96.0 / (rate * 60));
+        head.position.setTimeInSeconds(double(sample) / rate);
+        for (auto& player : players)
+        {
+            buffer.clear();
+            player->processBlock(audio, buffer);
+            events += buffer.getNumEvents();
+        }
+    }
+    std::cout << "4 instances, 60 s, 128 samples, " << events << " events, " << micros(start) << " us\n";
+    check(events > 0, "Empty performance benchmark.");
+    for (auto& player : players)
+    {
+        player->releaseResources();
+        player->setPlayHead(nullptr);
+    }
+}
+
+void testLibrary()
+{
+    juce::TemporaryFile index(".xml");
+    const auto file = index.getFile();
+    const auto first = file.getSiblingFile("Studio & live/Sea.atomsphere");
+    const auto other = file.getSiblingFile("Studio/Sea.atomsphere");
+    using Action = UniverseLibrary::Action;
+    check(UniverseLibrary(file).update(first, Action::toggleFavourite), "Cannot favourite a Universe.");
+    check(UniverseLibrary(file).update(other) && UniverseLibrary(file).update(first), "Cannot remember recent Universes.");
+    const auto entries = UniverseLibrary(file).entries;
+    check(entries.size() == 2 && entries[0].file == first && entries[0].favourite && entries[1].file == other,
+          "Library mixed up folders or lost a favourite.");
+    check(UniverseLibrary(file).update(other, Action::forget) && UniverseLibrary(file).entries.size() == 1,
+          "Cannot forget a missing file.");
+}
+
 void testComparison()
 {
     std::unique_ptr<juce::AudioProcessor> processor(createPluginFilter());
@@ -149,7 +445,7 @@ void testComparison()
     energy.setValueNotifyingHost(0.41f);
     juce::MemoryBlock snapshot;
     {
-        std::unique_ptr<juce::AudioProcessorEditor> editor(processor->createEditorAndMakeActive());
+        auto editor = openEditor(*processor);
         check(button(*editor, "A").getToggleState() && button(*editor, "Harmonic arc").isEnabled(), "Initial comparison controls.");
         button(*editor, "B").onClick();
         check(energy.getValue() == 0.41f, "First switch must clone A.");
@@ -159,6 +455,11 @@ void testComparison()
         button(*editor, "Natural").onClick();
         auto& swell = parameter(*processor, parameterId(0, Setting::swell));
         check(swell.getValue() > 0, "Natural did not apply.");
+        button(*editor, "CC settings").setToggleState(true, juce::sendNotificationSync);
+        check(!button(*editor, "Expression").getToggleState() && button(*editor, "CC modulation").isVisible()
+              && !button(*editor, "Natural").isVisible() && swell.getValue() > 0, "CC tab changed expression.");
+        button(*editor, "Expression").setToggleState(true, juce::sendNotificationSync);
+        check(!button(*editor, "CC modulation").isVisible(), "Expression did not hide the CC controls.");
         if (const auto folder = juce::SystemStats::getEnvironmentVariable("ATOMSPHERE_TEST_IMAGES", ""); folder.isNotEmpty())
         {
             editor->setSize(940, 650);
@@ -191,6 +492,7 @@ void testComparison()
         button(*editor, "Natural").onClick();
         check(feel.getValue() < 0.5f, "Progressive Natural did not apply negative Feel.");
         arc.setValueNotifyingHost(1);
+        parameter(*processor, journeyShapeId).setValueNotifyingHost(0.75f);
         energy.setValueNotifyingHost(0.73f);
         motion.setValueNotifyingHost(1);
         processor->getStateInformation(snapshot);
@@ -200,14 +502,17 @@ void testComparison()
     }
     std::unique_ptr<juce::AudioProcessor> restored(createPluginFilter());
     restored->setStateInformation(snapshot.getData(), static_cast<int>(snapshot.getSize()));
-    std::unique_ptr<juce::AudioProcessorEditor> editor(restored->createEditorAndMakeActive());
+    auto editor = openEditor(*restored);
     auto& restoredArc = parameter(*restored, arcId);
+    auto& shape = parameter(*restored, journeyShapeId);
+    check(shape.getValue() == 0.75f, "Lost Journey shape on reload.");
     auto& restoredEnergy = parameter(*restored, "energy");
     check(parameter(*restored, parameterId(0, Setting::swell)).getValue() > 0, "Lost Expression on reload.");
     check(parameter(*restored, parameterId(7, Setting::drumFeel)).getValue() < 0.5f, "Lost drum Feel on reload.");
     check(button(*editor, "B").getToggleState() && restoredArc.getValue() == 1 && restoredEnergy.getValue() == 0.73f,
           "Active B did not survive project reload.");
     button(*editor, "A").onClick();
+    check(shape.getValue() == 0, "Journey shape leaked across snapshots.");
     check(parameter(*restored, parameterId(7, Setting::drumFeel)).getValue() == 0.5f, "Drum Feel leaked across snapshots.");
     check(restoredArc.getValue() == 0 && restoredEnergy.getValue() == 0.41f, "Inactive A did not survive project reload.");
     button(*editor, "A > B").onClick();
@@ -223,6 +528,42 @@ void testComparison()
             stream.truncate();
             check(juce::PNGImageFormat().writeImageToStream(image, stream), "Unable to save layout.");
         }
+    editor->setSize(940, 650);
+    auto& compact = button(*editor, "Compact");
+    compact.setToggleState(true, juce::sendNotificationSync);
+    check(editor->getHeight() == 426 && !button(*editor, "Genesis").isVisible(), "Compact view failed to collapse.");
+    auto& settings = button(*editor, "Orbital settings");
+    auto& drums = button(*editor, "Orbital 08, Drums, Ch 8, Off");
+    auto& foundation = button(*editor, "Orbital 01, Foundation, Ch 1");
+    doubleClick(drums);
+    check(settings.getToggleState() && button(*editor, "Kit mapping").isVisible(), "Double-click did not open drums.");
+    doubleClick(foundation);
+    check(settings.getToggleState() && !button(*editor, "Kit mapping").isVisible(), "Switching Orbitals closed the panel.");
+    doubleClick(foundation);
+    check(!settings.getToggleState() && compact.getToggleState() && editor->getHeight() == 426,
+          "Double-clicking the selected Orbital did not restore Compact.");
+    if (const auto folder = juce::SystemStats::getEnvironmentVariable("ATOMSPHERE_TEST_IMAGES", ""); folder.isNotEmpty())
+    {
+        const auto image = editor->createComponentSnapshot(editor->getLocalBounds());
+        juce::FileOutputStream stream(juce::File(folder).getChildFile("compact.png"));
+        stream.setPosition(0);
+        stream.truncate();
+        check(juce::PNGImageFormat().writeImageToStream(image, stream), "Unable to save compact layout.");
+    }
+    button(*editor, "Orbital settings").setToggleState(true, juce::sendNotificationSync);
+    check(!compact.getToggleState() && editor->getHeight() == 650 && button(*editor, "Expression").isVisible(),
+          "Orbital settings did not restore the full editor.");
+
+    // A project saved before Journey shapes existed can be loaded over
+    // an instance which already has a non-default shape selected.
+    auto legacy = juce::AudioProcessor::getXmlFromBinary(snapshot.getData(), static_cast<int>(snapshot.getSize()));
+    check(legacy != nullptr, "Invalid comparison snapshot.");
+    legacy->removeChildElement(legacy->getChildByAttribute("id", journeyShapeId), true);
+    juce::MemoryBlock oldProject;
+    juce::AudioProcessor::copyXmlToBinary(*legacy, oldProject);
+    shape.setValueNotifyingHost(1);
+    restored->setStateInformation(oldProject.getData(), static_cast<int>(oldProject.getSize()));
+    check(shape.getValue() == 0 && restoredArc.getValue() == 1, "Older projects must open in Classic.");
 }
 }
 
@@ -231,8 +572,16 @@ int main()
     const juce::ScopedJuceInitialiser_GUI juce;
     try
     {
+        testLibrary();
         testComparison();
         testExpressionPlayback();
+        if (juce::SystemStats::getEnvironmentVariable("ATOMSPHERE_PROFILE", "") == "1")
+            profilePerformance();
+        for (int i = 0; i < atomsphere::journeyShapeNames.size(); ++i)
+            testJourneyRender(static_cast<atomsphere::JourneyShape>(i));
+        constexpr std::array tempi { 60, 80, 96, 120, 160 };
+        for (int i = 0; i < atomsphere::ensemblePresets().size(); ++i)
+            testJourneyRender(static_cast<atomsphere::JourneyShape>(i % 5), i, tempi[i % 5], 511);
         std::cout << "PASS: Pitched and drum expression, block timing, note ownership, stop and shared channels.\n";
         std::cout << "PASS: A/B switching, project restore, copy and shared motion settings.\n";
     }

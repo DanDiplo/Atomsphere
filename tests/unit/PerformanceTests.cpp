@@ -1,4 +1,5 @@
 #include "core/Genesis.h"
+#include "core/ChordGuide.h"
 #include "core/Expression.h"
 #include "core/Journey.h"
 #include "core/MidiFile.h"
@@ -86,6 +87,25 @@ void testCapture()
         history.push({ i, i * 1000, captureMessage(0xb0, 74, i) });
     history.publish(7, 7000);
     const auto retained = history.snapshot();
+    CaptureHistory::Reader reader;
+    history.refresh(reader, 3);
+    check(reader.view.events.size() == 3 && reader.view.events.front().tick == 4, "Wrong first display window.");
+    const auto* allocation = reader.view.events.data();
+    history.publish(8, 8000);
+    history.refresh(reader, 3);
+    check(reader.view.endMicros == 8000 && reader.view.events.data() == allocation, "Playhead-only change recopied history.");
+    history.push({ 8, 8000, captureReset });
+    history.publish(9, 9000);
+    history.refresh(reader, 3);
+    check(reader.view.events.front().tick == 5 && reader.view.events.back().status() == captureReset
+          && reader.view.events.data() == allocation, "Display lost events on wrap.");
+    history.refresh(reader, 4);
+    check(reader.view.events.size() == 4 && reader.view.events.front().tick == 4, "Display did not recover a larger window.");
+    for (int i = 9; i <= 14; ++i)
+        history.push({ i, i * 1000, captureReset });
+    history.publish(15, 15000);
+    history.refresh(reader, 3);
+    check(reader.view.events.front().tick == 12 && reader.view.events.back().tick == 14, "Display retained a stale prefix.");
     check(retained.truncated && retained.events.size() == 4 && retained.events.front().tick == 3
           && retained.endMicros == 7000, "The capture ring kept an invalid prefix after wrapping.");
 
@@ -177,6 +197,29 @@ void testGenesis()
           "Genesis switched Minor Stillness with the default seed and no locked Orbitals.");
 }
 
+void testChordGuide()
+{
+    const auto score = compose(ensemblePresets()[0].harmony);
+    check(score.chords.size() >= 3, "Need three chords for the guide test.");
+    const auto& spans = score.chords;
+    const auto at = [&](double tick) { return chordGuideAt(spans, score.totalTicks, tick); };
+    const int change = spans[1].startBar * ticksPerBar;
+    const auto countdown = at(change - 1);
+    check(countdown.beatInBar == beatsPerBar && countdown.steps[0].beats == 1
+          && countdown.steps[1].chord == displayChord(spans[1].chord)
+          && countdown.steps[2].chord == displayChord(spans[2].chord), "Wrong chord change countdown.");
+    const auto next = at(change);
+    check(next.beatInBar == 1 && next.steps[0].chord == countdown.steps[1].chord
+          && next.steps[0].beats == beatsPerBar * spans[1].bars, "Chord guide missed a downbeat.");
+    const auto end = at(score.totalTicks - 0.1);
+    check(end.steps[1].chord == at(0).steps[0].chord && at(score.totalTicks) == at(0), "Endless did not wrap.");
+    const auto last = chordGuideAt(spans, score.totalTicks, change - 120.25, 120.25);
+    check(last.steps[0].beats == 1 && !last.steps[1].chord && !last.steps[2].chord, "Preview leaked past Journey end.");
+    const auto partial = chordGuideAt(spans, score.totalTicks, change - 10, ticksPerBeat * 2 + 10);
+    check(partial.steps[1].beats == 2 && !partial.steps[2].chord, "Last chord duration was not clipped.");
+    check(at(-1) == ChordGuide{} && chordGuideAt({}, 0, 0) == ChordGuide{}, "Guide gave a stale count-in chord.");
+}
+
 void testJourney()
 {
     check(journeyPhase(0.0) == JourneyPhase::opening && journeyPhase(0.5) == JourneyPhase::expansion
@@ -248,6 +291,7 @@ int main()
         testPerformanceNoteSpans();
         testGenesis();
         testJourney();
+        testChordGuide();
         std::cout << "PASS: beat-synced CC, capture wrap and clipping, tempo and meter, Genesis and Journey.\n";
     }
     catch (const std::exception& error)

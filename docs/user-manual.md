@@ -38,6 +38,22 @@ You can also audition the [eight-minute Dorian Drift MIDI example](../examples/A
 
 ### Read the performance view
 
+Use **Live**, **Chords** and **Conductor** above the performance area to switch views. Changing views preserves the music, routing and MIDI assignments. **Live** is the default when you open the editor.
+
+Click **Compact** above the Orbital list to hide the harmony controls and macros. Click it again to restore the full view. Opening Orbital settings temporarily expands a compact window. Closing settings returns it to Compact.
+
+### Play along with Chords
+
+Select **Chords** to replace the Nucleus and MIDI Field with a chord chart. With the transport stopped, **At cursor** previews your starting point if the host supplies a position and the score is ready. Keep Generate on. Hosts that pause plug-in processing while stopped may need playback to refresh the display.
+
+During playback, **Now** shows the chord symbol, its chord tones and the number of bars and beats left, including the current beat. The highlighted dot marks the beat in Atomsphere's four-beat bar. **Next** and **Then** show the following two chords and how long each lasts. The note names cover the chord, including tones that a particular voicing may omit. Try holding a note that the current and next chords share.
+
+The guide follows the prepared progression and updates when you seek or a new harmony takes effect. In Endless it wraps to the start. In Journey it stops at the end of the piece. Upcoming changes assume the current tempo and progression. DAW loop points and future automation can change what actually plays.
+
+### Monitor MIDI with Live
+
+While the transport runs, the Nucleus shows the selected Orbital's activity. **Waiting** means the part is between attacks. **Solo muted** means another Orbital has Solo enabled. **Energy**, **Space**, **Density**, **Evolution**, **Journey** or **Director** identifies why the last attack was skipped. Recent controller values and channel pressure (**AT**) appear alongside the status. They show the MIDI sent by Atomsphere. The receiving instrument controls how it sounds.
+
 The header shows the current harmony and host tempo. The **Nucleus** visualises sounding Orbitals, and the **MIDI Field** shows the last 16 seconds of note activity in numbered lanes. Click an Orbital to select its lane and controls. **Reduced motion** holds the particle positions steady and refreshes the timeline once per second. **Help** opens a quick guide inside the plug-in.
 
 ## Use Atomsphere in another DAW
@@ -79,7 +95,7 @@ Enter a **Genesis seed** and click **Genesis** to choose variations for the curr
 
 ## Set up your Orbitals
 
-Click a slot to access **Enabled**, **Solo** and **Lock variation**. Double-click it, or turn on **Orbital settings**, to edit its generator and routing. The slot numbers identify the parts in the interface. The **MIDI channel** setting determines where each part is sent.
+Click a slot to access **Enabled**, **Solo** and **Lock variation**. Double-click it to open its settings. Double-click the selected slot again to return to the macros, or select another slot to keep editing. The **Orbital settings** button also opens and closes the panel. The slot numbers identify the parts in the interface. The **MIDI channel** setting determines where each part is sent.
 
 | Slot | Default channel | Generator | Part |
 | --- | ---: | --- | --- |
@@ -112,7 +128,17 @@ Slots 7 and 8 start disabled in a fresh instance. You can assign any generator t
 
 Turn on **Thematic** for Motif to develop fragments and alternate endings across the performance. Turn on **Reply to Motif** for Particles to occasionally echo a Motif ending an octave higher and a little quieter. Unlocked Particles and Ethereal also soften around nearby Motif notes.
 
+### Shape expression
+
+Double-click an Orbital and open **Expression**. **Natural** sets a starting point for that part. **Reset** clears its expression. On pitched parts, Dynamics shapes velocity, Humanise varies touch and timing, Note length shortens selected releases, Swell moves CC11 and Aftertouch sends channel pressure. Drums have their own Dynamics, Humanise, Feel, Accent and Finesse controls.
+
+With **Musical Director** enabled, try **Natural** on Foundation, Particles, Bass and Drums. Foundation can dip under a Motif, Particles can brighten when they lead, and quieter passages can soften drum attacks and let bass notes ring longer. Pressure follows the activity of the part. These changes stay within the expression settings you enable. Lock variation protects an Orbital from these Director adjustments.
+
 ### Send MIDI CC modulation
+
+Choose **CC settings** beside **Expression**. Switching tabs leaves both types of modulation running. **Test CC1 across Orbitals** is a routing diagnostic shared by all parts. It skips channels already modulating CC1.
+
+Keep CC modulation on for a separate filter or other movement. Choosing CC11 for the modulation lane suppresses that Orbital's automatic Swell. When enabled Orbitals share a channel, automatic Swell and Aftertouch are suppressed on that channel to avoid affecting another instrument.
 
 In **Orbital settings**, enable **CC modulation**. Choose the **CC number**, **Low** and **High** values, a **Cycle (beats)** length and a waveform. The five shapes are Triangle, Sine, Rising saw, Falling saw and Square. New settings default to CC1 and Triangle. Set up the receiving instrument to use that CC, for example to move a filter or add vibrato. If two active Orbitals send the same CC on the same channel, the lower-numbered Orbital supplies the modulation.
 
@@ -153,6 +179,26 @@ The loop is embedded in the project or Universe when saved. To switch back, sele
 With **Journey mode** off, Atomsphere plays in **Endless** mode while the transport runs. To play a piece with a definite ending, turn on **Journey mode**, set its duration from 1 to 60 minutes, and play from the start of the project. The default duration is 15 minutes.
 
 The phase and progress display follows project time as you seek. In **Opening**, Foundation and Drone set the scene. More Orbitals enter during **Emergence**, and **Expansion** brings the fullest arrangement. **Resolution** simplifies the parts, and **Dissolution** releases the remaining notes in stages. The DAW keeps playing after the Journey ends, so allow time for the instruments' release and reverb tails.
+
+### Choose a Journey shape
+
+Use **Shape** next to **Harmonic arc**. The timeline previews the activity of Motif in green and Pulse in pink. Actual notes also depend on the score, controls and locks. All five shapes share the same phase boundaries.
+
+| Shape | What to listen for |
+| --- | --- |
+| Classic | The original rise into Expansion and gradual release. Older projects load with this shape. |
+| Waves | Three dips in activity, with the rhythm pulling back further than the melody. |
+| Slow Bloom | A longer restrained opening and a late lift towards the end of Expansion. |
+| Ebb and Flow | The melody steps forward as the rhythm recedes. |
+| Stillness | Sparse melodic entries and a light rhythmic pulse with room for sustained voices. |
+
+### Bring back a theme
+
+1. Enable **Journey mode**, **Harmonic arc** and **Musical Director**. Use a steady tempo and at least 32 bars.
+2. Double-click **Motif** (Orbital 4 by default), turn on **Thematic** and leave **Lock variation** off. Optionally enable **Reply to Motif** on Particles.
+3. Play from the start. Atomsphere remembers the first three attacks it hears within one Motif phrase. A suitable phrase near the middle can borrow the first interval without adding attacks. At Resolution the idea can return more softly, with its first and last notes fitted to the returning chord. If the next four bars are empty, the score reserves space for a short statement.
+
+For a quick check use **High Cloud**, **Waves**, 15 minutes at 64 BPM, Energy 67, Space 30, Evolution 70 and the default seed. Start listening at 9:45. The return lands around 9:49. Seeking reconstructs the earlier phrase using the current controls. It cannot reconstruct manual changes made earlier in playback. Save a MIDI capture to preserve a live performance.
 
 ### Pass the lead with Musical Director
 
@@ -197,6 +243,8 @@ Mappings can set a value, toggle, act while held, use note velocity, step a para
 
 A Universe includes the preset, harmony choices, macros, Genesis seed, Orbital settings, imported drum loops, Journey settings and Musical Director switch. Opening it applies those settings to the current instance. Its Conductor profile stays with the project, and its sends and instruments are managed in REAPER.
 
+Click **Library** for recent Universes, favourites and a list grouped by folder. Opening or saving a Universe adds its path to the local library. Use the menu beside an entry to add or remove a favourite. **Forget in library** removes only the listing. The index holds up to 64 files and keeps favourites when older entries roll off. It stays on this computer, separate from A/B snapshots and projects.
+
 ### Capture a performance after playing it
 
 1. Play the project. Atomsphere keeps a rolling history even when REAPER's record button is off.
@@ -213,10 +261,13 @@ The CLI can make MIDI directly from the command line. To build it on Windows fro
 $atomsphere = './build/windows-x64-core/Release/atomsphere_cli.exe'
 & $atomsphere generate --key D --scale dorian --bpm 64 --minutes 5 --seed 71 --output foundation.mid
 & $atomsphere ensemble --preset afterglow --bars 240 --bpm 64 --journey --director --rhythm after-hours --output afterglow.mid
+& $atomsphere ensemble --preset high-cloud --bars 240 --bpm 64 --energy 67 --space 30 --evolution 70 --rhythm dub-bounce --journey-shape waves --harmonic-arc --director --thematic-motif --particle-replies --natural --output waves.mid
 & $atomsphere --help
 ```
 
 `generate` writes the Foundation harmony. `ensemble` writes multiple Orbitals and accepts options such as `--rhythm`, `--drum-template`, `--journey` and `--director`. The second command makes a 15-minute Journey at 64 BPM. Import the output into your DAW and assign instruments as you would for a MIDI capture.
+
+`--journey-shape` enables Journey and accepts `classic`, `waves`, `slow-bloom`, `ebb-and-flow` or `stillness`. `--natural` applies each active part's Natural expression, including drum timing for a selected groove and CC11 and channel pressure on pitched tracks. Omit it for note-only export. Use MIDI capture for individual slider settings, live modulation and custom routing.
 
 ## Troubleshooting
 

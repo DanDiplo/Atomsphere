@@ -39,6 +39,8 @@ void printUsage()
         << "      [--motif-style \"Short phrases\"] [--pulse-style Triplet]\n"
         << "      [--motif-take 1] [--pulse-take 1] [--thematic-motif] [--particle-replies]\n"
         << "      [--journey [--harmonic-arc]] [--director] [--report rhythm.csv] [--seed N]\n"
+        << "      [--journey-shape classic|waves|slow-bloom|ebb-and-flow|stillness]\n"
+        << "      [--natural]  Apply Natural expression to every active part\n"
         << "  atomsphere_cli simulate --report metrics.csv [--seeds 100] [--all-scales] [options]\n\n"
         << "  --key D             Root name (C through B, # or b accepted)\n"
         << "  --scale dorian      One of:";
@@ -353,6 +355,7 @@ void generateEnsemble(int argc, char** argv)
         if (option == "--journey") { options.journey = true; continue; }
         if (option == "--harmonic-arc") { harmonicArc = true; continue; }
         if (option == "--director") { options.director = true; continue; }
+        if (option == "--natural") { options.natural = true; continue; }
         if (option == "--thematic-motif") { thematicMotif = true; continue; }
         if (option == "--particle-replies") { options.particleReplies = true; continue; }
         if (i + 1 == argc)
@@ -368,6 +371,14 @@ void generateEnsemble(int argc, char** argv)
         else if (option == "--space")     controls.space = number<int>(value, option);
         else if (option == "--evolution") controls.evolution = number<int>(value, option);
         else if (option == "--motif-style") motifStyle = static_cast<MotifStyle>(styleIndex(value, motifStyleNames));
+        else if (option == "--journey-shape")
+        {
+            const auto choice = std::ranges::find(journeyShapeIds, value);
+            if (choice == journeyShapeIds.end())
+                throw std::invalid_argument("Unknown Journey shape " + std::string(value));
+            options.shape = static_cast<JourneyShape>(choice - journeyShapeIds.begin());
+            options.journey = true;
+        }
         else if (option == "--pulse-style") pulseStyle = static_cast<PulseStyle>(styleIndex(value, pulseStyleNames));
         else if (option == "--motif-take") motifTake = number<int>(value, option);
         else if (option == "--pulse-take") pulseTake = number<int>(value, option);
@@ -443,11 +454,16 @@ void generateEnsemble(int argc, char** argv)
         if (rhythm->bass != BassStyle::dub)
             score.layers[static_cast<std::size_t>(Layer::bass)] = composeBassStyle(palette, harmony, rhythm->bass);
         if (drumMidi.empty())
-            score.layers[static_cast<std::size_t>(Layer::drums)] = composeDrumGroove(palette, harmony, drums.value_or(rhythm->drums));
+        {
+            const auto groove = drums.value_or(rhythm->drums);
+            options.drums = naturalDrums(groove);
+            score.layers[static_cast<std::size_t>(Layer::drums)] = composeDrumGroove(palette, harmony, groove);
+        }
     }
     if (!drumMidi.empty())
     {
         const auto imported = loadDrumTemplate(drumMidi);
+        options.drums = naturalTemplate;
         score.layers[static_cast<std::size_t>(Layer::drums)] = composeDrumTemplate(imported, score.totalTicks);
         std::cout << "Imported " << imported.hits.size() << " drum hits over " << imported.loopTicks / ticksPerBar << " bars\n";
     }

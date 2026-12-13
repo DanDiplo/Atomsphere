@@ -213,10 +213,18 @@ void OrbitalRow::update(std::size_t index, const juce::String& name, std::size_t
     repaint();
 }
 
+void OrbitalRow::mouseDown(const juce::MouseEvent& event)
+{
+    // The first mouse-up selects a new row before JUCE sends the double-click.
+    if (event.getNumberOfClicks() % 2 == 1)
+        selectedAtFirstClick = getToggleState();
+    juce::TextButton::mouseDown(event);
+}
+
 void OrbitalRow::mouseDoubleClick(const juce::MouseEvent& event)
 {
-    if (event.mods.isLeftButtonDown() && onDoubleClick)
-        onDoubleClick();
+    if (event.mods.isLeftButtonDown() && event.getNumberOfClicks() % 2 == 0 && onDoubleClick)
+        onDoubleClick(selectedAtFirstClick);
 }
 
 void OrbitalRow::paintButton(juce::Graphics& g, bool hovered, bool pressed)

@@ -14,6 +14,7 @@ struct JourneyBlock
     double duration = 0.0;
     double secondsPerTick = 0.0;
     std::uint32_t seed = 0;
+    JourneyShape shape = JourneyShape::classic;
 };
 
 struct JourneyDecision
@@ -51,14 +52,11 @@ inline double journeyReleaseTime(double duration, Layer layer, std::size_t voice
     return start + fraction * (duration - start);
 }
 
-inline JourneyDecision journeyNote(Layer layer, std::size_t slot, std::uint32_t seed, std::uint32_t eventKey,
-                                  double progress, bool locked) noexcept
-{
-    if (progress < 0.0 || progress >= 1.0)
-        return { false, 0 };
-    if (locked)
-        return { true, 0 };
+struct JourneyEnvelope { double density; int trim; };
 
+inline JourneyEnvelope journeyEnvelope(Layer layer, double progress, JourneyShape shape) noexcept
+{
+    progress = std::clamp(progress, 0.0, 1.0);
     struct Point { double progress; std::array<int, layerRoutes.size()> density; int velocity; };
     constexpr std::array form {
         Point { 0.00, { 100, 100,   0,   0,   0,   0,   0,   0 }, -12 },
@@ -70,15 +68,28 @@ inline JourneyDecision journeyNote(Layer layer, std::size_t slot, std::uint32_t 
         Point { 0.96, { 100, 100,   0,   0,   0,   0,   0,   0 }, -29 },
         Point { 1.00, { 100, 100,   0,   0,   0,   0,   0,   0 }, -36 },
     };
-    const auto following = std::ranges::upper_bound(form, progress, {}, &Point::progress);
+    const auto following = std::min(form.end() - 1, std::ranges::upper_bound(form, progress, {}, &Point::progress));
     const auto& after = *following;
     const auto& before = *std::prev(following);
     const double fraction = (progress - before.progress) / (after.progress - before.progress);
     const double curve = fraction * fraction * (3.0 - 2.0 * fraction);
     const auto type = static_cast<std::size_t>(layer);
-    const double density = before.density[type] + curve * (after.density[type] - before.density[type]);
-    const int trim = static_cast<int>(before.velocity + curve * (after.velocity - before.velocity));
+    const auto motion = journeyMotion(shape, progress);
+    const double amount = layer == Layer::foundation || layer == Layer::drone ? 1.0
+        : layer == Layer::bass || layer == Layer::drums || layer == Layer::pulse ? motion.rhythm : motion.melody;
+    const double density = amount * (before.density[type] + curve * (after.density[type] - before.density[type]));
+    const int trim = static_cast<int>(before.velocity + curve * (after.velocity - before.velocity) + motion.velocity);
+    return { density, trim };
+}
 
+inline JourneyDecision journeyNote(Layer layer, std::size_t slot, std::uint32_t seed, std::uint32_t eventKey,
+                                  double progress, bool locked, JourneyShape shape = JourneyShape::classic) noexcept
+{
+    if (progress < 0.0 || progress >= 1.0)
+        return { false, 0 };
+    if (locked)
+        return { true, 0 };
+    const auto [density, trim] = journeyEnvelope(layer, progress, shape);
     auto draw = seed ^ ((static_cast<std::uint32_t>(slot) + 1u) * 0x9e3779b9u) ^ (eventKey * 0x85ebca6bu);
     draw ^= draw >> 16;
     draw *= 0x7feb352du;
@@ -88,9 +99,10 @@ inline JourneyDecision journeyNote(Layer layer, std::size_t slot, std::uint32_t 
 
 inline JourneyDecision journeyPerformanceNote(Layer layer, const PerformanceNote& note, std::size_t slot,
                                                std::uint32_t seed, std::uint32_t eventKey,
-                                               double progress, bool locked) noexcept
+                                               double progress, bool locked, JourneyShape shape = JourneyShape::classic,
+                                               int remembered = -1) noexcept
 {
-    auto decision = journeyNote(layer, slot, seed, eventKey, progress, locked);
+    auto decision = journeyNote(layer, slot, seed, eventKey, progress, locked, shape);
     if (locked || progress < 0.0 || progress >= 1.0)
         return decision;
 
@@ -98,6 +110,10 @@ inline JourneyDecision journeyPerformanceNote(Layer layer, const PerformanceNote
     if (layer == Layer::motif)
     {
         const auto phase = journeyPhase(progress);
+        if (phase == JourneyPhase::expansion && remembered >= 0)
+            return { decision.play, decision.velocityTrim - 2, remembered };
+        if (remembered != -1)
+            return { remembered >= 0, decision.velocityTrim - 4, remembered };
         if (phase == JourneyPhase::expansion)
             decision.pitchOverride = note.expansionPitch;
         if (phase >= JourneyPhase::resolution)
@@ -118,6 +134,21 @@ inline JourneyDecision journeyPerformanceNote(Layer layer, const PerformanceNote
     using Role = PerformanceNote::Role;
     const int bar = note.start / ticksPerBar;
     const auto phase = journeyPhase(progress);
+    // Reduce the kit in layers instead of dropping random beats. Keep a pulse
+    // through quiet passages and let the bass mark alternate downbeats.
+    if (shape != JourneyShape::classic && phase != JourneyPhase::opening && phase != JourneyPhase::dissolution)
+    {
+        const double activity = journeyMotion(shape, progress).rhythm;
+        if (activity < 0.42)
+        {
+            const bool pulse = note.timekeeper && note.start % ticksPerBar < ticksPerBeat;
+            const bool anchor = note.role == Role::anchor && bar % 2 == 0 && (note.importedDrumHit
+                || note.start % ticksPerBar < ticksPerBeat);
+            return { pulse || anchor, decision.velocityTrim, pulse ? drumHat : -1 };
+        }
+        if (activity < 0.72 && note.role > Role::anchor && !note.timekeeper)
+            return { false, 0 };
+    }
     // Keep the groove's half-bar pulse between the widely spaced entrance and exit kicks.
     if (note.timekeeper && ((phase == JourneyPhase::emergence && progress < 0.22)
                             || (phase == JourneyPhase::dissolution && progress < 0.90)))

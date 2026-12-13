@@ -3,6 +3,7 @@
 #include "core/Journey.h"
 #include "core/Foreground.h"
 #include "core/MusicalDirector.h"
+#include "core/EnsembleExpression.h"
 #include "core/GrooveEngine.h"
 
 #include <algorithm>
@@ -93,14 +94,66 @@ Bytes midiHeader(int totalTicks, int bpm, int tracks)
     return file;
 }
 
-void addTrack(Bytes& file, const std::vector<MidiEvent>& events, int totalTicks, std::string_view name, int channel)
+void addTrack(Bytes& file, const std::vector<MidiEvent>& events, int totalTicks, std::string_view name, int channel,
+              Layer layer = Layer::foundation, int bpm = 64, EnsembleExport options = {}, std::span<const Focus> focus = {})
 {
     Bytes performance;
     trackName(performance, name);
     int lastTick = 0;
     std::array<bool, 128> active{};
-    for (const auto event : events)
+    const auto expression = options.natural ? naturalExpression(layer) : Expression{};
+    std::vector<int> ends;
+    if (expression.controllers())
     {
+        std::array<int, 128> releases{};
+        ends.resize(events.size());
+        for (std::size_t i = events.size(); i-- > 0;)
+        {
+            const auto& e = events[i];
+            if (e.pitch < 0 || e.pitch > 127)
+                throw std::invalid_argument("Invalid MIDI pitch.");
+            if (e.velocity == 0)
+                releases[e.pitch] = e.tick;
+            else
+                ends[i] = releases[e.pitch];
+        }
+    }
+    int volume = -1, pressure = 0, next = 0;
+    std::vector<PressureVoice> voices;
+    const auto emit = [&](int tick, int swell, int touch)
+    {
+        if (swell != volume)
+        {
+            delta(performance, tick - lastTick);
+            performance.insert(performance.end(), { static_cast<std::uint8_t>(0xb0 + channel - 1), 11, static_cast<std::uint8_t>(swell) });
+            volume = swell;
+            lastTick = tick;
+        }
+        if (touch != pressure)
+        {
+            delta(performance, tick - lastTick);
+            performance.insert(performance.end(), { static_cast<std::uint8_t>(0xd0 + channel - 1), static_cast<std::uint8_t>(touch) });
+            pressure = touch;
+            lastTick = tick;
+        }
+    };
+    const auto advance = [&](int through)
+    {
+        const double step = 60.0 / (bpm * ticksPerBeat);
+        for (; next <= through && next < totalTicks; next += expressionInterval)
+        {
+            const auto lead = focus.empty() ? Focus::ensemble : focus[next / ticksPerBar];
+            const JourneyBlock clock { next * step, options.journey ? totalTicks * step : 0.0, step, options.journeySeed, options.shape };
+            const int peak = options.director ? ensemblePressure(layer, expression.aftertouch, lead, clock) : expression.aftertouch;
+            int value = 0;
+            for (const auto& v : voices)
+                value = std::max(value, v.value(next, peak));
+            emit(next, ensembleVolume(next, layer, expression.swell, lead), value);
+        }
+    };
+    for (std::size_t i = 0; i < events.size(); ++i)
+    {
+        const auto event = events[i];
         if (event.tick < lastTick || event.tick > totalTicks || event.pitch < 0 || event.pitch > 127
             || event.velocity < 0 || event.velocity > 127)
             throw std::invalid_argument("Invalid MIDI note event.");
@@ -109,6 +162,18 @@ void addTrack(Bytes& file, const std::vector<MidiEvent>& events, int totalTicks,
         if (active[event.pitch] == noteOn)
             throw std::invalid_argument("MIDI note events overlap or have an unmatched release.");
         active[event.pitch] = noteOn;
+        if (expression.controllers())
+        {
+            advance(event.tick);
+            if (noteOn)
+                voices.push_back({ event.tick, ends[i], event.velocity });
+            else
+            {
+                std::erase_if(voices, [&](const auto& voice) { return voice.end <= event.tick; });
+                if (voices.empty())
+                    emit(event.tick, volume, 0);
+            }
+        }
         delta(performance, event.tick - lastTick);
         performance.insert(performance.end(), {
             static_cast<std::uint8_t>((noteOn ? 0x90 : 0x80) | (channel - 1)),
@@ -119,6 +184,11 @@ void addTrack(Bytes& file, const std::vector<MidiEvent>& events, int totalTicks,
     for (const bool isActive : active)
         if (isActive)
             throw std::invalid_argument("MIDI export found a note without a release.");
+    if (expression.controllers())
+    {
+        advance(totalTicks);
+        emit(totalTicks, 127, 0);
+    }
     endTrack(performance, totalTicks - lastTick);
     chunk(file, "MTrk", performance);
 }
@@ -131,8 +201,8 @@ std::vector<std::uint8_t> encodeMidi(const Composition& composition, int bpm)
     return file;
 }
 
-std::vector<MidiEvent> renderEnsembleLayer(const EnsembleScore& score, Layer type, const PerformanceControls& controls,
-                                          int bpm, EnsembleExport options)
+static std::vector<MidiEvent> performLayer(const EnsembleScore& score, Layer type, const PerformanceControls& controls,
+                                          int bpm, EnsembleExport options, std::vector<Focus>* focus)
 {
     const auto slot = static_cast<std::size_t>(type);
     const auto& layer = score.layers[slot];
@@ -143,8 +213,11 @@ std::vector<MidiEvent> renderEnsembleLayer(const EnsembleScore& score, Layer typ
     std::array<int, maximumDrumTemplatePolyphony> heldUntil{};
     std::vector<MidiEvent> events;
     events.reserve(layer.boundaries.size());
+    const auto expression = options.natural ? naturalExpression(type) : Expression{};
+    auto sourceOptions = options;
+    sourceOptions.natural = false; // Replies follow score time, before humanisation.
     const auto audibleMotif = options.particleReplies && type == Layer::particles
-        ? renderEnsembleLayer(score, Layer::motif, controls, bpm, options) : std::vector<MidiEvent>{};
+        ? renderEnsembleLayer(score, Layer::motif, controls, bpm, sourceOptions) : std::vector<MidiEvent>{};
     const auto& motif = score.layers[static_cast<std::size_t>(Layer::motif)];
     MusicalDirector director;
     director.chords = score.chords;
@@ -152,12 +225,17 @@ std::vector<MidiEvent> renderEnsembleLayer(const EnsembleScore& score, Layer typ
     for (std::size_t i = 0; i < count; ++i)
         if (!score.layers[i].notes.empty())
             director.parts[i] = { layerRoutes[i].layer, &score.layers[i] };
+    auto& lead = director.parts[static_cast<std::size_t>(Layer::motif)];
+    lead.remember = options.director && options.journey && motif.reprise.end != 0;
     auto heard = audibleMotif.begin();
     ParticleReplies replies;
     for (std::size_t index = 0; index < layer.notes.size(); ++index)
     {
         const auto& note = layer.notes[index];
-        int pitch = performancePitch(note, controls);
+        const JourneyBlock atNote { note.start * secondsPerTick, options.journey ? duration : 0.0,
+                                    secondsPerTick, options.journeySeed, options.shape };
+        const int recall = director.parts[slot].recalled(slot, index, controls, atNote);
+        int pitch = recall == -1 ? performancePitch(note, controls) : recall;
         if (pitch < 0 || !rhythmNoteHasSpace(note, type, pulse, controls))
             continue;
         int end = note.end;
@@ -170,7 +248,7 @@ std::vector<MidiEvent> renderEnsembleLayer(const EnsembleScore& score, Layer typ
             const int anchorTick = type == Layer::motif ? motifPhraseStart(note) : note.start;
             const unsigned key = performanceKey(type, note, index);
             const auto decision = journeyPerformanceNote(type, note, slot, options.journeySeed, key,
-                                                          static_cast<double>(anchorTick) / score.totalTicks, false);
+                                                          static_cast<double>(anchorTick) / score.totalTicks, false, options.shape, recall);
             if (!decision.play)
                 continue;
             if (decision.pitchOverride >= 0)
@@ -181,8 +259,12 @@ std::vector<MidiEvent> renderEnsembleLayer(const EnsembleScore& score, Layer typ
                 continue;
             if (end * secondsPerTick >= tailStart)
             {
-                const int release = std::clamp(static_cast<int>(std::ceil(journeyReleaseTime(duration, type,
-                    static_cast<std::size_t>(voice - heldUntil.begin())) / secondsPerTick)), note.start + 1, score.totalTicks);
+                const double deadline = journeyReleaseTime(duration, type,
+                    static_cast<std::size_t>(voice - heldUntil.begin())) / secondsPerTick;
+                // Expressive exports use capture's nearest-tick rounding for
+                // timed tail releases. Keep the original note-only files stable.
+                const int release = std::clamp(static_cast<int>(options.natural ? std::round(deadline) : std::ceil(deadline)),
+                                               note.start + 1, score.totalTicks);
                 end = sustainsThroughJourneyTail(type) ? release : std::min(end, release);
             }
             *voice = end;
@@ -200,19 +282,49 @@ std::vector<MidiEvent> renderEnsembleLayer(const EnsembleScore& score, Layer typ
             velocity = std::max(1, velocity - particleReplyVelocityTrim);
             replies.answered(note.start);
         }
-        const JourneyBlock atNote { note.start * secondsPerTick, options.journey ? duration : 0.0,
-                                    secondsPerTick, options.journeySeed };
         const auto direction = options.director ? director.at(note.start, controls, atNote) : Direction{};
         velocity = director.performanceAttack(direction, type, note, pitch, velocity, reply >= 0, controls, atNote);
         if (velocity == 0)
             continue;
-        events.push_back({ note.start, pitch, velocity });
+        if (type == Layer::motif && lead.remember && index < motif.reprise.first)
+            lead.memory.hear(note, pitch);
+        int start = note.start;
+        if (options.natural)
+        {
+            auto feel = type == Layer::drums ? drumFeel(layer, index, options.drums) : noteFeel(layer, index, type, expression);
+            if (options.director && !note.importedDrumHit)
+            {
+                feel.velocity += ensembleTouch(type, type == Layer::drums ? options.drums.dynamics : expression.dynamics,
+                                               direction.focus, atNote);
+                if (type == Layer::bass)
+                    relaxBass(feel, atNote);
+            }
+            if (type == Layer::drums)
+                feel.velocity += (director.drumAccent(start, note, controls, atNote) * options.drums.accent + 50) / 100;
+            start += feel.delay;
+            if (feel.trim)
+                end = std::min(end, note.end - feel.trim);
+            if (end <= start || (options.journey && start * secondsPerTick >= tailStart))
+                continue;
+            velocity = std::clamp(velocity + feel.velocity, 1, 127);
+        }
+        events.push_back({ start, pitch, velocity });
         events.push_back({ end, pitch, 0 });
     }
     std::ranges::stable_sort(events, [](const auto& left, const auto& right) {
         return left.tick == right.tick ? (left.velocity == 0) > (right.velocity == 0) : left.tick < right.tick;
     });
+    if (focus && options.director && expression.controllers())
+        for (int tick = 0; tick < score.totalTicks; tick += ticksPerBar)
+            focus->push_back(director.at(tick, controls, { tick * secondsPerTick, options.journey ? duration : 0.0,
+                                                         secondsPerTick, options.journeySeed, options.shape }).focus);
     return events;
+}
+
+std::vector<MidiEvent> renderEnsembleLayer(const EnsembleScore& score, Layer type, const PerformanceControls& controls,
+                                          int bpm, EnsembleExport options)
+{
+    return performLayer(score, type, controls, bpm, options, nullptr);
 }
 
 std::vector<std::uint8_t> encodeEnsembleMidi(const EnsembleScore& score, const PerformanceControls& controls,
@@ -223,7 +335,9 @@ std::vector<std::uint8_t> encodeEnsembleMidi(const EnsembleScore& score, const P
     for (std::size_t index = 0; index < tracks; ++index)
     {
         const auto& route = layerRoutes[index];
-        addTrack(file, renderEnsembleLayer(score, route.layer, controls, bpm, options), score.totalTicks, route.name, route.channel);
+        std::vector<Focus> focus;
+        const auto notes = performLayer(score, route.layer, controls, bpm, options, &focus);
+        addTrack(file, notes, score.totalTicks, route.name, route.channel, route.layer, bpm, options, focus);
     }
     return file;
 }

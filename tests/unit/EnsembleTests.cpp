@@ -336,6 +336,99 @@ void checkMusicalDirector()
               "The Director changed the sustained bed.");
 }
 
+void checkRememberedReturns()
+{
+    const PerformanceControls controls { 67, 30, 70 };
+    int statements = 0, cases = 0, fragments = 0;
+    for (auto preset : ensemblePresets())
+    {
+        preset.harmony.harmonicArc = true;
+        preset.harmony.bars = 240;
+        const auto harmony = compose(preset.harmony);
+        auto score = composeEnsemble(preset, harmony, 0);
+        for (std::size_t style = 0; style < motifStyleNames.size(); ++style)
+        for (int take = 0; take < orbitalVariations; ++take)
+        {
+            auto& track = score.layers[motif];
+            track = composeThematicMotif(preset, harmony, static_cast<MotifStyle>(style), take);
+            const auto& cue = track.reprise;
+            if (!cue.end)
+                continue;
+            check(cue.first + 3 <= cue.end && cue.end <= track.notes.size(), "Invalid return span.");
+            const auto firstTick = track.notes[cue.first].start;
+            check(firstTick >= 156 * ticksPerBar && firstTick < 160 * ticksPerBar, "Late or premature return.");
+            for (std::size_t s = 0; s < journeyShapeNames.size(); ++s)
+            {
+                const auto shape = static_cast<JourneyShape>(s);
+                const auto seed = 84291u + 7919u * static_cast<unsigned>(cases++);
+                const JourneyBlock clock { 0, 900, 900.0 / score.totalTicks, seed, shape };
+                PartView lead { Layer::motif, &track, 100, 0, false, true };
+                const auto events = renderEnsembleLayer(score, Layer::motif, controls, 64,
+                    { .journey = true, .journeySeed = seed, .director = true, .shape = shape });
+                MotifMemory heard;
+                auto note = track.notes.begin();
+                for (const auto& event : events)
+                {
+                    if (event.tick >= firstTick || heard.count == 3)
+                        break;
+                    if (!event.velocity)
+                        continue;
+                    while (note != track.notes.end() && note->start < event.tick)
+                        ++note;
+                    check(note != track.notes.end() && note->start == event.tick, "Unprepared Motif attack.");
+                    heard.hear(*note, event.pitch);
+                }
+                if (heard.count != 3)
+                {
+                    check(lead.recalled(motif, cue.first, controls, clock) == -1, "Invented an unheard statement.");
+                    continue;
+                }
+                ++statements;
+                const auto& fragment = track.fragment;
+                if (fragment.end && lead.recalled(motif, fragment.first, controls, clock) >= 0)
+                {
+                    const auto& first = track.notes[fragment.first];
+                    const auto anchor = motifPhraseStart(first);
+                    const auto gate = journeyNote(Layer::motif, motif, seed, performanceKey(Layer::motif, first, fragment.first),
+                                                  double(anchor) / score.totalTicks, false, shape);
+                    for (auto i = fragment.first; i < fragment.end; ++i)
+                    {
+                        const auto attack = std::ranges::find_if(events, [&](const auto& e) {
+                            return e.velocity && e.tick == track.notes[i].start;
+                        });
+                        check(gate.play == (attack != events.end()), "Midpoint quote changed the phrase rhythm.");
+                        if (gate.play)
+                            check(attack->pitch == fragment.pitch(i, heard.pitches), "Midpoint quote lost the opening contour.");
+                    }
+                    fragments += gate.play;
+                }
+                for (auto i = cue.first; i < cue.end; ++i)
+                {
+                    const auto expected = cue.pitch(i, heard.pitches);
+                    check(lead.recalled(motif, i, controls, clock) == expected, "Seek changed the remembered contour.");
+                    const auto attack = std::ranges::find_if(events, [&](const auto& e) {
+                        return e.velocity && e.tick == track.notes[i].start;
+                    });
+                    check(expected < 0 ? attack == events.end() : attack != events.end() && attack->pitch == expected,
+                          "Resolution did not play the remembered three-note statement.");
+                    if (i == cue.first || i == cue.end - 1)
+                        check(containsPitch(cue.chord, expected), "A remembered phrase missed its chord.");
+                }
+                lead.reconstruct = false;
+                check(lead.recalled(motif, cue.first, controls, clock) == -1, "Live playback inferred a muted statement.");
+                lead.memory = heard;
+                lead.locked = true;
+                check(lead.recalled(motif, cue.first, controls, clock) == -1, "Lock did not protect the Motif.");
+                lead.locked = false;
+                lead.density = 0;
+                check(lead.recalled(motif, cue.first, controls, clock) == -1, "Remembered a silent slot.");
+            }
+        }
+    }
+    check(cases >= 400 && statements > cases * 9 / 10, "Too few audible returns across palettes and Journey shapes.");
+    check(fragments > 20 && fragments < statements, "Expansion fragments became absent or ubiquitous.");
+}
+
 void checkThematicResolution()
 {
     int recalled = 0, intact = 0, answers = 0, approaches = 0, contrasts = 0;
@@ -852,6 +945,7 @@ int main()
         checkMelodicStyles();
         checkThematicMotif();
         checkThematicResolution();
+        checkRememberedReturns();
         checkParticleReplies();
         checkForeground();
         checkMusicalDirector();
