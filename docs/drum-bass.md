@@ -919,7 +919,7 @@ Prioritise musical quality over the number of available parameters or styles.
 
 ## Example drums
 
-See D:\Audio\MIDI Drums for example MIDI drum loops.
+See the [drum loop example](MiDi%20Grooves/Readme.md) for a short pattern to try.
 
 ## **9. My recommendation for the first iteration**
 
