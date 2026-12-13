@@ -503,11 +503,13 @@ local function verifyDrumsAndTail()
         local kicks, paired = 0, 0
         local voices = {}
         local lastHat, hatCount = nil, 0
-        local kit = { [36] = true, [37] = true, [42] = true, [44] = true, [45] = true, [46] = true }
+        -- Expansion moves the half-time backbeat from side stick (37) to light snare (38).
+        -- Pickups and fills can still use the side stick.
+        local kit = { [36] = true, [37] = true, [38] = true, [42] = true, [44] = true, [45] = true, [46] = true }
         for _, note in ipairs(drumNotes) do
             assert(note.channel == 1 and note.duration > 0, ("Invalid drum note ch %d pitch %d at %.4fs, lasting %.4fs")
                 :format(note.channel, note.pitch, note.time, note.duration))
-            assert(kit[note.pitch], "Drums transposed out of the kit map")
+            assert(kit[note.pitch], ("Drums transposed out of the kit map: pitch %d at %.4fs"):format(note.pitch, note.time))
             voices[note.pitch] = true
             if note.pitch == 42 or note.pitch == 44 or note.pitch == 46 then
                 if lastHat then
@@ -525,7 +527,8 @@ local function verifyDrumsAndTail()
                 kicks = kicks + 1
             end
         end
-        assert(kicks >= 2 and voices[37] and voices[42] and voices[46], "Journey expansion did not generate a varied beat")
+        assert(voices[38], "Journey expansion did not switch the half-time backbeat to light snare")
+        assert(kicks >= 2 and voices[42] and voices[46], "Journey expansion did not generate a varied beat")
         assert(paired > 0 and paired < kicks and paired < #bassTimes, "Bass and kick lacked both shared and independent attacks")
         log(("Drums channel 8 -> 1 | %d kicks, %d shared attacks, %d Bass attacks"):format(kicks, paired, #bassTimes))
         assert(hatCount >= 24, "Too few hi-hat notes for seven seconds of eighths")
