@@ -15,7 +15,10 @@ namespace
 void configureSlider(juce::Slider& slider)
 {
     slider.setSliderStyle(juce::Slider::LinearHorizontal);
-    slider.setTextBoxStyle(juce::Slider::TextBoxRight, false, 48, 22);
+    slider.setTextBoxStyle(juce::Slider::TextBoxRight, false, 44, 19);
+    slider.setColour(juce::Slider::textBoxBackgroundColourId, theme::background);
+    slider.setColour(juce::Slider::textBoxOutlineColourId, theme::border);
+    slider.setWantsKeyboardFocus(true);
 }
 
 void setParameter(juce::AudioProcessorValueTreeState& state, const juce::String& id, int value)
@@ -125,6 +128,16 @@ OrbitalEditor::OrbitalEditor(juce::AudioProcessor& processor, juce::AudioProcess
     typeLabel.setText("Generator", juce::dontSendNotification);
     channelLabel.setText("MIDI channel", juce::dontSendNotification);
     variationLabel.setText("Variation", juce::dontSendNotification);
+    outputHeading.setText("OUTPUT", juce::dontSendNotification);
+    for (auto* label : { &partHeading, &partStatus, &outputHeading, &outputStatus })
+    {
+        label->setFont(look.controls(13.0f));
+        label->setColour(juce::Label::textColourId, theme::muted);
+        addChildComponent(*label);
+    }
+    partStatus.setJustificationType(juce::Justification::centredRight);
+    outputStatus.setJustificationType(juce::Justification::centredRight);
+    outputStatus.setTitle("MIDI output status");
     seedLabel.setText("GENESIS SEED", juce::dontSendNotification);
     preset.setTitle("Preset");
     rootPicker.setTitle("Tonal root");
@@ -362,7 +375,7 @@ OrbitalEditor::OrbitalEditor(juce::AudioProcessor& processor, juce::AudioProcess
         tab->setColour(juce::TextButton::textColourOnId, theme::background);
         tab->onClick = [this] { refreshVariationControls(); };
     }
-    ccPage.setToggleState(true, juce::dontSendNotification);
+    expressionPage.setToggleState(true, juce::dontSendNotification);
     expressionPage.setTooltip("Edit touch, timing and dynamics. CC modulation continues playing.");
     ccPage.setTooltip("Edit the modulation lane. Expression continues playing.");
     natural.setTooltip("Apply gentle expression tailored to this instrument or drum groove.");
@@ -393,7 +406,7 @@ OrbitalEditor::OrbitalEditor(juce::AudioProcessor& processor, juce::AudioProcess
     rollSeed.setTooltip("Choose a new seed for the next Genesis or for Journey playback.");
     reducedMotion.setTooltip("Refresh the MIDI timeline in one-second steps.");
     director.setTooltip("Pass the lead between Orbitals and leave space before a returning phrase. Locked parts keep their notes and dynamics.");
-    details.setTooltip("Show the selected Orbital's routing, variation, and modulation settings.");
+    details.setTooltip("Switch between the selected Orbital's settings and the global macros.");
     journey.setTooltip("Shape a finite piece from project time zero. The Genesis seed controls which optional notes play.");
     journeyMinutes.setTooltip("Length from project time zero. Locked Orbitals bypass the Journey shape and release at its end.");
     enabled.setTooltip("Turn the selected Orbital's note output on or off.");
@@ -405,7 +418,9 @@ OrbitalEditor::OrbitalEditor(juce::AudioProcessor& processor, juce::AudioProcess
     bassStyle.setTooltip("Choose a bass line. Try Dub Bounce for a late kick or Ambient Flow for a rolling pulse.");
     motifStyle.setTooltip("Choose how Motif phrases are shaped. Regenerate changes the take within the selected style.");
     pulseStyle.setTooltip("Choose the rhythm of Pulse. Regenerate changes the pattern within the selected style.");
-    regenerate.setTooltip("Advance to the next variation for the selected Orbital.");
+    rhythmPreset.setTooltip("Apply a matched pair to Bass and Drums. This can enable both parts.");
+    drumKit.setTooltip("Choose the MIDI notes sent to the receiving drum kit.");
+    drumTemplateButton.setTooltip("Import a drum loop or return to the factory groove.");
     ccEnabled.setTooltip("Send a beat-synchronised MIDI CC cycle from this Orbital.");
     ccShape.setTooltip("Choose the waveform that moves the CC value between Low and High.");
     cc.setTooltip("Send diagnostic CC1 on note attacks across all Orbitals except channels already modulating CC1.");
@@ -564,13 +579,14 @@ void OrbitalEditor::showDetails(bool visible)
     for (juce::Component* component : std::array<juce::Component*, 6> {
             &typeLabel, &channelLabel, &variationLabel, &type, &channel, &regenerate })
         component->setVisible(visible);
-    rhythmPreset.setVisible(visible);
+    for (auto* label : { &partHeading, &partStatus, &outputHeading, &outputStatus })
+        label->setVisible(visible);
     for (std::size_t i = 0; i < settingSliders.size(); ++i)
     {
         settingLabels[i].setVisible(visible);
         settingSliders[i].setVisible(visible);
     }
-    refreshVariationControls();
+    refreshEditor();
     resized();
 }
 
@@ -586,7 +602,7 @@ void OrbitalEditor::refreshVariationControls()
     if (editingDrums != isDrums || !expressionAttachments.front())
         bindExpression(isDrums);
     const bool showExpression = showingDetails && expressionPage.getToggleState();
-    const bool showCC = showingDetails && !showExpression;
+    const bool showCC = showingDetails && ccPage.getToggleState();
     expressionPage.setVisible(showingDetails);
     ccPage.setVisible(showingDetails);
     cc.setVisible(showCC);
@@ -606,6 +622,7 @@ void OrbitalEditor::refreshVariationControls()
     }
     const bool editable = !locked.getToggleState();
     const auto imported = isDrums ? drumTemplates.snapshot()[currentSlot] : nullptr;
+    rhythmPreset.setVisible(showingDetails && (isBass || isDrums));
     regenerate.setEnabled(editable && !imported);
     variation.setEnabled(editable);
     bassStyle.setEnabled(editable);
@@ -620,24 +637,39 @@ void OrbitalEditor::refreshVariationControls()
     pulseStyle.setVisible(showingDetails && isPulse);
     variation.setVisible(showingDetails && !isDrums && !isBass && !hasMelodicStyle);
     bassStyle.setVisible(showingDetails && isBass);
-    drumGroove.setVisible(details.getToggleState() && isDrums && !imported);
-    drumKit.setVisible(details.getToggleState() && isDrums);
-    drumTemplateButton.setVisible(details.getToggleState() && isDrums);
+    drumGroove.setVisible(showingDetails && isDrums && !imported);
+    drumKit.setVisible(showingDetails && isDrums);
+    drumTemplateButton.setVisible(showingDetails && isDrums);
     drumTemplateButton.setEnabled(editable);
-    templateName.setVisible(details.getToggleState() && imported != nullptr);
+    templateName.setVisible(showingDetails && imported != nullptr);
     if (imported)
     {
         templateName.setText(imported->name, juce::dontSendNotification);
         templateName.setTooltip(imported->name);
     }
-    settingSliders[1].setEnabled(!isDrums);
+    settingLabels[1].setVisible(showingDetails && !isDrums);
+    settingSliders[1].setVisible(showingDetails && !isDrums);
     variationLabel.setText(imported ? "Template" : isDrums ? "Groove" : isBass || hasMelodicStyle ? "Style" : "Variation",
                            juce::dontSendNotification);
     const int take = parameterValue(state, currentSlot, Setting::variation) + 1;
-    regenerate.setButtonText(hasMelodicStyle ? juce::String(u8"Regenerate \u00b7 ") + juce::String(take) + "/" + juce::String(orbitalVariations)
-                                            : juce::String("Regenerate"));
+    if (showingDetails)
+    {
+        const auto tint = theme::generatorColour(static_cast<std::size_t>(generator));
+        if (partHeading.findColour(juce::Label::textColourId) != tint)
+            partHeading.setColour(juce::Label::textColourId, tint);
+        auto status = !editable ? juce::String("Locked") : !enabled.getToggleState() ? juce::String("Off") : juce::String{};
+        if (hasMelodicStyle)
+        {
+            if (status.isNotEmpty())
+                status += "   ";
+            status += "Take " + juce::String(take) + " of " + juce::String(orbitalVariations);
+        }
+        partStatus.setText(status, juce::dontSendNotification);
+    }
     regenerate.setTooltip(hasMelodicStyle ? "Play the next take in this style."
-                                           : "Advance to the next variation for the selected Orbital.");
+                        : isDrums ? "Advance to the next factory groove."
+                        : isBass ? "Advance to the next bass style."
+                        : "Advance to the next variation for the selected Orbital.");
     if (isBass)
     {
         const int style = bassStyleFor(take - 1, parameterValue(state, currentSlot, Setting::bassStyle));
@@ -860,6 +892,7 @@ void OrbitalEditor::bindSlot(std::size_t slot)
         attachment.reset();
 
     currentSlot = slot;
+    partHeading.setText("ORBITAL " + juce::String(static_cast<int>(slot + 1)).paddedLeft('0', 2), juce::dontSendNotification);
     conductor.selectedSlot.store(static_cast<int>(slot), std::memory_order_relaxed);
     selected.setText("Orbital " + juce::String(static_cast<int>(slot + 1)), juce::dontSendNotification);
     typeAttachment = std::make_unique<ComboAttachment>(state, parameterId(slot, Setting::type), type);
@@ -981,9 +1014,10 @@ void OrbitalEditor::showHelp()
         "Tension changes how settled the harmony sounds. Gravity sets its pull toward the tonal centre. "
         "These harmony changes take effect at a bar boundary. "
         "Drag a dial, click its value to type, or double-click the ring to reset.\n\n"
-        "ORBITALS\nDouble-click a card to open or close settings. Choose CC settings or Expression. "
+        "ORBITALS\nDouble-click a card to open or close settings. Choose a style on the left and set the MIDI channel under Output. "
+        "Bass and Drums offer paired Rhythm presets. "
         "CC modulation defaults to the mod wheel (CC1). Choose a waveform and cycle length in beats. "
-        "Open Expression and try Natural. On Drums, use Feel to play ahead of or behind the beat. "
+        "Choose CC settings to edit the cycle or try Natural under Expression. On Drums, use Feel to play ahead of or behind the beat. "
         "For pitched parts, map CC11 and channel pressure on the receiving instrument.\n\n"
         "PLAY ALONG\nChoose Chords to see the notes and beats left before the next change. Live brings back the MIDI Field.\n\n"
         "MUSICAL DIRECTOR\nWatch Focus to see which part leads. Breath leaves room before Motif returns. "
@@ -1161,6 +1195,35 @@ void OrbitalEditor::timerCallback()
         refreshEditor();
 }
 
+void OrbitalEditor::refreshOutputStatus(bool sharedChannel)
+{
+    const bool modulating = ccEnabled.getToggleState();
+    const int number = static_cast<int>(ccSliders[0].getValue());
+    const bool swell = !editingDrums && parameterValue(state, currentSlot, Setting::swell) > 0;
+    const bool pressure = !editingDrums && parameterValue(state, currentSlot, Setting::aftertouch) > 0;
+    const bool conflict = sharedChannel && (swell || pressure);
+    const bool cc11 = swell && modulating && number == 11;
+    const auto text = sharedChannel ? juce::String("Shared channel")
+                    : cc11 ? juce::String("CC11 overrides Swell")
+                    : modulating ? "CC" + juce::String(number) + " modulation"
+                    : juce::String{};
+    const auto colour = conflict || cc11 ? juce::Colour(0xffe6c283) : theme::muted;
+    if (outputStatus.findColour(juce::Label::textColourId) != colour)
+        outputStatus.setColour(juce::Label::textColourId, colour);
+    outputStatus.setText(text, juce::dontSendNotification);
+    outputStatus.setTooltip(sharedChannel ? "Swell and Aftertouch pause when parts share a channel. Give each part its own MIDI channel."
+                          : cc11 ? "Choose another CC number or turn off CC modulation to hear Swell."
+                          : modulating ? "CC modulation continues while editing Expression." : "");
+    if (!editingDrums)
+    {
+        // Keep the amounts editable. Only the channel-wide gestures are suppressed.
+        expressionLabels[3].setText((sharedChannel && swell) || cc11 ? "Swell paused" : expressionNames[3],
+                                    juce::dontSendNotification);
+        expressionLabels[4].setText(sharedChannel && pressure ? "Aftertouch paused" : expressionNames[4],
+                                    juce::dontSendNotification);
+    }
+}
+
 void OrbitalEditor::refreshEditor()
 {
     refreshComparison();
@@ -1169,20 +1232,33 @@ void OrbitalEditor::refreshEditor()
     if (journeyMinutes.isVisible() != inJourney)
         layoutFooter();
     const unsigned playing = activity.load(std::memory_order_relaxed);
+    const int selectedChannel = channel.getSelectedId();
+    int onChannel = 0, solosOnChannel = 0;
+    bool anySolo = false;
     std::array<PerformanceView::Orbital, orbitalSlots> orbitals;
     for (std::size_t i = 0; i < slots.size(); ++i)
     {
         const auto generator = static_cast<std::size_t>(parameterValue(state, i, Setting::type));
         const int output = parameterValue(state, i, Setting::channel);
         const bool on = parameterValue(state, i, Setting::enabled) != 0;
+        const bool soloed = parameterValue(state, i, Setting::solo) != 0;
+        anySolo |= on && soloed;
+        if (on && output == selectedChannel)
+        {
+            ++onChannel;
+            if (soloed)
+                ++solosOnChannel;
+        }
         const bool active = (playing & (1u << i)) != 0;
         orbitals[i] = { displayText(layerRoutes[generator].name), on ? theme::generatorColour(generator) : theme::disabled,
                         performance.lastCue[i].load(std::memory_order_relaxed) };
         slots[i].update(i, orbitals[i].name, generator, output, orbitals[i].colour, on, active,
-                        parameterValue(state, i, Setting::solo) != 0, parameterValue(state, i, Setting::locked) != 0);
+                        soloed, parameterValue(state, i, Setting::locked) != 0);
         slots[i].setToggleState(i == currentSlot, juce::dontSendNotification);
     }
     refreshVariationControls();
+    if (details.getToggleState())
+        refreshOutputStatus(enabled.getToggleState() && (anySolo ? solo.getToggleState() && solosOnChannel > 1 : onChannel > 1));
 
     const auto presets = ensemblePresets();
     const auto presetIndex = std::clamp(static_cast<int>(state.getRawParameterValue("preset")->load()),
@@ -1256,7 +1332,8 @@ void OrbitalEditor::paint(juce::Graphics& graphics)
 {
     graphics.fillAll(theme::background);
     graphics.setColour(theme::panel);
-    for (const auto bounds : { contextPanel, controlsPanel, capturePanel, directorPanel, journeyPanel })
+    for (const auto bounds : { contextPanel, controlsPanel, partPanel, outputPanel, expressionPanel,
+                               capturePanel, directorPanel, journeyPanel })
         if (!bounds.isEmpty())
             graphics.fillRoundedRectangle(bounds.toFloat(), 9.0f);
 
@@ -1314,14 +1391,20 @@ void OrbitalEditor::resized()
     title.setBounds(header.withTrimmedLeft(42));
     area.removeFromTop(gap);
 
-    contextPanel = controlsPanel = {};
+    contextPanel = controlsPanel = partPanel = outputPanel = expressionPanel = {};
     if (!compact.getToggleState())
     {
         contextPanel = area.removeFromTop(56);
         layoutContext();
         area.removeFromTop(gap);
-        controlsPanel = area.removeFromTop(148);
-        layoutControls(controlsPanel.reduced(14, 9));
+        auto controls = area.removeFromTop(148);
+        if (details.getToggleState())
+            layoutOrbitalSettings(controls);
+        else
+        {
+            controlsPanel = controls;
+            layoutControls(controlsPanel.reduced(14, 9));
+        }
         area.removeFromTop(8);
     }
 
@@ -1395,75 +1478,92 @@ void OrbitalEditor::layoutFooter()
 
 void OrbitalEditor::layoutControls(juce::Rectangle<int> area)
 {
-    if (!details.getToggleState())
+    for (std::size_t i = 0; i < macroSliders.size(); ++i)
     {
-        for (std::size_t i = 0; i < macroSliders.size(); ++i)
-        {
-            auto cell = area.removeFromLeft(area.getWidth() / static_cast<int>(macroSliders.size() - i));
-            macroLabels[i].setBounds(cell.removeFromBottom(24));
-            macroSliders[i].setBounds(cell);
-        }
-        for (std::size_t i = 0; i < harmonyPresetIndicators.size(); ++i)
-            harmonyPresetIndicators[i].setBounds(macroSliders[macroAttachments.size() + i].getLocalBounds()
-                .withSizeKeepingCentre(54, 14).translated(0, 22));
-        return;
+        auto cell = area.removeFromLeft(area.getWidth() / static_cast<int>(macroSliders.size() - i));
+        macroLabels[i].setBounds(cell.removeFromBottom(24));
+        macroSliders[i].setBounds(cell);
     }
+    for (std::size_t i = 0; i < harmonyPresetIndicators.size(); ++i)
+        harmonyPresetIndicators[i].setBounds(macroSliders[macroAttachments.size() + i].getLocalBounds()
+            .withSizeKeepingCentre(54, 14).translated(0, 22));
+}
 
-    // The selected Orbital editor uses the controls panel, leaving the performance display visible.
-    const int width = (area.getWidth() - 28) / 3;
-    auto routing = area.removeFromLeft(width);
-    area.removeFromLeft(14);
-    auto voicing = area.removeFromLeft(width);
-    area.removeFromLeft(14);
-    auto modulation = area;
-    constexpr int rowHeight = 26;
-    for (const auto& [label, box] : { std::pair { &typeLabel, &type }, std::pair { &channelLabel, &channel },
-                                      std::pair { &variationLabel, &variation } })
+void OrbitalEditor::layoutOrbitalSettings(juce::Rectangle<int> area)
+{
+    // Keep the performance display and Orbital list stationary when opening the editor.
+    const int width = (area.getWidth() - 20) * 30 / 100;
+    partPanel = area.removeFromLeft(width);
+    area.removeFromLeft(10);
+    outputPanel = area.removeFromLeft(width);
+    area.removeFromLeft(10);
+    expressionPanel = area;
+
+    auto part = partPanel.reduced(10, 7);
+    auto heading = part.removeFromTop(26);
+    partHeading.setBounds(heading.removeFromLeft(106));
+    partStatus.setBounds(heading);
+    for (const auto& [label, box] : { std::pair { &typeLabel, &type }, std::pair { &variationLabel, &variation } })
     {
-        auto row = routing.removeFromTop(rowHeight);
-        label->setBounds(row.removeFromLeft(90));
-        box->setBounds(row.reduced(2));
+        auto row = part.removeFromTop(35);
+        label->setBounds(row.removeFromLeft(78));
+        box->setBounds(row.reduced(2, 4));
     }
-    drumGroove.setBounds(variation.getBounds());
-    bassStyle.setBounds(variation.getBounds());
-    motifStyle.setBounds(variation.getBounds());
-    pulseStyle.setBounds(variation.getBounds());
-    templateName.setBounds(variation.getBounds());
-    auto rhythmRow = routing.removeFromTop(rowHeight);
-    regenerate.setBounds(rhythmRow.removeFromLeft(rhythmRow.getWidth() / 2).reduced(2));
-    rhythmPreset.setBounds(rhythmRow.reduced(2));
-    thematicMotif.setBounds(routing.removeFromTop(rowHeight).reduced(2));
-    particleReplies.setBounds(thematicMotif.getBounds());
-    for (std::size_t i = 0; i < settingSliders.size(); ++i)
+    for (juce::Component* item : std::array<juce::Component*, 5>{ &drumGroove, &bassStyle, &motifStyle, &pulseStyle, &templateName })
+        item->setBounds(variation.getBounds());
+    auto actions = part.reduced(2, 6);
+    regenerate.setBounds(actions.removeFromLeft(actions.getWidth() / 2 - 3));
+    actions.removeFromLeft(6);
+    rhythmPreset.setBounds(actions);
+    thematicMotif.setBounds(actions);
+    particleReplies.setBounds(actions);
+
+    auto output = outputPanel.reduced(10, 7);
+    auto header = output.removeFromTop(26);
+    outputHeading.setBounds(header.removeFromLeft(68));
+    outputStatus.setBounds(header);
+    auto route = output.removeFromTop(27);
+    channelLabel.setBounds(route.removeFromLeft(90));
+    channel.setBounds(route.reduced(1, 2));
+    // Octave is irrelevant to a drum kit. Its row becomes the two drum tools.
+    for (const auto i : { 0, 2, 1 })
     {
-        auto row = voicing.removeFromTop(rowHeight);
+        auto row = output.removeFromTop(27);
+        if (i == 1)
+        {
+            auto tools = row.reduced(1, 1);
+            drumKit.setBounds(tools.removeFromLeft(tools.getWidth() / 2 - 3));
+            drumTemplateButton.setBounds(tools.withTrimmedLeft(6));
+        }
         settingLabels[i].setBounds(row.removeFromLeft(86));
         settingSliders[i].setBounds(row);
     }
-    auto outputRow = voicing.removeFromTop(rowHeight);
-    ccPage.setBounds(outputRow.removeFromLeft(outputRow.getWidth() / 2).reduced(2));
-    auto drumTools = thematicMotif.getBounds();
-    drumKit.setBounds(drumTools.removeFromLeft(drumTools.getWidth() / 2).reduced(2, 0));
-    drumTemplateButton.setBounds(drumTools.reduced(2, 0));
-    expressionPage.setBounds(outputRow.reduced(2));
-    auto actions = voicing.removeFromTop(rowHeight).reduced(2);
-    cc.setBounds(actions);
-    natural.setBounds(actions.removeFromLeft(actions.getWidth() / 2).reduced(2, 0));
-    resetFeel.setBounds(actions.reduced(2, 0));
+
+    auto modulation = expressionPanel.reduced(9, 5);
+    auto tabs = modulation.removeFromTop(26);
+    const auto tabWidth = std::min(110, (tabs.getWidth() - 165) / 2);
+    expressionPage.setBounds(tabs.removeFromLeft(tabWidth).reduced(1, 1));
+    ccPage.setBounds(tabs.removeFromLeft(tabWidth).reduced(1, 1));
+    tabs.removeFromLeft(8);
+    cc.setBounds(tabs);
+    natural.setBounds(tabs.removeFromLeft(tabs.getWidth() / 2).reduced(2, 1));
+    resetFeel.setBounds(tabs.reduced(2, 1));
+    modulation.removeFromTop(2);
+    constexpr int rowHeight = 22;
     auto expressionArea = modulation;
     for (std::size_t i = 0; i < expressionSliders.size(); ++i)
     {
         auto row = expressionArea.removeFromTop(rowHeight);
-        expressionLabels[i].setBounds(row.removeFromLeft(102));
+        expressionLabels[i].setBounds(row.removeFromLeft(116));
         expressionSliders[i].setBounds(row);
     }
     auto modulationHeader = modulation.removeFromTop(rowHeight);
-    ccEnabled.setBounds(modulationHeader.removeFromLeft(125));
-    ccShape.setBounds(modulationHeader.reduced(2, 1));
+    ccEnabled.setBounds(modulationHeader.removeFromLeft(136));
+    ccShape.setBounds(modulationHeader.reduced(1, 0));
     for (std::size_t i = 0; i < ccSliders.size(); ++i)
     {
         auto row = modulation.removeFromTop(rowHeight);
-        ccLabels[i].setBounds(row.removeFromLeft(95));
+        ccLabels[i].setBounds(row.removeFromLeft(116));
         ccSliders[i].setBounds(row);
     }
 }

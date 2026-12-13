@@ -147,6 +147,16 @@ The footer stays visible in Compact. The left panel shows the MIDI available for
 
 **Universes** in the header groups file commands with search, recent files and favourites. One click selects a row for inspection. Double-click, Enter or **Load selected** applies it to the current A/B side. **Forget** removes the listing and leaves the file on disk. The screenshot uses a temporary index with sample names.
 
+### Orbital settings
+
+![Drums with kit mapping, MIDI template and expression controls](07-orbital-drums.png)
+
+The three panels replace the macro row without moving the Orbital list or the performance display. Musical choices stay on the left, output in the centre and Expression or CC settings on the right. The left heading echoes the selected part's colour and number. Changing the generator in a slot also changes its tools.
+
+![Modulation on CC11 takes priority over Swell](07-orbital-cc.png)
+
+The output panel flags shared channels and CC11 conflicts. The Expression tab names each paused gesture. The player can adjust its stored amount before changing the routing.
+
 ### Next usability checks
 
 - Ask a player to join mid-piece without touching the mouse. Check that the countdown is legible at playing distance and that the beat dots distinguish the downbeat.

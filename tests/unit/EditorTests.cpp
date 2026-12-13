@@ -34,6 +34,18 @@ juce::Button& button(juce::Component& editor, const juce::String& text)
     throw std::runtime_error("Missing button " + text.toStdString());
 }
 
+void saveLayout(juce::Component& editor, const juce::String& name)
+{
+    const auto folder = juce::SystemStats::getEnvironmentVariable("ATOMSPHERE_TEST_IMAGES", "");
+    if (folder.isEmpty())
+        return;
+    const auto image = editor.createComponentSnapshot(editor.getLocalBounds());
+    juce::FileOutputStream stream(juce::File(folder).getChildFile(name + ".png"));
+    stream.setPosition(0);
+    stream.truncate();
+    check(juce::PNGImageFormat().writeImageToStream(image, stream), "Unable to save editor layout.");
+}
+
 void doubleClick(juce::Component& row)
 {
     const auto point = row.getLocalBounds().getCentre().toFloat();
@@ -279,13 +291,10 @@ void testJourneyRender(atomsphere::JourneyShape shape, int palette = 6, int bpm 
                 {
                     check(juce::File(folder).getChildFile("High-Cloud-Waves.atomsphere").replaceWithText(universe),
                           "Cannot save example Universe.");
+                    saveLayout(*reopened, "live");
                     reopened->setSize(940, 650);
                     button(*reopened, "Compact").setToggleState(true, juce::sendNotificationSync);
-                    const auto image = reopened->createComponentSnapshot(reopened->getLocalBounds());
-                    juce::FileOutputStream stream(juce::File(folder).getChildFile("playing.png"));
-                    stream.setPosition(0);
-                    stream.truncate();
-                    check(juce::PNGImageFormat().writeImageToStream(image, stream), "Unable to save playback layout.");
+                    saveLayout(*reopened, "playing");
                 }
                 auto& chords = button(*reopened, "Chords");
                 chords.setToggleState(true, juce::sendNotificationSync);
@@ -315,6 +324,7 @@ void testJourneyRender(atomsphere::JourneyShape shape, int palette = 6, int bpm 
                 }
                 button(*reopened, "Conductor").setToggleState(true, juce::sendNotificationSync);
                 check(!chords.getToggleState(), "Conductor did not replace the chord guide.");
+                saveLayout(*reopened, "conductor");
                 button(*reopened, "Live").setToggleState(true, juce::sendNotificationSync);
                 check(!button(*reopened, "Conductor").getToggleState(), "Could not return to the Live view.");
             }
@@ -506,6 +516,106 @@ void testUniverseBrowser()
     check(commands.size() == 2 && commands.back() == std::pair{ Command::load, cloud }, "Explicit load failed.");
 }
 
+void testOrbitalSettings()
+{
+    std::unique_ptr<juce::AudioProcessor> processor(createPluginFilter());
+    auto editor = openEditor(*processor);
+    editor->setSize(940, 650);
+    const auto set = [&](int slot, Setting key, int value) {
+        auto& p = parameter(*processor, parameterId(slot, key));
+        p.setValueNotifyingHost(p.convertTo0to1(static_cast<float>(value)));
+    };
+    const auto label = [&](const juce::String& text) {
+        for (auto* child : editor->getChildren())
+            if (auto* item = dynamic_cast<juce::Label*>(child); item && item->isVisible() && item->getText() == text)
+                return true;
+        return false;
+    };
+    const auto checkLayout = [&] {
+        std::vector<juce::Rectangle<int>> bounds;
+        for (auto* child : editor->getChildren())
+        {
+            if (!child->isVisible() || !(dynamic_cast<juce::Button*>(child) || dynamic_cast<juce::ComboBox*>(child)
+                || dynamic_cast<juce::Slider*>(child) || dynamic_cast<juce::Label*>(child)))
+                continue;
+            const auto box = child->getBounds();
+            check(!box.isEmpty() && editor->getLocalBounds().contains(box), "Missing or clipped Orbital control.");
+            for (const auto other : bounds)
+                check(!box.intersects(other), "Overlapping Orbital controls.");
+            bounds.push_back(box);
+        }
+    };
+    auto& motif = button(*editor, "Orbital 04, Motif, Ch 4");
+    const auto row = motif.getBounds();
+    set(3, Setting::motifStyle, 3);
+    doubleClick(motif);
+    check(motif.getBounds() == row && label("ORBITAL 04") && label("Take 1 of 3"), "Missing part context.");
+    check(button(*editor, "Expression").getToggleState() && button(*editor, "Thematic").isVisible()
+          && !button(*editor, "Rhythm presets").isVisible(), "Unexpected initial Motif controls.");
+    button(*editor, "Thematic").setToggleState(true, juce::sendNotificationSync);
+    button(*editor, "Natural").onClick();
+    checkLayout();
+    saveLayout(*editor, "motif");
+
+    auto& particles = button(*editor, "Orbital 03, Particles, Ch 3");
+    particles.onClick();
+    check(button(*editor, "Reply to Motif").isVisible() && !button(*editor, "Thematic").isVisible(),
+          "Reply and Thematic should follow the selected generator.");
+    checkLayout();
+    set(3, Setting::locked, 1);
+    motif.onClick();
+    check(label("Locked   Take 1 of 3") && !button(*editor, "Thematic").isEnabled()
+          && !button(*editor, "Regenerate").isEnabled(), "Locked Motif allowed a variation edit.");
+    set(3, Setting::locked, 0);
+    set(3, Setting::ccNumber, 11);
+    set(3, Setting::ccEnabled, 1);
+    // Changing the performance tab triggers the same refresh as the live editor timer.
+    button(*editor, "Chords").setToggleState(true, juce::sendNotificationSync);
+    check(label("CC11 overrides Swell") && label("Swell paused") && label("Aftertouch"),
+          "CC11 should only suppress Swell.");
+    button(*editor, "CC settings").setToggleState(true, juce::sendNotificationSync);
+    checkLayout();
+    saveLayout(*editor, "cc");
+    set(3, Setting::ccEnabled, 0);
+    set(0, Setting::channel, 4);
+    particles.onClick();
+    motif.onClick();
+    check(button(*editor, "CC settings").getToggleState() && label("Shared channel"), "Lost tab or channel status.");
+    button(*editor, "Expression").setToggleState(true, juce::sendNotificationSync);
+    check(label("Swell paused") && label("Aftertouch paused"), "Shared output did not flag the two paused gestures.");
+    set(3, Setting::solo, 1);
+    button(*editor, "Live").setToggleState(true, juce::sendNotificationSync);
+    check(!label("Shared channel") && label("Swell (CC11)") && label("Aftertouch"), "Solo left a stale channel conflict.");
+
+    button(*editor, "Orbital 07, Bass, Ch 7, Off").onClick();
+    check(button(*editor, "Rhythm presets").isVisible() && label("Octave"), "Bass tools missing.");
+    button(*editor, "Orbital 08, Drums, Ch 8, Off").onClick();
+    check(!label("Octave") && label("Feel") && button(*editor, "Rhythm presets").isVisible(), "Incorrect drum controls.");
+    checkLayout();
+    // A generator can be reassigned in any slot. Vary it without changing the selection.
+    for (const auto width : { 940, 1100, 1500 })
+    {
+        editor->setSize(width, width == 940 ? 650 : width == 1100 ? 790 : 1050);
+        for (int i = 0; i < static_cast<int>(atomsphere::layerRoutes.size()); ++i)
+        {
+            set(7, Setting::type, i);
+            button(*editor, "Live").onClick();
+            const auto layer = static_cast<atomsphere::Layer>(i);
+            check(label("ORBITAL 08") && label("Octave") == (layer != atomsphere::Layer::drums)
+                  && button(*editor, "Thematic").isVisible() == (layer == atomsphere::Layer::motif)
+                  && button(*editor, "Reply to Motif").isVisible() == (layer == atomsphere::Layer::particles)
+                  && button(*editor, "Rhythm presets").isVisible() == (layer == atomsphere::Layer::bass || layer == atomsphere::Layer::drums),
+                  "Reassigning a generator left stale controls.");
+            checkLayout();
+            button(*editor, "CC settings").setToggleState(true, juce::sendNotificationSync);
+            checkLayout();
+            button(*editor, "Expression").setToggleState(true, juce::sendNotificationSync);
+        }
+    }
+    button(*editor, "Orbital settings").setToggleState(false, juce::sendNotificationSync);
+    check(!label("OUTPUT") && !label("ORBITAL 08") && label("ENERGY"), "Closing settings left controls over the macros.");
+}
+
 void testComparison()
 {
     std::unique_ptr<juce::AudioProcessor> processor(createPluginFilter());
@@ -533,15 +643,8 @@ void testComparison()
               && !button(*editor, "Natural").isVisible() && swell.getValue() > 0, "CC tab changed expression.");
         button(*editor, "Expression").setToggleState(true, juce::sendNotificationSync);
         check(!button(*editor, "CC modulation").isVisible(), "Expression did not hide the CC controls.");
-        if (const auto folder = juce::SystemStats::getEnvironmentVariable("ATOMSPHERE_TEST_IMAGES", ""); folder.isNotEmpty())
-        {
-            editor->setSize(940, 650);
-            const auto image = editor->createComponentSnapshot(editor->getLocalBounds());
-            juce::FileOutputStream stream(juce::File(folder).getChildFile("expression.png"));
-            stream.setPosition(0);
-            stream.truncate();
-            check(juce::PNGImageFormat().writeImageToStream(image, stream), "Unable to save Expression layout.");
-        }
+        editor->setSize(940, 650);
+        saveLayout(*editor, "expression");
         auto& rhythm = parameter(*processor, parameterId(7, Setting::drumRhythm));
         rhythm.setValueNotifyingHost(rhythm.convertTo0to1(1));
         button(*editor, "Orbital 08, Drums, Ch 8, Off").onClick();
@@ -551,14 +654,7 @@ void testComparison()
         button(*editor, "Natural").onClick();
         check(feel.getValue() > 0.5f && parameter(*processor, parameterId(7, Setting::swell)).getValue() == 0,
               "Dub Natural affected the wrong parameters.");
-        if (const auto folder = juce::SystemStats::getEnvironmentVariable("ATOMSPHERE_TEST_IMAGES", ""); folder.isNotEmpty())
-        {
-            const auto image = editor->createComponentSnapshot(editor->getLocalBounds());
-            juce::FileOutputStream stream(juce::File(folder).getChildFile("drums.png"));
-            stream.setPosition(0);
-            stream.truncate();
-            check(juce::PNGImageFormat().writeImageToStream(image, stream), "Unable to save drum layout.");
-        }
+        saveLayout(*editor, "drums");
         button(*editor, "Reset").onClick();
         check(feel.getValue() == 0.5f && swell.getValue() > 0, "Drum Reset altered pitched settings.");
         rhythm.setValueNotifyingHost(1);
@@ -615,14 +711,7 @@ void testComparison()
     doubleClick(foundation);
     check(!settings.getToggleState() && compact.getToggleState() && editor->getHeight() == 426,
           "Double-clicking the selected Orbital did not restore Compact.");
-    if (const auto folder = juce::SystemStats::getEnvironmentVariable("ATOMSPHERE_TEST_IMAGES", ""); folder.isNotEmpty())
-    {
-        const auto image = editor->createComponentSnapshot(editor->getLocalBounds());
-        juce::FileOutputStream stream(juce::File(folder).getChildFile("compact.png"));
-        stream.setPosition(0);
-        stream.truncate();
-        check(juce::PNGImageFormat().writeImageToStream(image, stream), "Unable to save compact layout.");
-    }
+    saveLayout(*editor, "compact");
     button(*editor, "Orbital settings").setToggleState(true, juce::sendNotificationSync);
     check(!compact.getToggleState() && editor->getHeight() == 650 && button(*editor, "Expression").isVisible(),
           "Orbital settings did not restore the full editor.");
@@ -647,6 +736,8 @@ int main()
     {
         testLibrary();
         testUniverseBrowser();
+        testOrbitalSettings();
+        std::cout << "PASS: Orbital settings layouts, generator tools, channel sharing and CC11 priority.\n";
         testComparison();
         testExpressionPlayback();
         if (juce::SystemStats::getEnvironmentVariable("ATOMSPHERE_PROFILE", "") == "1")

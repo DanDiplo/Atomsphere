@@ -43,7 +43,9 @@ private:
     void setCompact(bool);
     void layoutContext();
     void refreshVariationControls();
+    void refreshOutputStatus(bool sharedChannel);
     void layoutControls(juce::Rectangle<int>);
+    void layoutOrbitalSettings(juce::Rectangle<int>);
     void selectRhythmPreset();
     void editDrumKit();
     void showDrumTemplateMenu();
@@ -76,6 +78,7 @@ private:
     juce::ComboBox motifStyle, pulseStyle;
     juce::ComboBox journeyShape;
     juce::Label shapeLabel;
+    juce::Label partHeading, partStatus, outputHeading, outputStatus;
     juce::TextButton compact { "Compact" }, library { "Universes" };
     juce::Component::SafePointer<juce::CallOutBox> browser;
     juce::Label focusStatus;
@@ -123,6 +126,7 @@ private:
     std::array<std::unique_ptr<SliderAttachment>, expressionSettings.size()> expressionAttachments;
     std::unique_ptr<juce::FileChooser> chooser;
     juce::Rectangle<int> contextPanel, controlsPanel, capturePanel, directorPanel, journeyPanel;
+    juce::Rectangle<int> partPanel, outputPanel, expressionPanel;
     std::optional<Layer> variationGenerator;
     juce::TooltipWindow tooltips { this };
 };
