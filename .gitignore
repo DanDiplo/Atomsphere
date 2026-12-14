@@ -23,6 +23,9 @@
 *.suo
 *.user
 
+# Local mixes distributed as GitHub release assets
+/mp3/
+
 # REAPER caches and backups
 *.[rR][pP][pP]-[bB][aA][kK]
 *.[rR][pP][pP]-[uU][nN][dD][oO]

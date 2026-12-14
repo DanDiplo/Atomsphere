@@ -8,7 +8,13 @@ Atomsphere is a generative MIDI plug-in for ambient music. Pick a key and a scal
 
 ## Hear it first
 
-To hear the music **without building the plug-in**, import the [eight-minute Dorian Drift MIDI file](examples/Atomsphere-Dorian-Drift-Six-Orbitals.mid) into your DAW at 64 BPM. Split the parts onto separate tracks. Try a warm pad on Foundation, a soft pluck on Particles and a lead you can pick out on Motif.
+Download three finished mixes by Dan Diplo. Atomsphere generated the MIDI for VPS Avenger 2 (synths) and EZdrummer (drums).
+
+- [Afterglow](https://github.com/DanDiplo/Atomsphere/releases/download/audio-examples-v1/Afterglow.mp3) · Journey · 5:53
+- [Dorian Dream](https://github.com/DanDiplo/Atomsphere/releases/download/audio-examples-v1/Dorian_Dream.mp3) · Journey · 6:01
+- [Nightfall](https://github.com/DanDiplo/Atomsphere/releases/download/audio-examples-v1/Nightfall.mp3) · Continuous · 6:38
+
+**To try your own sounds**, import the [eight-minute Dorian Drift MIDI file](examples/Atomsphere-Dorian-Drift-Six-Orbitals.mid) into your DAW at 64 BPM. Split the parts onto separate tracks. Try a warm pad on Foundation, a soft pluck on Particles and a lead you can pick out on Motif.
 
 **With the VST3**, start with [the six-instrument REAPER project](templates/reaper/Atomsphere-M3.rpp). Windows x64 with REAPER is the tested setup. For another host, check [MIDI routing requirements](docs/user-manual.md#use-atomsphere-in-another-daw).
 

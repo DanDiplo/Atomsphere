@@ -2,6 +2,8 @@
 
 [Quick start](../README.md) · [User manual](user-manual.md) · [Engine notes](current-engine.md)
 
+For a quick comparison, [download the three finished mixes](https://github.com/DanDiplo/Atomsphere/releases/tag/audio-examples-v1). In **Afterglow** (Journey), compare 0:45 with 3:48. **Dorian Dream** (Journey) builds more gradually. **Nightfall** (Continuous) keeps a steadier level throughout.
+
 Use the included REAPER projects to hear how individual musical choices affect a piece. Each comparison gives you a section to replay and something specific to listen for. Run command-line examples from the repository root.
 
 | What to listen for | Where to start |
