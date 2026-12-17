@@ -34,9 +34,9 @@ void printUsage()
         << "  atomsphere_cli generate --output example.mid [--report chords.csv] [options]\n"
         << "  atomsphere_cli ensemble --output ensemble.mid [--preset <id>]\n"
         << "      [--bars 128] [--bpm 64] [--energy 55] [--space 25] [--evolution 50]\n"
-        << "      [--rhythm submerged|after-hours|emergence|dub-bounce|ambient-flow] [--drums \"Four on the Floor\"]\n"
+        << "      [--steady-groove] [--rhythm submerged|after-hours|emergence|dub-bounce|ambient-flow|offbeat|rolling] [--drums \"Four on the Floor\"]\n"
         << "      [--drum-template loop.mid]\n"
-        << "      [--motif-style \"Short phrases\"] [--pulse-style Triplet]\n"
+        << "      [--motif-style \"Short phrases\"] [--pulse-style Triplet] [--spin]\n"
         << "      [--motif-take 1] [--pulse-take 1] [--thematic-motif] [--particle-replies]\n"
         << "      [--journey [--harmonic-arc]] [--director] [--report rhythm.csv] [--seed N]\n"
         << "      [--journey-shape classic|waves|slow-bloom|ebb-and-flow|stillness]\n"
@@ -51,6 +51,7 @@ void printUsage()
         << "  --bars 80           Duration in 4/4 bars (simulation defaults to 60 minutes)\n"
         << "  --minutes N         Duration rounded to the nearest whole bar\n"
         << "  --seed 84291        Reproducible unsigned 32-bit seed\n"
+        << "  --cycle free|2|4|8|auto  Repeat harmony, with changes set by --evolution 0..100\n"
         << "  --chord-bars variable   Variable, or 1/2/4/8/16/32 bars\n"
         << "  --voices 4 --low 48 --high 72\n"
         << "  --gravity 65 --tension 35   Percentages\n"
@@ -88,10 +89,20 @@ int parseKey(std::string_view key)
     return (natural[letter - 'A'] + accidental + 12) % 12;
 }
 
+HarmonicCycle parseCycle(std::string_view value)
+{
+    constexpr std::array<std::string_view, 5> ids { "free", "2", "4", "8", "auto" };
+    const auto match = std::ranges::find(ids, value);
+    if (match == ids.end())
+        throw std::invalid_argument("Unknown harmonic cycle " + std::string(value));
+    return static_cast<HarmonicCycle>(match - ids.begin());
+}
+
 Options parse(int argc, char** argv, bool simulate)
 {
     Options options;
     auto& settings = options.harmony;
+    settings.cycleBand = cycleEvolutionBand(PerformanceControls{}.evolution);
     bool explicitBars = false;
     bool explicitMinutes = false;
     for (int i = 2; i < argc; ++i)
@@ -116,6 +127,14 @@ Options parse(int argc, char** argv, bool simulate)
         else if (option == "--tension")                  settings.tension = number<int>(value, option);
         else if (option == "--stagger-ms")               settings.staggerMs = number<int>(value, option);
         else if (simulate && option == "--seeds")        options.seeds = number<int>(value, option);
+        else if (option == "--cycle") settings.cycle = parseCycle(value);
+        else if (option == "--evolution")
+        {
+            const auto evolution = number<int>(value, option);
+            if (evolution < 0 || evolution > 100)
+                throw std::invalid_argument("Evolution must be 0 to 100.");
+            settings.cycleBand = cycleEvolutionBand(evolution);
+        }
         else if (option == "--chord-bars")               settings.chordBars = value == "variable" ? 0 : number<int>(value, option);
         else if (option == "--bars")
         {
@@ -340,8 +359,11 @@ void generateEnsemble(int argc, char** argv)
     MotifStyle motifStyle = MotifStyle::classic;
     PulseStyle pulseStyle = PulseStyle::classic;
     int motifTake = 1, pulseTake = 1;
+    bool spin = false;
+    bool steady = false;
     bool thematicMotif = false;
     bool harmonicArc = false;
+    HarmonicCycle cycle = HarmonicCycle::free;
     EnsembleExport options;
     const auto styleIndex = [](std::string_view name, std::span<const char* const> names) {
         const auto found = std::ranges::find(names, name, [](const char* value) { return std::string_view(value); });
@@ -356,6 +378,8 @@ void generateEnsemble(int argc, char** argv)
         if (option == "--harmonic-arc") { harmonicArc = true; continue; }
         if (option == "--director") { options.director = true; continue; }
         if (option == "--natural") { options.natural = true; continue; }
+        if (option == "--spin") { spin = true; continue; }
+        if (option == "--steady-groove") { steady = true; continue; }
         if (option == "--thematic-motif") { thematicMotif = true; continue; }
         if (option == "--particle-replies") { options.particleReplies = true; continue; }
         if (i + 1 == argc)
@@ -369,6 +393,7 @@ void generateEnsemble(int argc, char** argv)
         else if (option == "--bpm")       bpm = number<int>(value, option);
         else if (option == "--energy")    controls.energy = number<int>(value, option);
         else if (option == "--space")     controls.space = number<int>(value, option);
+        else if (option == "--cycle") cycle = parseCycle(value);
         else if (option == "--evolution") controls.evolution = number<int>(value, option);
         else if (option == "--motif-style") motifStyle = static_cast<MotifStyle>(styleIndex(value, motifStyleNames));
         else if (option == "--journey-shape")
@@ -424,11 +449,15 @@ void generateEnsemble(int argc, char** argv)
         if (value < 0 || value > 100)
             throw std::invalid_argument("Energy, Space and Evolution must be in the range 0 to 100.");
 
+    if (steady && !rhythm)
+        throw std::invalid_argument("--steady-groove requires --rhythm.");
     options.includeRhythm = rhythm != nullptr || !drumMidi.empty();
     auto palette = *preset;
     if (harmonicArc && !options.journey)
         throw std::invalid_argument("--harmonic-arc needs --journey.");
     palette.harmony.harmonicArc = harmonicArc;
+    palette.harmony.cycle = cycle;
+    palette.harmony.cycleBand = cycleEvolutionBand(controls.evolution);
     if (seed)
     {
         palette.harmony.seed = *seed;
@@ -445,19 +474,21 @@ void generateEnsemble(int argc, char** argv)
         motif = composeMotifStyle(palette, harmony, motifStyle, motifTake - 1);
     else if (motifTake != 1)
         motif = std::move(composeEnsemble(palette, harmony, motifTake - 1).layers[static_cast<std::size_t>(Layer::motif)]);
-    if (pulseStyle != PulseStyle::classic)
+    if (spin)
+        pulse = composeSpin(palette, harmony, pulseStyle, pulseTake - 1);
+    else if (pulseStyle != PulseStyle::classic)
         pulse = composePulseStyle(palette, harmony, pulseStyle, pulseTake - 1);
     else if (pulseTake != 1)
         pulse = std::move(composeEnsemble(palette, harmony, pulseTake - 1).layers[static_cast<std::size_t>(Layer::pulse)]);
     if (rhythm != nullptr)
     {
-        if (rhythm->bass != BassStyle::dub)
-            score.layers[static_cast<std::size_t>(Layer::bass)] = composeBassStyle(palette, harmony, rhythm->bass);
+        if (steady || rhythm->bass != BassStyle::dub)
+            score.layers[static_cast<std::size_t>(Layer::bass)] = composeBassStyle(palette, harmony, rhythm->bass, steady);
         if (drumMidi.empty())
         {
             const auto groove = drums.value_or(rhythm->drums);
             options.drums = naturalDrums(groove);
-            score.layers[static_cast<std::size_t>(Layer::drums)] = composeDrumGroove(palette, harmony, groove);
+            score.layers[static_cast<std::size_t>(Layer::drums)] = composeDrumGroove(palette, harmony, groove, steady);
         }
     }
     if (!drumMidi.empty())

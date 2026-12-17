@@ -776,6 +776,53 @@ LayerScore composeThematicMotif(const Preset& preset, const Composition& harmony
     return score;
 }
 
+LayerScore composeSpin(const Preset& preset, const Composition& harmony, PulseStyle style, int take)
+{
+    if (take < 0 || take >= orbitalVariations || static_cast<std::size_t>(style) >= pulseStyleNames.size())
+        throw std::invalid_argument("Unknown Spin grid or take.");
+
+    // The pitch cycle runs independently of the grid and chord boundaries.
+    constexpr std::array lengths { 5, 3, 7 };
+    constexpr int intervals[][7] { { 0, 7, 2, 3, 7 }, { 0, 12, 7 }, { 0, 7, 10, 7, 2, 5, 2 } };
+    constexpr int levels[][7] { { 1, 42, 19, 66, 53 }, { 1, 56, 26 }, { 1, 47, 69, 22, 58, 35, 78 } };
+    constexpr std::array syncopation { 3, 3, 2 };
+    const auto& route = layerRoutes[static_cast<std::size_t>(Layer::pulse)];
+    const auto scale = scalePitchClasses(preset.harmony.root, preset.harmony.scale);
+    const int tonic = route.low + preset.harmony.root;
+    const auto pitch = [&](int interval) {
+        if (interval == 3 && !containsPitch(scale, tonic + 3))
+            interval = 4;
+        if (interval == 12 && tonic + 12 > route.high)
+            interval = 2;
+        int target = tonic + interval;
+        if (target > route.high)
+            target -= 12;
+        return nearestPitch(target, route.low, route.high, scale, scale);
+    };
+    std::vector<PerformanceNote> notes;
+    for (int start = 0, step = 0; start < harmony.totalTicks; ++step)
+    {
+        const int position = step % lengths[take];
+        const int level = levels[take][position];
+        const int stride = style == PulseStyle::straight ? ticksPerBeat
+            : style == PulseStyle::triplet ? ticksPerBeat * 2 / 3
+            : style == PulseStyle::syncopated ? syncopation[step % 3] * ticksPerBeat / 2 : ticksPerBeat / 2;
+        const int gate = position == 0 ? stride / 2 : stride / 3;
+        PerformanceNote note { start, std::min(start + gate, harmony.totalTicks), pitch(intervals[take][position]),
+                               position == 0 ? 53 : 45 - level / 6, level / 3, 100 - level / 3 };
+        note.minimumDensity = level;
+        // After seven literal repeats, let Evolution turn one inner note.
+        if (position == 1 && (step / lengths[take]) % 8 == 7)
+        {
+            note.evolvedPitch = pitch(5);
+            note.evolutionThreshold = 60;
+        }
+        notes.push_back(note);
+        start += stride;
+    }
+    return indexNotes(std::move(notes));
+}
+
 LayerScore composePulseStyle(const Preset& preset, const Composition& harmony, PulseStyle style, int take)
 {
     if (take < 0 || take >= orbitalVariations || style <= PulseStyle::classic
@@ -784,11 +831,11 @@ LayerScore composePulseStyle(const Preset& preset, const Composition& harmony, P
     return indexNotes(styledPulse(preset, harmony, style, take));
 }
 
-LayerScore composeBassStyle(const Preset& preset, const Composition& harmony, BassStyle style)
+LayerScore composeBassStyle(const Preset& preset, const Composition& harmony, BassStyle style, bool steady)
 {
     if (static_cast<int>(style) < 0 || static_cast<int>(style) >= bassStyleCount)
         throw std::invalid_argument("Unknown bass style.");
-    return indexNotes(planBass(preset, harmony, style));
+    return indexNotes(planBass(preset, harmony, style, steady));
 }
 
 LayerScore composeDrumGroove(const Preset& preset, int totalTicks, DrumGroove groove)
@@ -796,12 +843,12 @@ LayerScore composeDrumGroove(const Preset& preset, int totalTicks, DrumGroove gr
     return composeDrumGroove(preset, Composition { {}, {}, totalTicks }, groove);
 }
 
-LayerScore composeDrumGroove(const Preset& preset, const Composition& harmony, DrumGroove groove)
+LayerScore composeDrumGroove(const Preset& preset, const Composition& harmony, DrumGroove groove, bool steady)
 {
     const int index = static_cast<int>(groove);
     if (index < 0 || index >= drumGrooveCount)
         throw std::invalid_argument("Unknown drum groove.");
-    return indexNotes(planDrums(preset, harmony, groove));
+    return indexNotes(planDrums(preset, harmony, groove, steady));
 }
 
 EnsembleScore composeEnsemble(const Preset& preset, int bars, int variation)

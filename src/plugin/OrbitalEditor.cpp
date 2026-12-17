@@ -123,6 +123,7 @@ OrbitalEditor::OrbitalEditor(juce::AudioProcessor& processor, juce::AudioProcess
     title.setFont(look.heading(30.0f));
     selected.setFont(look.heading(16.0f));
     tonalLabel.setText("TONAL CENTRE / SCALE", juce::dontSendNotification);
+    cycleLabel.setText("CYCLE", juce::dontSendNotification);
     harmonyLabel.setText("HARMONY", juce::dontSendNotification);
     tempoLabel.setText("HOST TEMPO", juce::dontSendNotification);
     typeLabel.setText("Generator", juce::dontSendNotification);
@@ -142,6 +143,9 @@ OrbitalEditor::OrbitalEditor(juce::AudioProcessor& processor, juce::AudioProcess
     preset.setTitle("Preset");
     rootPicker.setTitle("Tonal root");
     scalePicker.setTitle("Scale");
+    cyclePicker.setTitle("Harmonic cycle");
+    for (const auto* name : cycleNames)
+        cyclePicker.addItem(name, cyclePicker.getNumItems() + 1);
     type.setTitle("Generator");
     channel.setTitle("MIDI channel");
     variation.setTitle("Variation");
@@ -170,7 +174,7 @@ OrbitalEditor::OrbitalEditor(juce::AudioProcessor& processor, juce::AudioProcess
     for (const auto* name : pulseStyleNames)
         pulseStyle.addItem(name, pulseStyle.getNumItems() + 1);
 
-    for (auto* label : { &tonalLabel, &harmonyLabel, &tempoLabel, &seedLabel })
+    for (auto* label : { &tonalLabel, &cycleLabel, &harmonyLabel, &tempoLabel, &seedLabel })
     {
         label->setFont(look.controls(11.0f));
         label->setColour(juce::Label::textColourId, theme::muted);
@@ -195,10 +199,15 @@ OrbitalEditor::OrbitalEditor(juce::AudioProcessor& processor, juce::AudioProcess
         ccShape.addItem(shape, ccShape.getNumItems() + 1);
     for (const int minutes : captureMinutes)
         captureWindow.addItem("Last " + juce::String(minutes) + " min", captureWindow.getNumItems() + 1);
-    for (auto* box : { &preset, &rootPicker, &scalePicker, &type, &channel, &variation, &bassStyle, &drumGroove, &captureWindow, &ccShape })
+    for (auto* box : { &preset, &rootPicker, &scalePicker, &cyclePicker, &type, &channel, &variation, &bassStyle, &drumGroove, &captureWindow, &ccShape })
         addAndMakeVisible(*box);
     addChildComponent(motifStyle);
     addChildComponent(pulseStyle);
+    addChildComponent(steadyGroove);
+    steadyGroove.setTooltip("Keep Bass and factory Drums together as Density falls. New figures enter softly. Imported drums keep their own rhythm.");
+    steadyGrooveAttachment = std::make_unique<ButtonAttachment>(state, steadyGrooveId, steadyGroove);
+    addChildComponent(spin);
+    spin.setTooltip("Repeat a fixed figure over changing chords. Regenerate cycles through five, three and seven notes. Classic uses eighth notes.");
     addChildComponent(thematicMotif);
     thematicMotif.setTooltip("Develop this take with occasional fragments, alternate endings and held tones across chord changes.");
     addChildComponent(particleReplies);
@@ -287,7 +296,7 @@ OrbitalEditor::OrbitalEditor(juce::AudioProcessor& processor, juce::AudioProcess
     constexpr std::array macroTips {
         "Higher Energy lets more optional notes through. Foundation chords stay steady.",
         "Higher Space leaves more gaps by dropping optional MIDI notes.",
-        "Higher Evolution brings in more alternate Motif pitches and octave shifts in Particles.",
+        "Vary Motif and Particles. Chord cycles change after four passes at 25, three at 50 and two at 75.",
         "Higher Tension favours less settled chords. Changes take effect at a bar boundary. Double-click to use the preset value.",
         "Higher Gravity draws the harmony back toward the tonal centre. Changes take effect at a bar boundary. Double-click to use the preset value."
     };
@@ -383,6 +392,7 @@ OrbitalEditor::OrbitalEditor(juce::AudioProcessor& processor, juce::AudioProcess
     resetFeel.setTooltip("Set all five expression amounts to zero for this Orbital.");
     resetFeel.onClick = [this] { applyExpression(false); };
     presetAttachment = std::make_unique<ComboAttachment>(state, "preset", preset);
+    cycleAttachment = std::make_unique<ComboAttachment>(state, cycleId, cyclePicker);
     rootAttachment = std::make_unique<ComboAttachment>(state, rootOverrideId, rootPicker);
     scaleAttachment = std::make_unique<ComboAttachment>(state, scaleOverrideId, scalePicker);
     generateAttachment = std::make_unique<ButtonAttachment>(state, "generateNotes", generate);
@@ -396,6 +406,7 @@ OrbitalEditor::OrbitalEditor(juce::AudioProcessor& processor, juce::AudioProcess
     journeyAttachment = std::make_unique<ButtonAttachment>(state, "journeyEnabled", journey);
     journeyMinutesAttachment = std::make_unique<SliderAttachment>(state, "journeyMinutes", journeyMinutes);
     preset.setTooltip("Choose the harmonic palette and seeded performance.");
+    cyclePicker.setTooltip("Repeat a progression at four bars per chord. Evolution below 25 keeps it fixed. Auto can also change the length.");
     rootPicker.setTooltip("Choose a tonal root or follow the factory preset. A custom root carries across presets.");
     scalePicker.setTooltip("Choose a scale or follow the factory preset. A custom scale carries across presets.");
     generate.setTooltip("Enable MIDI note generation while the host is playing.");
@@ -415,7 +426,7 @@ OrbitalEditor::OrbitalEditor(juce::AudioProcessor& processor, juce::AudioProcess
     type.setTooltip("Choose the musical role this Orbital generates.");
     channel.setTooltip("Set the MIDI channel to match the source channel on its REAPER send.");
     drumGroove.setTooltip("Choose a drum pattern. Regenerate advances to the next groove.");
-    bassStyle.setTooltip("Choose a bass line. Try Dub Bounce for a late kick or Ambient Flow for a rolling pulse.");
+    bassStyle.setTooltip("Choose a bass line. Try Offbeat or Rolling with Four on the Floor. Rolling holds the tonic as chords change.");
     motifStyle.setTooltip("Choose how Motif phrases are shaped. Regenerate changes the take within the selected style.");
     pulseStyle.setTooltip("Choose the rhythm of Pulse. Regenerate changes the pattern within the selected style.");
     rhythmPreset.setTooltip("Apply a matched pair to Bass and Drums. This can enable both parts.");
@@ -466,7 +477,8 @@ OrbitalEditor::OrbitalEditor(juce::AudioProcessor& processor, juce::AudioProcess
         }
         else if (parameterValue(state, currentSlot, Setting::type) == static_cast<int>(Layer::bass))
         {
-            const int style = bassStyleFor(current, parameterValue(state, currentSlot, Setting::bassStyle));
+            const int style = bassStyleFor(current, parameterValue(state, currentSlot, Setting::bassStyle),
+                                       parameterValue(state, currentSlot, Setting::beatBass));
             setBassStyle(currentSlot, (style + 1) % bassStyleCount);
             refreshVariationControls();
         }
@@ -552,7 +564,7 @@ void OrbitalEditor::setCompact(bool small)
     returnToCompact = false;
     const int target = getHeight() + (small ? -224 : 224);
     compact.setToggleState(small, juce::dontSendNotification);
-    for (auto* component : std::array<juce::Component*, 11> { &tonalLabel, &rootPicker, &scalePicker, &harmonyLabel,
+    for (auto* component : std::array<juce::Component*, 13> { &tonalLabel, &rootPicker, &scalePicker, &cycleLabel, &cyclePicker, &harmonyLabel,
             &harmonyValue, &tempoLabel, &tempoValue, &seedLabel, &seed, &genesisButton, &rollSeed })
         component->setVisible(!small);
     showDetails(false);
@@ -622,7 +634,12 @@ void OrbitalEditor::refreshVariationControls()
     }
     const bool editable = !locked.getToggleState();
     const auto imported = isDrums ? drumTemplates.snapshot()[currentSlot] : nullptr;
-    rhythmPreset.setVisible(showingDetails && (isBass || isDrums));
+    const bool rhythm = isBass || isDrums;
+    rhythmPreset.setVisible(showingDetails && rhythm);
+    steadyGroove.setVisible(showingDetails && rhythm);
+    partStatus.setVisible(showingDetails && !rhythm);
+    spin.setVisible(showingDetails && isPulse);
+    spin.setEnabled(editable);
     regenerate.setEnabled(editable && !imported);
     variation.setEnabled(editable);
     bassStyle.setEnabled(editable);
@@ -672,7 +689,8 @@ void OrbitalEditor::refreshVariationControls()
                         : "Advance to the next variation for the selected Orbital.");
     if (isBass)
     {
-        const int style = bassStyleFor(take - 1, parameterValue(state, currentSlot, Setting::bassStyle));
+        const int style = bassStyleFor(take - 1, parameterValue(state, currentSlot, Setting::bassStyle),
+                                       parameterValue(state, currentSlot, Setting::beatBass));
         bassStyle.setSelectedId(style + 1, juce::dontSendNotification);
     }
     else if (!isDrums && !hasMelodicStyle && variationGenerator != generator)
@@ -702,7 +720,9 @@ void OrbitalEditor::setBassStyle(std::size_t slot, int style)
 {
     if (style < orbitalVariations)
         setParameter(state, parameterId(slot, Setting::variation), style);
-    setParameter(state, parameterId(slot, Setting::bassStyle), std::max(0, style - orbitalVariations + 1));
+    if (style < legacyBassStyleCount)
+        setParameter(state, parameterId(slot, Setting::bassStyle), std::max(0, style - orbitalVariations + 1));
+    setParameter(state, parameterId(slot, Setting::beatBass), std::max(0, style - legacyBassStyleCount + 1));
 }
 
 void OrbitalEditor::setDrumGroove(std::size_t slot, int groove)
@@ -877,6 +897,7 @@ void OrbitalEditor::bindSlot(std::size_t slot)
     variationAttachment.reset();
     motifStyleAttachment.reset();
     pulseStyleAttachment.reset();
+    spinAttachment.reset();
     thematicMotifAttachment.reset();
     particleRepliesAttachment.reset();
     enabledAttachment.reset();
@@ -900,6 +921,7 @@ void OrbitalEditor::bindSlot(std::size_t slot)
     variationAttachment = std::make_unique<ComboAttachment>(state, parameterId(slot, Setting::variation), variation);
     motifStyleAttachment = std::make_unique<ComboAttachment>(state, parameterId(slot, Setting::motifStyle), motifStyle);
     pulseStyleAttachment = std::make_unique<ComboAttachment>(state, parameterId(slot, Setting::pulseStyle), pulseStyle);
+    spinAttachment = std::make_unique<ButtonAttachment>(state, parameterId(slot, Setting::spin), spin);
     thematicMotifAttachment = std::make_unique<ButtonAttachment>(state, parameterId(slot, Setting::thematicMotif), thematicMotif);
     particleRepliesAttachment = std::make_unique<ButtonAttachment>(state, parameterId(slot, Setting::particleReplies), particleReplies);
     enabledAttachment = std::make_unique<ButtonAttachment>(state, parameterId(slot, Setting::enabled), enabled);
@@ -1358,10 +1380,13 @@ void OrbitalEditor::layoutContext()
     auto seedCell = context.removeFromRight(116);
     seedLabel.setBounds(seedCell.removeFromTop(18));
     seed.setBounds(seedCell.reduced(3, 1).removeFromLeft(92));
-    auto tonalCell = context.removeFromLeft(std::clamp(context.getWidth() * 3 / 5, 250, 355)).withTrimmedRight(12);
+    auto tonalCell = context.removeFromLeft(std::clamp(context.getWidth() / 2, 250, 355)).withTrimmedRight(12);
     tonalLabel.setBounds(tonalCell.removeFromTop(18));
     rootPicker.setBounds(tonalCell.removeFromLeft(104).reduced(2, 1));
     scalePicker.setBounds(tonalCell.reduced(2, 1));
+    auto cycleCell = context.removeFromLeft(106).withTrimmedRight(6);
+    cycleLabel.setBounds(cycleCell.removeFromTop(18));
+    cyclePicker.setBounds(cycleCell.reduced(2, 1));
     const std::array contextLabels { &harmonyLabel, &tempoLabel };
     const std::array contextValues { &harmonyValue, &tempoValue };
     for (std::size_t i = 0; i < contextLabels.size(); ++i)
@@ -1503,6 +1528,7 @@ void OrbitalEditor::layoutOrbitalSettings(juce::Rectangle<int> area)
     auto heading = part.removeFromTop(26);
     partHeading.setBounds(heading.removeFromLeft(106));
     partStatus.setBounds(heading);
+    steadyGroove.setBounds(heading);
     for (const auto& [label, box] : { std::pair { &typeLabel, &type }, std::pair { &variationLabel, &variation } })
     {
         auto row = part.removeFromTop(35);
@@ -1515,6 +1541,7 @@ void OrbitalEditor::layoutOrbitalSettings(juce::Rectangle<int> area)
     regenerate.setBounds(actions.removeFromLeft(actions.getWidth() / 2 - 3));
     actions.removeFromLeft(6);
     rhythmPreset.setBounds(actions);
+    spin.setBounds(actions);
     thematicMotif.setBounds(actions);
     particleReplies.setBounds(actions);
 

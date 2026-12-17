@@ -13,8 +13,9 @@ enum class MotifStyle { classic, shortPhrases, longPhrases, callAndResponse };
 enum class PulseStyle { classic, straight, triplet, syncopated };
 inline constexpr std::array motifStyleNames { "Classic", "Short phrases", "Long phrases", "Call and response" };
 inline constexpr std::array pulseStyleNames { "Classic", "Straight", "Triplet", "Syncopated" };
-enum class BassStyle { dub, tripHop, progressive, dubBounce, ambientFlow };
-inline constexpr std::array bassStyleNames { "Dub", "Trip-hop", "Progressive", "Dub Bounce", "Ambient Flow" };
+enum class BassStyle { dub, tripHop, progressive, dubBounce, ambientFlow, offbeat, rolling };
+inline constexpr std::array bassStyleNames { "Dub", "Trip-hop", "Progressive", "Dub Bounce", "Ambient Flow", "Offbeat", "Rolling" };
+inline constexpr int legacyBassStyleCount = static_cast<int>(BassStyle::offbeat);
 inline constexpr auto bassStyleCount = static_cast<int>(bassStyleNames.size());
 enum class DrumGroove { sparse, halfTime, syncopated, fourOnFloor, tripHop, brokenBeat, lazyShuffle,
                         dubAmbient, afterHours, progressive };
@@ -43,7 +44,9 @@ inline constexpr std::array rhythmPresets {
     RhythmPreset { "after-hours", "After Hours", BassStyle::tripHop, DrumGroove::afterHours },
     RhythmPreset { "emergence", "Emergence", BassStyle::progressive, DrumGroove::progressive },
     RhythmPreset { "dub-bounce", "Dub Bounce", BassStyle::dubBounce, DrumGroove::dubAmbient },
-    RhythmPreset { "ambient-flow", "Ambient Flow", BassStyle::ambientFlow, DrumGroove::progressive }
+    RhythmPreset { "ambient-flow", "Ambient Flow", BassStyle::ambientFlow, DrumGroove::progressive },
+    RhythmPreset { "offbeat", "Offbeat", BassStyle::offbeat, DrumGroove::fourOnFloor },
+    RhythmPreset { "rolling", "Rolling", BassStyle::rolling, DrumGroove::fourOnFloor }
 };
 
 struct LayerRoute
@@ -98,7 +101,7 @@ struct PerformanceNote
     enum class Role { anchor, figure, colour, fill, leadIn };
     Role role = Role::anchor;
     int minimumEvolution = 0;
-    int minimumDensity = 0; // Hat subdivisions and coordinated pickups use a threshold.
+    int minimumDensity = 0; // Positive thresholds keep recurring figures together.
     bool importedDrumHit = false;
     // Journey can rest an inner note or recall a prepared Motif pitch on the same gate.
     static constexpr int recallRest = -2;
@@ -178,9 +181,10 @@ EnsembleScore composeEnsemble(const Preset& preset, int bars, int variation = 0)
 EnsembleScore composeEnsemble(const Preset& preset, const Composition& harmony, int variation);
 LayerScore composeMotifStyle(const Preset&, const Composition&, MotifStyle, int take);
 LayerScore composeThematicMotif(const Preset&, const Composition&, MotifStyle, int take);
+LayerScore composeSpin(const Preset&, const Composition&, PulseStyle, int take);
 LayerScore composePulseStyle(const Preset&, const Composition&, PulseStyle, int take);
-LayerScore composeBassStyle(const Preset&, const Composition&, BassStyle);
+LayerScore composeBassStyle(const Preset&, const Composition&, BassStyle, bool steady = false);
 LayerScore composeDrumGroove(const Preset& preset, int totalTicks, DrumGroove groove);
-LayerScore composeDrumGroove(const Preset&, const Composition&, DrumGroove);
+LayerScore composeDrumGroove(const Preset&, const Composition&, DrumGroove, bool steady = false);
 LayerScore indexNotes(std::vector<PerformanceNote> notes);
 }

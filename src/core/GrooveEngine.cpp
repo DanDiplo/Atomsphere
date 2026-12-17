@@ -17,20 +17,24 @@ struct Phrase
     int bar;
     int bars;
     bool alternate;
+    bool breakdown;
 
     bool answer() const { return bars > 1 && bar % bars == bars - 1; }
-    bool breakdown() const { return bar % 32 == 31; }
-    bool fill() const { return bar % 8 == 7 && !breakdown(); }
+    bool fill() const { return bar % 8 == 7 && !breakdown; }
 };
 
-Phrase phraseAt(int bar, int bars, std::uint32_t seed)
+Phrase phraseAt(int bar, int bars, std::uint32_t seed, bool steady)
 {
     // The same variation decision serves Bass and Drums. The patterns keep their own accents.
     const auto group = static_cast<std::uint32_t>(bar / 8);
     auto draw = seed ^ (group * 0x9e3779b9u);
     draw = (draw ^ (draw >> 16)) * 0x7feb352du;
     const auto variation = static_cast<int>((draw ^ (draw >> 15)) % 3);
-    return { bar, bars, group != 0 && variation != 0 };
+    // One shared breath per 128 bars, at a phrase boundary away from the opening.
+    auto breath = seed ^ (static_cast<unsigned>(bar / 128) * 0x85ebca6bu) ^ 0x6ac39e57u;
+    breath = (breath ^ (breath >> 16)) * 0x7feb352du;
+    const int boundary = steady ? 32 * (2 + static_cast<int>((breath ^ (breath >> 15)) % 3)) : 32;
+    return { bar, bars, group != 0 && variation != 0, (bar % (steady ? 128 : 32)) + 1 == boundary };
 }
 
 enum class LeadIn { none, single, pair };
@@ -119,7 +123,7 @@ struct BassPattern
     std::span<const BassStep> first, second;
     int bars, offset;
 };
-constexpr std::array<BassPattern, bassStyleCount> bassPatterns {{
+constexpr std::array<BassPattern, legacyBassStyleCount> bassPatterns {{
     { dub, dub, 4, 0 }, { tripHop, tripHop, 2, 9 }, { progressive, progressive, 8, -5 },
     { dubBounce, dubAnswer, 4, 10 }, { ambientFlow, flowAnswer, 8, -4 }
 }};
@@ -306,11 +310,69 @@ constexpr std::array<DrumPattern, drumGrooveNames.size()> drumPatterns {{
     { ambientProgressive,  8,  0, { 2, 0, 10, 39, 4 }, tomEnding }
 }};
 
+// Both lines leave the quarter-note kick clear. The offbeat carries
+// the accent even when softer sixteenths disappear at low Density.
+std::vector<PerformanceNote> beatBass(const Preset& preset, const Composition& harmony, bool rolling, bool steady)
+{
+    const auto scale = scalePitchClasses(preset.harmony.root, preset.harmony.scale);
+    const int tonic = nearest(32, pitchClass(preset.harmony.root));
+    const int fifth = nearest(tonic + 7, pitchClass(tonic + 7) & scale);
+    auto chord = harmony.chords.begin();
+    std::vector<PerformanceNote> notes;
+    constexpr std::array accents { 4, -3, 1, -5 };
+    constexpr std::array levels { 1, 28, 14, 36 };
+    for (int bar = 0; bar < harmony.totalTicks / ticksPerBar; ++bar)
+    {
+        if (std::next(chord) != harmony.chords.end() && std::next(chord)->startBar == bar)
+            ++chord;
+        const auto phrase = phraseAt(bar, 4, preset.harmony.seed, steady);
+        const int root = rolling ? tonic : bassPitch(Tone::root, 1, tonic, chord->chord, nullptr, scale);
+        for (int beat = 0; beat < beatsPerBar; ++beat)
+        {
+            const int tick = bar * ticksPerBar + beat * ticksPerBeat;
+            if (phrase.breakdown)
+            {
+                PerformanceNote hold { tick + 2 * subdivision, tick + (steady ? ticksPerBar - 4 : 2 * subdivision + 180), root, 69 };
+                hold.minimumDensity = 1;
+                notes.push_back(hold);
+                break;
+            }
+            const auto add = [&](int step, int gate, int velocity, int density) {
+                const int start = tick + step * subdivision;
+                PerformanceNote n { start, start + gate, root, velocity + accents[beat] };
+                n.role = density == 1 ? Role::anchor : Role::figure;
+                n.minimumDensity = density;
+                if (step != 2)
+                {
+                    n.minimumEnergy = step == 1 ? 35 : 48;
+                    n.maximumSpace = step == 1 ? 75 : 60;
+                }
+                // A single turn at the phrase end, with the same timing.
+                if (phrase.answer() && beat == 3 && step == (rolling ? 3 : 2))
+                {
+                    n.evolvedPitch = rolling ? (fifth >= 0 ? fifth : tonic)
+                        : bassPitch(Tone::fifth, 1, root, chord->chord, nullptr, scale);
+                    n.evolutionThreshold = 60;
+                }
+                notes.push_back(n);
+            };
+            if (rolling)
+                add(1, 73, 47, 46 + (beat % 2) * 8);
+            add(2, rolling ? 96 : 182, rolling ? 66 : 72, levels[beat]);
+            if (rolling)
+                add(3, 61, 40, 66 + (beat % 2) * 12);
+        }
+    }
+    return notes;
+}
+
 bool hat(int pitch) { return pitch == 42 || pitch == 44 || pitch == 46; }
 }
 
-std::vector<PerformanceNote> planBass(const Preset& preset, const Composition& harmony, BassStyle style)
+std::vector<PerformanceNote> planBass(const Preset& preset, const Composition& harmony, BassStyle style, bool steady)
 {
+    if (style == BassStyle::offbeat || style == BassStyle::rolling)
+        return beatBass(preset, harmony, style == BassStyle::rolling, steady);
     const auto& pattern = bassPatterns.at(static_cast<std::size_t>(style));
     const auto leads = chordLeadIns(harmony, preset.harmony.seed);
     const auto scale = preset.harmony.strictScale ? scalePitchClasses(preset.harmony.root, preset.harmony.scale)
@@ -327,11 +389,12 @@ std::vector<PerformanceNote> planBass(const Preset& preset, const Composition& h
         const auto following = std::next(chord);
         const auto* nextChord = following != harmony.chords.end() && following->startBar == bar + 1
             ? &following->chord : nullptr;
-        const auto phrase = phraseAt(bar, pattern.bars, preset.harmony.seed);
+        const auto phrase = phraseAt(bar, pattern.bars, preset.harmony.seed, steady);
         const int direction = phrase.answer() ? 1 : -1;
         for (auto step : bar % 2 == 0 ? pattern.first : pattern.second)
         {
-            if (phrase.breakdown() && step.role != Role::anchor)
+            const int writtenStep = step.step;
+            if (phrase.breakdown && step.role != Role::anchor)
                 continue;
             if (style == BassStyle::dub && step.step == 12 && bar % 2 == 1)
                 continue;
@@ -374,16 +437,48 @@ std::vector<PerformanceNote> planBass(const Preset& preset, const Composition& h
                 note.evolvedPitch = bassPitch(Tone::third, direction, previous, chord->chord, nextChord, scale);
                 note.evolutionThreshold = 60;
             }
+            if (steady)
+            {
+                if (role == Role::anchor)
+                    note.minimumDensity = 1;
+                else if (role == Role::figure)
+                {
+                    // Keep each figure at the same level on every repeat.
+                    // Early answers enter before the tail of the bar.
+                    note.minimumDensity = 12 + 3 * writtenStep;
+                }
+                if (phrase.breakdown)
+                    note.end = (bar + 1) * ticksPerBar;
+            }
             notes.push_back(note);
             previous = pitch;
         }
         if (nextChord && leads[bar] != LeadIn::none)
             addBassLeadIn(notes, bar, pattern.offset, *nextChord, scale);
     }
+    // Connect one pair near a phrase ending. Never bridge a pickup or
+    // overlap voices, even when a later gate suppresses the second attack.
+    if (steady)
+    {
+        int connected = -1;
+        for (std::size_t i = 1; i < notes.size(); ++i)
+        {
+            auto& from = notes[i - 1];
+            const auto& to = notes[i];
+            const int bar = from.start / ticksPerBar;
+            const int gap = to.start - from.end;
+            if (bar % 4 == 3 && bar != connected && from.role <= Role::figure && to.role <= Role::figure
+                && from.pitch != to.pitch && gap > 0 && gap <= 3 * subdivision)
+            {
+                from.end = to.start;
+                connected = bar;
+            }
+        }
+    }
     return notes;
 }
 
-std::vector<PerformanceNote> planDrums(const Preset& preset, const Composition& harmony, DrumGroove style)
+std::vector<PerformanceNote> planDrums(const Preset& preset, const Composition& harmony, DrumGroove style, bool steady)
 {
     const auto& pattern = drumPatterns.at(static_cast<std::size_t>(style));
     const auto leads = chordLeadIns(harmony, preset.harmony.seed);
@@ -396,10 +491,18 @@ std::vector<PerformanceNote> planDrums(const Preset& preset, const Composition& 
     for (int bar = 0; bar < harmony.totalTicks / ticksPerBar; ++bar)
     {
         const auto barStart = notes.size();
-        const auto phrase = phraseAt(bar, pattern.bars, preset.harmony.seed);
-        const bool reduced = phrase.breakdown() || (style == DrumGroove::sparse && bar % 2 != 0);
+        const auto phrase = phraseAt(bar, pattern.bars, preset.harmony.seed, steady);
+        const bool easing = steady && bar % 32 == 30
+            && phraseAt(bar + 1, pattern.bars, preset.harmony.seed, steady).breakdown;
+        const bool reduced = phrase.breakdown || (style == DrumGroove::sparse && bar % 2 != 0);
         const auto add = [&](DrumHit hit, Random& random, int minimumDensity = 0, int minimumEvolution = 0, bool timekeeper = false)
         {
+            if (easing && hit.step >= 8)
+            {
+                if (hit.role >= Role::colour || minimumDensity >= 52)
+                    return;
+                hit.velocity -= 6;
+            }
             const int swing = hit.step % 4 == 2 ? pattern.swing : 0;
             const int jitter = minimumDensity > 0 || hit.pitch == 82 ? static_cast<int>(random.next(5)) - 2 : 0;
             const int start = bar * ticksPerBar + std::max(0, hit.step * subdivision + hit.offset + swing + jitter);
@@ -411,15 +514,30 @@ std::vector<PerformanceNote> planDrums(const Preset& preset, const Composition& 
             note.role = hit.role;
             note.minimumEvolution = minimumEvolution;
             note.minimumDensity = minimumDensity;
+            if (steady && hit.role <= Role::figure)
+            {
+                if (minimumDensity > 1)
+                {
+                    // Bring in alternating subdivisions in pairs half a bar apart.
+                    const int position = (hit.step - pattern.hats.firstStep) % 8;
+                    constexpr std::array hatLevels { 1, 68, 49, 80, 18, 74, 60, 86 };
+                    note.minimumDensity = hatLevels[position];
+                }
+                else if (!minimumDensity)
+                {
+                    const int base = hit.pitch == drumKick ? 16 : hit.pitch == drumRim || hit.pitch == drumSnare ? 23 : 36;
+                    note.minimumDensity = hit.role == Role::anchor ? 1 : base + 2 * hit.step;
+                }
+            }
             note.timekeeper = timekeeper;
-            if (hit.pitch == drumRim && hit.role == Role::figure && !phrase.breakdown())
+            if (hit.pitch == drumRim && hit.role == Role::figure && !phrase.breakdown)
                 note.expansionPitch = drumSnare;
             notes.push_back(note);
         };
 
         for (auto hit : pattern.hits)
         {
-            if (phrase.breakdown() && hit.role != Role::anchor && style != DrumGroove::fourOnFloor)
+            if (phrase.breakdown && hit.role != Role::anchor && style != DrumGroove::fourOnFloor)
                 continue;
             if (style == DrumGroove::sparse && (hit.pitch == drumKick || hit.pitch == drumRim) && bar % 2 != 0)
                 continue;
@@ -440,7 +558,7 @@ std::vector<PerformanceNote> planDrums(const Preset& preset, const Composition& 
             for (std::size_t index = 0; index < pattern.ending.size(); ++index)
                 add(pattern.ending[index], humanise, 0, index + 1 == pattern.ending.size() ? 50 : 68);
         }
-        else if (phrase.answer() && !phrase.breakdown() && pattern.pickup.step >= 0)
+        else if (phrase.answer() && !phrase.breakdown && pattern.pickup.step >= 0)
         {
             add(pattern.pickup, humanise);
         }
@@ -471,7 +589,7 @@ std::vector<PerformanceNote> planDrums(const Preset& preset, const Composition& 
         }
 
         // Keep extra strokes on their own stream so the rest of the kit stays in its pocket.
-        if (bar > 0 && bar % 32 == 0)
+        if (bar > 0 && bar % 32 == 0 && (!steady || phraseAt(bar - 1, pattern.bars, preset.harmony.seed, true).breakdown))
             add({ 0, drumCrash, style == DrumGroove::sparse ? 44 : 55, Role::colour }, accentsHumanise, 0, 30);
         else if (bar % 32 == 16 && phrase.alternate && style != DrumGroove::lazyShuffle)
             add({ 0, 51, 46, Role::colour }, accentsHumanise, 0, 60);
@@ -497,7 +615,7 @@ std::vector<PerformanceNote> planDrums(const Preset& preset, const Composition& 
             const int accent = open ? 25 : pedal ? -3 : accents[division];
             const int beat = step / 4;
             const int phraseAccent = phrase.answer() ? (beat < 2 ? -3 : 2) : 0;
-            const int density = division % 2 != 0 ? 85 : division == 2 ? 52 : timekeeper || bar % 2 == 0 ? 1 : 26;
+            const int density = division % 2 != 0 ? 85 : division == 2 ? 52 : timekeeper || (!steady && bar % 2 == 0) ? 1 : 26;
             const int velocity = hats.velocity + accent + hats.beatAccents[beat] + phraseAccent;
             add({ step, pitch, velocity, Role::figure, hats.offset + handTiming[division] }, hatHumanise, density, 0, timekeeper);
         }
@@ -528,7 +646,8 @@ bool rhythmNoteHasSpace(const PerformanceNote& note, Layer layer, const LayerSco
     constexpr int proximity = 40;
     auto nearby = std::ranges::lower_bound(pulse->notes, note.start - proximity, {}, &PerformanceNote::start);
     for (; nearby != pulse->notes.end() && nearby->start <= note.start + proximity; ++nearby)
-        if (performancePitch(*nearby, controls) >= 0)
+        // A continuous Spin line must not reserve every eighth note against the groove.
+        if (!nearby->minimumDensity && performancePitch(*nearby, controls) >= 0)
             return false;
     return true;
 }

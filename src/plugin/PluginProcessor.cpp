@@ -151,7 +151,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout makeParameters()
     // Append new parameters so existing host automation retains its indices and ranges.
     static_assert(drumVoices.back().pitch == drumCrash);
     juce::StringArray bassStyles { "Use Variation" };
-    for (int i = orbitalVariations; i < bassStyleCount; ++i)
+    for (int i = orbitalVariations; i < legacyBassStyleCount; ++i)
         bassStyles.add(bassStyleNames[i]);
     for (std::size_t slot = 0; slot < orbitalSlots; ++slot)
     {
@@ -182,25 +182,66 @@ juce::AudioProcessorValueTreeState::ParameterLayout makeParameters()
         shapes.add(name);
     parameters.add(std::make_unique<juce::AudioParameterChoice>(
         juce::ParameterID { journeyShapeId, 12 }, "Journey shape", shapes, 0));
+    parameters.add(std::make_unique<juce::AudioParameterBool>(
+        juce::ParameterID { steadyGrooveId, 13 }, "Steady groove", false));
+    for (std::size_t slot = 0; slot < orbitalSlots; ++slot)
+        parameters.add(std::make_unique<juce::AudioParameterBool>(
+            juce::ParameterID { parameterId(slot, Setting::spin), 14 },
+            "Orbital " + juce::String(static_cast<int>(slot + 1)) + " Pulse Spin", false));
+    // Preserve the normalised values of existing Bass style automation.
+    juce::StringArray beatStyles { "Use Bass style" };
+    for (int i = legacyBassStyleCount; i < bassStyleCount; ++i)
+        beatStyles.add(bassStyleNames[i]);
+    for (std::size_t slot = 0; slot < orbitalSlots; ++slot)
+        parameters.add(std::make_unique<juce::AudioParameterChoice>(
+            juce::ParameterID { parameterId(slot, Setting::beatBass), 15 },
+            "Orbital " + juce::String(static_cast<int>(slot + 1)) + " Beat bass", beatStyles, 0));
+    juce::StringArray cycles;
+    for (const auto* name : cycleNames)
+        cycles.add(name);
+    parameters.add(std::make_unique<juce::AudioParameterChoice>(
+        juce::ParameterID { cycleId, 16 }, "Harmonic cycle", cycles, 0));
     return parameters;
 }
+
+struct Routing
+{
+    int type = 0;
+    int channel = 1;
+    int octave = 0;
+    int variation = 0;
+    bool enabled = false;
+    int style = 0;
+    bool thematic = false;
+    bool steady = false;
+    bool spin = false;
+    std::array<int, drumVoices.size()> kit{};
+    std::uint64_t templateRevision = 0;
+    bool operator==(const Routing&) const = default;
+};
 
 struct PresetScores
 {
     std::array<EnsembleScore, orbitalVariations> variations;
-    std::array<LayerScore, bassStyleCount> bassStyles;
-    std::array<LayerScore, drumGrooveNames.size()> drumGrooves;
+    std::array<LayerScore, bassStyleCount> bassStyles, steadyBass;
+    std::array<LayerScore, drumGrooveNames.size()> drumGrooves, steadyDrums;
     std::array<std::array<LayerScore, orbitalVariations>, motifStyleNames.size() - 1> motifStyles;
     std::array<std::array<LayerScore, orbitalVariations>, motifStyleNames.size()> thematicMotifs;
     std::array<std::array<LayerScore, orbitalVariations>, pulseStyleNames.size() - 1> pulseStyles;
+    std::array<std::array<LayerScore, orbitalVariations>, pulseStyleNames.size()> spins;
 
-    const LayerScore& layer(Layer type, int variation, int style, bool thematic = false) const noexcept
+    const LayerScore& layer(const Routing& route) const noexcept
     {
+        const auto type = static_cast<Layer>(route.type);
+        const auto variation = route.variation;
+        const auto style = route.style;
         if (type == Layer::bass)
-            return bassStyles[variation];
+            return (route.steady ? steadyBass : bassStyles)[variation];
         if (type == Layer::drums)
-            return drumGrooves[variation];
-        if (type == Layer::motif && thematic)
+            return (route.steady ? steadyDrums : drumGrooves)[variation];
+        if (type == Layer::pulse && route.spin)
+            return spins[style][variation];
+        if (type == Layer::motif && route.thematic)
             return thematicMotifs[style][variation];
         if (style > 0)
         {
@@ -230,6 +271,8 @@ PresetScores composeScores(const Preset& preset)
             scores.motifStyles[style - 1][i] = composeMotifStyle(preset, harmony, static_cast<MotifStyle>(style), i);
         for (std::size_t style = 0; style < motifStyleNames.size(); ++style)
             scores.thematicMotifs[style][i] = composeThematicMotif(preset, harmony, static_cast<MotifStyle>(style), i);
+        for (std::size_t style = 0; style < pulseStyleNames.size(); ++style)
+            scores.spins[style][i] = composeSpin(preset, harmony, static_cast<PulseStyle>(style), i);
         for (std::size_t style = 1; style < pulseStyleNames.size(); ++style)
             scores.pulseStyles[style - 1][i] = composePulseStyle(preset, harmony, static_cast<PulseStyle>(style), i);
     }
@@ -237,6 +280,10 @@ PresetScores composeScores(const Preset& preset)
         scores.bassStyles[i] = composeBassStyle(preset, harmony, static_cast<BassStyle>(i));
     for (int i = orbitalVariations; i < drumGrooveCount; ++i)
         scores.drumGrooves[i] = composeDrumGroove(preset, harmony, static_cast<DrumGroove>(i));
+    for (int i = 0; i < bassStyleCount; ++i)
+        scores.steadyBass[i] = composeBassStyle(preset, harmony, static_cast<BassStyle>(i), true);
+    for (int i = 0; i < drumGrooveCount; ++i)
+        scores.steadyDrums[i] = composeDrumGroove(preset, harmony, static_cast<DrumGroove>(i), true);
     return scores;
 }
 
@@ -340,6 +387,8 @@ private:
                         palette.harmony.scale = scales()[selection.scale];
                         palette.harmony.tension = selection.tension;
                         palette.harmony.gravity = selection.gravity;
+                        palette.harmony.cycle = selection.cycle;
+                        palette.harmony.cycleBand = selection.cycleBand;
                         palette.harmony.harmonicArc = selection.arcBars > 0;
                         if (selection.arcBars > 0)
                             palette.harmony.bars = selection.arcBars;
@@ -364,20 +413,6 @@ private:
     std::atomic<std::int64_t> failedKey { -1 };
     Score* waiting = nullptr;
     Score* active = nullptr;
-};
-
-struct Routing
-{
-    int type = 0;
-    int channel = 1;
-    int octave = 0;
-    int variation = 0;
-    bool enabled = false;
-    int style = 0;
-    bool thematic = false;
-    std::array<int, drumVoices.size()> kit{};
-    std::uint64_t templateRevision = 0;
-    bool operator==(const Routing&) const = default;
 };
 
 struct Playback
@@ -750,7 +785,7 @@ public:
             if (parts.directed || layer == Layer::motif)
             {
                 const auto& score = playback.drumTemplate ? playback.drumTemplate->score
-                    : playingScores->layer(layer, route.variation, route.style, route.thematic);
+                    : playingScores->layer(route);
                 parts.director.parts[slot] = { layer, &score, playback.density, route.octave, playback.locked };
                 if (layer == Layer::motif && score.reprise.end && inJourney && parts.directed && !playback.locked)
                 {
@@ -761,7 +796,7 @@ public:
                 }
             }
             if (layer == Layer::pulse && !parts.pulse && controls.space >= 40 && playback.density >= 50)
-                parts.pulse = &playingScores->layer(layer, route.variation, route.style);
+                parts.pulse = &playingScores->layer(route);
         }
         if (parts.directed && (newBar || restart || harmonyChanged || !wasDirected))
         {
@@ -837,7 +872,7 @@ public:
             }
             const auto* drumTemplate = playbacks[slot].drumTemplate;
             const auto& track = drumTemplate != nullptr ? drumTemplate->score
-                : playingScores->layer(static_cast<Layer>(routing.type), routing.variation, routing.style, routing.thematic);
+                : playingScores->layer(routing);
             const int trackCycle = drumTemplate != nullptr ? drumTemplate->cycleTicks : cycleLength;
             if (!panicked && changed[slot] && first >= 0 && playableSamples > 0 && (!inTail || playbacks[slot].locked)
                 && routing.type != static_cast<int>(Layer::drums))
@@ -987,8 +1022,10 @@ public:
                 };
                 for (const auto* id : { tensionId, gravityId })
                     restoreDefaultIfMissing(id, usePresetHarmony);
+                restoreDefaultIfMissing(steadyGrooveId, 0);
                 restoreDefaultIfMissing(directorId, 0);
                 restoreDefaultIfMissing(arcId, 0);
+                restoreDefaultIfMissing(cycleId, 0);
                 restoreDefaultIfMissing(journeyShapeId, 0);
                 for (std::size_t slot = 0; slot < orbitalSlots; ++slot)
                 {
@@ -998,7 +1035,7 @@ public:
                     for (const auto setting : drumExpressionSettings)
                         restoreDefaultIfMissing(parameterId(slot, setting), 0);
                     for (const auto style : { Setting::motifStyle, Setting::pulseStyle, Setting::thematicMotif,
-                                              Setting::particleReplies, Setting::bassStyle })
+                                              Setting::particleReplies, Setting::bassStyle, Setting::spin, Setting::beatBass })
                         restoreDefaultIfMissing(parameterId(slot, style), 0);
                 }
                 conductorParameters.discard();
@@ -1223,7 +1260,7 @@ private:
         else if (read(slot, Setting::type) == static_cast<int>(Layer::bass))
         {
             const int current = bassStyleFor(conductor.value({ Control::variation, slot }),
-                                             conductor.value({ Control::bassStyle, slot }));
+                                             conductor.value({ Control::bassStyle, slot }), conductor.value({ Control::beatBass, slot }));
             setBassStyle(slot, (current + 1) % bassStyleCount);
         }
         else
@@ -1234,7 +1271,9 @@ private:
     {
         if (style < orbitalVariations)
             conductor.set({ Control::variation, slot }, style);
-        conductor.set({ Control::bassStyle, slot }, std::max(0, style - orbitalVariations + 1));
+        if (style < legacyBassStyleCount)
+            conductor.set({ Control::bassStyle, slot }, std::max(0, style - orbitalVariations + 1));
+        conductor.set({ Control::beatBass, slot }, std::max(0, style - legacyBassStyleCount + 1));
     }
 
     void setGroove(int slot, int groove) noexcept
@@ -1369,6 +1408,7 @@ private:
     {
         std::array<Playback, orbitalSlots> result{};
         std::array<bool, orbitalSlots> solo{};
+        const bool steady = read(steadyGroove) != 0;
         bool anySolo = false;
         for (std::size_t slot = 0; slot < orbitalSlots; ++slot)
         {
@@ -1378,7 +1418,8 @@ private:
             const int pattern = type == static_cast<int>(Layer::drums)
                 ? static_cast<int>(drumGrooveFor(effective(Control::drumGroove, slot, Setting::drumGroove), variation,
                                                 effective(Control::drumStyle, slot, Setting::drumRhythm)))
-                : type == static_cast<int>(Layer::bass) ? bassStyleFor(variation, effective(Control::bassStyle, slot, Setting::bassStyle))
+                : type == static_cast<int>(Layer::bass) ? bassStyleFor(variation, effective(Control::bassStyle, slot, Setting::bassStyle),
+                    effective(Control::beatBass, slot, Setting::beatBass))
                 : variation;
             const int style = type == static_cast<int>(Layer::motif) ? read(slot, Setting::motifStyle)
                 : type == static_cast<int>(Layer::pulse) ? read(slot, Setting::pulseStyle) : 0;
@@ -1389,6 +1430,8 @@ private:
             result[slot] = { { type, read(slot, Setting::channel), read(slot, Setting::octave), pattern, enabled, style, thematic },
                              effective(Control::density, slot, Setting::density), effective(Control::velocity, slot, Setting::velocity),
                              effective(Control::lock, slot, Setting::locked) != 0, replies };
+            result[slot].route.spin = type == static_cast<int>(Layer::pulse) && read(slot, Setting::spin) != 0;
+            result[slot].route.steady = steady && (type == static_cast<int>(Layer::bass) || type == static_cast<int>(Layer::drums));
             if (enabled && type == static_cast<int>(Layer::drums))
             {
                 for (std::size_t voice = 0; voice < drumVoices.size(); ++voice)
@@ -1398,6 +1441,7 @@ private:
                     result[slot].drumTemplate = (*templates)[slot].get();
                     result[slot].route.templateRevision = result[slot].drumTemplate->revision;
                     result[slot].route.variation = 0;
+                    result[slot].route.steady = false;
                 }
             }
         }
@@ -1643,6 +1687,9 @@ private:
             feel.velocity += (lift * playback.drums.accent + 50) / 100;
         }
         velocity = std::clamp(velocity + feel.velocity, 1, 127);
+        if (((playback.route.steady || (layer == Layer::bass && playback.route.variation >= legacyBassStyleCount))
+             && note.role <= PerformanceNote::Role::figure) || playback.route.spin)
+            velocity = densityAttack(velocity, playback.density, note.minimumDensity);
         for (auto& held : active[slot])
         {
             if (held.pitch >= 0)
@@ -1796,7 +1843,9 @@ private:
     const std::atomic<float>& gravity = *state.getRawParameterValue(gravityId);
     const std::atomic<float>& journeyEnabled = *state.getRawParameterValue("journeyEnabled");
     const std::atomic<float>& journeyShape = *state.getRawParameterValue(journeyShapeId);
+    const std::atomic<float>& steadyGroove = *state.getRawParameterValue(steadyGrooveId);
     const std::atomic<float>& directorEnabled = *state.getRawParameterValue(directorId);
+    const std::atomic<float>& harmonicCycle = *state.getRawParameterValue(cycleId);
     const std::atomic<float>& arcEnabled = *state.getRawParameterValue(arcId);
     const std::atomic<float>& journeyMinutes = *state.getRawParameterValue("journeyMinutes");
     const std::atomic<float>& genesisSeed = *state.getRawParameterValue("genesisSeed");
@@ -1853,6 +1902,9 @@ private:
     {
         auto result = tonality(read(preset), read(rootOverride), read(scaleOverride),
                                effective(Control::tension, tension), effective(Control::gravity, gravity));
+        result.cycle = static_cast<HarmonicCycle>(read(harmonicCycle));
+        if (result.cycle != HarmonicCycle::free)
+            result.cycleBand = cycleEvolutionBand(effective(Control::evolution, evolution));
         if (useArc())
             result.arcBars = std::clamp(static_cast<int>(std::ceil(arcTempo * read(journeyMinutes) / beatsPerBar)), 1, maxBars);
         return result;

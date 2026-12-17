@@ -154,7 +154,7 @@ void Conductor::invoke(std::size_t row, int intensity, const ControlClock& clock
         actions.execute(target, clock);
         return;
     }
-    if ((target.control == Control::variation || target.control == Control::bassStyle
+    if ((target.control == Control::variation || target.control == Control::bassStyle || target.control == Control::beatBass
          || target.control == Control::drumGroove || target.control == Control::drumStyle)
         && value({ Control::lock, target.slot }) != 0)
         return;

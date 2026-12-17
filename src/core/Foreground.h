@@ -15,6 +15,16 @@ inline bool passesDensity(unsigned key, std::size_t slot, int density, int minim
     return hash % 100 < static_cast<unsigned>(density);
 }
 
+// Fade a newly admitted step from half strength to its written velocity.
+// Anchors and timekeepers keep their weight at every positive density.
+inline int densityAttack(int velocity, int density, int threshold) noexcept
+{
+    if (threshold <= 1)
+        return velocity;
+    const int remaining = std::clamp(threshold + 14 - density, 0, 14);
+    return velocity - velocity * remaining / 28;
+}
+
 struct MotifMemory
 {
     std::array<int, 3> pitches{};

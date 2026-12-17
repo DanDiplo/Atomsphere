@@ -55,6 +55,9 @@ inline constexpr std::array journeyPhaseEnds { 0.15, 0.36, 0.65, 0.84, 1.0 };
 
 inline JourneyPhase journeyPhase(double progress) noexcept
 {
+    // Reconstructing a phrase onset from different host blocks can put
+    // the same boundary a few floating-point units on either side.
+    progress += 1e-12;
     if (progress < journeyPhaseEnds[0]) return JourneyPhase::opening;
     if (progress < journeyPhaseEnds[1]) return JourneyPhase::emergence;
     if (progress < journeyPhaseEnds[2]) return JourneyPhase::expansion;

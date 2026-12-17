@@ -102,9 +102,17 @@ inline JourneyDecision journeyPerformanceNote(Layer layer, const PerformanceNote
                                                double progress, bool locked, JourneyShape shape = JourneyShape::classic,
                                                int remembered = -1) noexcept
 {
-    auto decision = journeyNote(layer, slot, seed, eventKey, progress, locked, shape);
     if (locked || progress < 0.0 || progress >= 1.0)
-        return decision;
+        return journeyNote(layer, slot, seed, eventKey, progress, locked, shape);
+
+    // Spin builds the same repeating figure step by step instead of
+    // rolling an independent probability for every pulse.
+    if (layer == Layer::pulse && note.minimumDensity > 0)
+    {
+        const auto [density, trim] = journeyEnvelope(layer, progress, shape);
+        return { density >= note.minimumDensity, trim };
+    }
+    auto decision = journeyNote(layer, slot, seed, eventKey, progress, false, shape);
 
     // Use the phrase anchor's phase for the whole gesture, including its last note.
     if (layer == Layer::motif)

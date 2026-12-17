@@ -123,6 +123,32 @@ void testExpressionPlayback()
                 preview = child->getDescription().startsWith("At cursor ") && child->getDescription().contains("Next ");
         check(preview, "A stopped transport with a valid position lost the chord preview.");
     }
+    // Dub's two supporting steps enter at 33 and 48. Check the first
+    // figure's velocity in actual plug-in MIDI, including a tiny buffer.
+    set(6, Setting::solo, 1);
+    parameter(*processor, steadyGrooveId).setValueNotifyingHost(1);
+    const auto firstBar = [&](int density) {
+        set(6, Setting::density, density);
+        std::vector<int> velocities;
+        for (const auto& event : play(127))
+            if (event[0] < 96000 && event[1] == 0x96)
+                velocities.push_back(event[3]);
+        return velocities;
+    };
+    const auto anchor = firstBar(1), soft = firstBar(33), middle = firstBar(40), full = firstBar(47);
+    check(firstBar(0).empty() && anchor.size() == 1 && anchor == firstBar(32)
+          && soft.size() == 2 && middle.size() == 2 && full.size() == 2 && firstBar(48).size() == 3
+          && soft[0] == anchor[0] && soft[1] < middle[1] && middle[1] < full[1],
+          "Steady bass did not build gradually with Density.");
+    set(6, Setting::beatBass, 1);
+    check(firstBar(100).size() == 4, "Offbeat did not sit between all four kicks.");
+    set(6, Setting::beatBass, 2);
+    check(firstBar(36).size() == 4 && firstBar(54).size() == 8 && firstBar(100).size() == 12,
+          "Rolling bass lost its graduated subdivisions.");
+    set(6, Setting::beatBass, 0);
+    set(6, Setting::density, 100);
+    set(6, Setting::solo, 0);
+    parameter(*processor, steadyGrooveId).setValueNotifyingHost(0);
     for (std::size_t slot = 0; slot < atomsphere::orbitalSlots; ++slot)
         for (auto setting : expressionSettings)
             set(slot, setting, 80);
@@ -192,7 +218,8 @@ void testExpressionPlayback()
     processor->setPlayHead(nullptr);
 }
 
-void testJourneyRender(atomsphere::JourneyShape shape, int palette = 6, int bpm = 64, int bufferSize = 4096)
+void testJourneyRender(atomsphere::JourneyShape shape, int palette = 6, int bpm = 64, int bufferSize = 4096, bool steady = false,
+                       atomsphere::HarmonicCycle cycle = atomsphere::HarmonicCycle::free)
 {
     using namespace atomsphere;
     constexpr int bars = 240, rate = 48000;
@@ -201,12 +228,16 @@ void testJourneyRender(atomsphere::JourneyShape shape, int palette = 6, int bpm 
     check(rate * 60 % bpm == 0 && bars * beatsPerBar % bpm == 0, "Test requires integral beats and minutes.");
     auto preset = ensemblePresets()[palette];
     preset.harmony.harmonicArc = true;
+    preset.harmony.cycle = cycle;
+    preset.harmony.cycleBand = cycleEvolutionBand(70);
     preset.harmony.bars = bars;
     const auto harmony = compose(preset.harmony);
     auto score = composeEnsemble(preset, harmony, 0);
     score.layers[3] = composeThematicMotif(preset, harmony, MotifStyle::classic, 0);
-    score.layers[6] = composeBassStyle(preset, harmony, BassStyle::dubBounce);
-    score.layers[7] = composeDrumGroove(preset, harmony, DrumGroove::dubAmbient);
+    if (steady)
+        score.layers[4] = composeSpin(preset, harmony, PulseStyle::classic, 0);
+    score.layers[6] = composeBassStyle(preset, harmony, BassStyle::dubBounce, steady);
+    score.layers[7] = composeDrumGroove(preset, harmony, DrumGroove::dubAmbient, steady);
     EnsembleExport options { true, true, 84291, true, true, JourneyShape::classic, true, naturalDrums(DrumGroove::dubAmbient) };
     options.shape = shape;
     const auto bytes = encodeEnsembleMidi(score, { 67, 30, 70 }, bpm, options);
@@ -242,7 +273,10 @@ void testJourneyRender(atomsphere::JourneyShape shape, int palette = 6, int bpm 
     set("journeyEnabled", 1);
     set(journeyShapeId, static_cast<int>(shape));
     set(arcId, 1);
+    set(cycleId, static_cast<int>(cycle));
     set(directorId, 1);
+    set(steadyGrooveId, steady);
+    set(parameterId(4, Setting::spin), steady);
     set(parameterId(3, Setting::thematicMotif), 1);
     set(parameterId(2, Setting::particleReplies), 1);
     set(parameterId(6, Setting::bassStyle), 1);
@@ -588,8 +622,21 @@ void testOrbitalSettings()
     check(!label("Shared channel") && label("Swell (CC11)") && label("Aftertouch"), "Solo left a stale channel conflict.");
 
     button(*editor, "Orbital 07, Bass, Ch 7, Off").onClick();
+    auto& originalStyle = parameter(*processor, parameterId(6, Setting::bassStyle));
+    auto& beatStyle = parameter(*processor, parameterId(6, Setting::beatBass));
+    originalStyle.setValueNotifyingHost(1);
+    check(originalStyle.convertFrom0to1(1) == 2 && beatStyle.getValue() == 0, "Bass automation range changed.");
+    button(*editor, "Regenerate").onClick();
+    check(beatStyle.getValue() == 0.5f, "Ambient Flow should advance to Offbeat.");
+    button(*editor, "Regenerate").onClick();
+    check(beatStyle.getValue() == 1, "Offbeat should advance to Rolling.");
+    button(*editor, "Regenerate").onClick();
+    check(beatStyle.getValue() == 0 && originalStyle.getValue() == 0, "Rolling should wrap back to Dub.");
+    button(*editor, "Steady groove").setToggleState(true, juce::sendNotificationSync);
+    check(parameter(*processor, steadyGrooveId).getValue() == 1, "Steady groove control did not update the parameter.");
     check(button(*editor, "Rhythm presets").isVisible() && label("Octave"), "Bass tools missing.");
     button(*editor, "Orbital 08, Drums, Ch 8, Off").onClick();
+    check(button(*editor, "Steady groove").getToggleState(), "Bass and Drums must share Steady groove.");
     check(!label("Octave") && label("Feel") && button(*editor, "Rhythm presets").isVisible(), "Incorrect drum controls.");
     checkLayout();
     // A generator can be reassigned in any slot. Vary it without changing the selection.
@@ -602,6 +649,8 @@ void testOrbitalSettings()
             button(*editor, "Live").onClick();
             const auto layer = static_cast<atomsphere::Layer>(i);
             check(label("ORBITAL 08") && label("Octave") == (layer != atomsphere::Layer::drums)
+                  && button(*editor, "Steady groove").isVisible() == (layer == atomsphere::Layer::bass || layer == atomsphere::Layer::drums)
+                  && button(*editor, "Spin").isVisible() == (layer == atomsphere::Layer::pulse)
                   && button(*editor, "Thematic").isVisible() == (layer == atomsphere::Layer::motif)
                   && button(*editor, "Reply to Motif").isVisible() == (layer == atomsphere::Layer::particles)
                   && button(*editor, "Rhythm presets").isVisible() == (layer == atomsphere::Layer::bass || layer == atomsphere::Layer::drums),
@@ -661,7 +710,9 @@ void testComparison()
         button(*editor, "Natural").onClick();
         check(feel.getValue() < 0.5f, "Progressive Natural did not apply negative Feel.");
         arc.setValueNotifyingHost(1);
+        parameter(*processor, cycleId).setValueNotifyingHost(0.5f);
         parameter(*processor, journeyShapeId).setValueNotifyingHost(0.75f);
+        parameter(*processor, steadyGrooveId).setValueNotifyingHost(1);
         energy.setValueNotifyingHost(0.73f);
         motion.setValueNotifyingHost(1);
         processor->getStateInformation(snapshot);
@@ -674,6 +725,8 @@ void testComparison()
     auto editor = openEditor(*restored);
     auto& restoredArc = parameter(*restored, arcId);
     auto& shape = parameter(*restored, journeyShapeId);
+    check(parameter(*restored, steadyGrooveId).getValue() == 1, "Lost steady groove on reload.");
+    check(parameter(*restored, cycleId).getValue() == 0.5f, "Lost chord cycle on reload.");
     check(shape.getValue() == 0.75f, "Lost Journey shape on reload.");
     auto& restoredEnergy = parameter(*restored, "energy");
     check(parameter(*restored, parameterId(0, Setting::swell)).getValue() > 0, "Lost Expression on reload.");
@@ -681,6 +734,8 @@ void testComparison()
     check(button(*editor, "B").getToggleState() && restoredArc.getValue() == 1 && restoredEnergy.getValue() == 0.73f,
           "Active B did not survive project reload.");
     button(*editor, "A").onClick();
+    check(parameter(*restored, steadyGrooveId).getValue() == 0, "Steady groove leaked across snapshots.");
+    check(parameter(*restored, cycleId).getValue() == 0, "Harmonic cycle leaked across snapshots.");
     check(shape.getValue() == 0, "Journey shape leaked across snapshots.");
     check(parameter(*restored, parameterId(7, Setting::drumFeel)).getValue() == 0.5f, "Drum Feel leaked across snapshots.");
     check(restoredArc.getValue() == 0 && restoredEnergy.getValue() == 0.41f, "Inactive A did not survive project reload.");
@@ -721,10 +776,24 @@ void testComparison()
     auto legacy = juce::AudioProcessor::getXmlFromBinary(snapshot.getData(), static_cast<int>(snapshot.getSize()));
     check(legacy != nullptr, "Invalid comparison snapshot.");
     legacy->removeChildElement(legacy->getChildByAttribute("id", journeyShapeId), true);
+    legacy->removeChildElement(legacy->getChildByAttribute("id", steadyGrooveId), true);
+    legacy->removeChildElement(legacy->getChildByAttribute("id", cycleId), true);
+    parameter(*restored, cycleId).setValueNotifyingHost(1);
+    const auto beatId = parameterId(6, Setting::beatBass);
+    legacy->removeChildElement(legacy->getChildByAttribute("id", beatId), true);
+    parameter(*restored, beatId).setValueNotifyingHost(1);
+    const auto spinId = parameterId(4, Setting::spin);
+    legacy->removeChildElement(legacy->getChildByAttribute("id", spinId), true);
+    parameter(*restored, spinId).setValueNotifyingHost(1);
+    parameter(*restored, steadyGrooveId).setValueNotifyingHost(1);
     juce::MemoryBlock oldProject;
     juce::AudioProcessor::copyXmlToBinary(*legacy, oldProject);
     shape.setValueNotifyingHost(1);
     restored->setStateInformation(oldProject.getData(), static_cast<int>(oldProject.getSize()));
+    check(parameter(*restored, beatId).getValue() == 0 && parameter(*restored, spinId).getValue() == 0
+          && parameter(*restored, steadyGrooveId).getValue() == 0,
+          "Older projects inherited rhythm switches.");
+    check(parameter(*restored, cycleId).getValue() == 0, "Older projects must use Free harmony.");
     check(shape.getValue() == 0 && restoredArc.getValue() == 1, "Older projects must open in Classic.");
 }
 }
@@ -744,6 +813,8 @@ int main()
             profilePerformance();
         for (int i = 0; i < atomsphere::journeyShapeNames.size(); ++i)
             testJourneyRender(static_cast<atomsphere::JourneyShape>(i));
+        testJourneyRender(atomsphere::JourneyShape::classic, 6, 64, 511, true);
+        testJourneyRender(atomsphere::JourneyShape::classic, 0, 64, 511, true, atomsphere::HarmonicCycle::four);
         constexpr std::array tempi { 60, 80, 96, 120, 160 };
         for (int i = 0; i < atomsphere::ensemblePresets().size(); ++i)
             testJourneyRender(static_cast<atomsphere::JourneyShape>(i % 5), i, tempi[i % 5], 511);

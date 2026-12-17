@@ -12,7 +12,7 @@ enum class Setting : std::size_t {
     kick, rim, snare, clap, closedHat, pedalHat, openHat, lowTom, ride, tambourine, shaker, crash,
     motifStyle, pulseStyle, thematicMotif, particleReplies, bassStyle,
     dynamics, humanise, articulation, swell, aftertouch,
-    drumDynamics, drumHumanise, drumFeel, drumAccent, drumFinesse, count
+    drumDynamics, drumHumanise, drumFeel, drumAccent, drumFinesse, spin, beatBass, count
 };
 inline constexpr std::array expressionSettings { Setting::dynamics, Setting::humanise, Setting::articulation,
                                                  Setting::swell, Setting::aftertouch };
@@ -25,7 +25,9 @@ inline constexpr auto rootOverrideId = "rootOverride";
 inline constexpr auto scaleOverrideId = "scaleOverride";
 inline constexpr auto tensionId = "tension";
 inline constexpr auto gravityId = "gravity";
+inline constexpr auto steadyGrooveId = "steadyGroove";
 inline constexpr auto directorId = "musicalDirector";
+inline constexpr auto cycleId = "harmonicCycle";
 inline constexpr auto arcId = "harmonicArc";
 inline constexpr auto journeyShapeId = "journeyShape";
 inline constexpr int usePresetHarmony = -1;
@@ -39,6 +41,8 @@ struct Tonality
     int tension;
     int gravity;
     int arcBars = 0;
+    HarmonicCycle cycle = HarmonicCycle::free;
+    int cycleBand = 0;
     bool operator==(const Tonality&) const = default;
     bool samePresetAndKey(const Tonality& other) const noexcept
     {
@@ -47,10 +51,15 @@ struct Tonality
     std::int64_t customKey() const noexcept
     {
         const std::int64_t harmony = (((preset * 12 + root) * static_cast<int>(scales().size()) + scale) * 101 + tension) * 101 + gravity;
-        return harmony * (maxBars + 1) + arcBars;
+        const auto key = harmony * (maxBars + 1) + arcBars;
+        return (key * static_cast<int>(cycleNames.size()) + static_cast<int>(cycle)) * 4 + cycleBand;
     }
     static Tonality fromCustomKey(std::int64_t encoded) noexcept
     {
+        const int band = static_cast<int>(encoded % 4);
+        encoded /= 4;
+        const auto cycle = static_cast<HarmonicCycle>(encoded % static_cast<int>(cycleNames.size()));
+        encoded /= static_cast<int>(cycleNames.size());
         const int bars = static_cast<int>(encoded % (maxBars + 1));
         int key = static_cast<int>(encoded / (maxBars + 1));
         const int gravity = key % 101;
@@ -60,12 +69,12 @@ struct Tonality
         const int scaleCount = static_cast<int>(scales().size());
         const int scale = key % scaleCount;
         key /= scaleCount;
-        return { key / 12, key % 12, scale, tension, gravity, bars };
+        return { key / 12, key % 12, scale, tension, gravity, bars, cycle, band };
     }
     bool isFactory() const
     {
         const auto& palette = ensemblePresets()[preset].harmony;
-        return arcBars == 0 && root == palette.root && scales()[scale].name == palette.scale.name
+        return cycle == HarmonicCycle::free && arcBars == 0 && root == palette.root && scales()[scale].name == palette.scale.name
             && tension == palette.tension && gravity == palette.gravity;
     }
 };
@@ -101,7 +110,7 @@ inline juce::String parameterId(std::size_t slot, Setting setting)
                                     "LowTom", "Ride", "Tambourine", "Shaker", "Crash", "MotifStyle", "PulseStyle",
                                     "ThematicMotif", "ParticleReplies", "BassStyle",
                                     "Dynamics", "Humanise", "Articulation", "Swell", "Aftertouch",
-                                    "DrumDynamics", "DrumHumanise", "DrumFeel", "DrumAccent", "DrumFinesse" };
+                                    "DrumDynamics", "DrumHumanise", "DrumFeel", "DrumAccent", "DrumFinesse", "Spin", "BeatBass" };
     static_assert(suffixes.size() == slotSettings);
     return "orbital" + juce::String(static_cast<int>(slot + 1)) + suffixes.at(static_cast<std::size_t>(setting));
 }
@@ -116,8 +125,10 @@ inline Setting drumMappingSetting(std::size_t voice) noexcept
     return static_cast<Setting>(static_cast<std::size_t>(Setting::kick) + voice);
 }
 
-inline int bassStyleFor(int variation, int extended) noexcept
+inline int bassStyleFor(int variation, int extended, int beat) noexcept
 {
+    if (beat > 0)
+        return legacyBassStyleCount + beat - 1;
     return extended > 0 ? orbitalVariations + extended - 1 : variation;
 }
 

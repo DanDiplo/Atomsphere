@@ -152,6 +152,55 @@ void testVoiceLeading()
     check(semitones <= 3 * settings.voices * transitions, "The reference sequence moved more than three semitones per voice per change.");
 }
 
+void testCycles()
+{
+    for (const auto& preset : ensemblePresets())
+    {
+        auto settings = preset.harmony;
+        settings.bars = 240;
+        const auto free = compose(settings);
+        settings.cycleBand = 3;
+        check(compose(settings).events == free.events, "Evolution changed Free harmony.");
+        for (const auto mode : { HarmonicCycle::two, HarmonicCycle::four, HarmonicCycle::eight, HarmonicCycle::automatic })
+        {
+            settings.cycle = mode;
+            settings.harmonicArc = false;
+            settings.bars = 240;
+            for (int band = 0; band < 4; ++band)
+            {
+                settings.cycleBand = band;
+                const auto score = compose(settings);
+                checkComposition(score, settings);
+                const auto& spans = score.chords;
+                check(spans.size() == 60 && spans == compose(settings).chords, "Cycle timing or seed changed.");
+                if (mode == HarmonicCycle::automatic)
+                    continue;
+                const int size = 1 << static_cast<int>(mode);
+                for (int i = size; i < static_cast<int>(spans.size()); ++i)
+                {
+                    const int pass = i / size;
+                    const int period = 5 - band;
+                    const bool change = band && pass % period == 0
+                        && i % size == size - 1 - (pass / period - 1) % (size - 1);
+                    check((spans[i].chord != spans[i - size].chord) == change, "Cycle changed the wrong chord.");
+                    check((spans[i].voicing != spans[i - size].voicing) == change, "Unexpected cycle voicing change.");
+                }
+            }
+            settings.harmonicArc = true;
+            const auto arc = compose(settings);
+            checkComposition(arc, settings);
+            const auto start = std::ranges::find(arc.chords, 156, &ChordSpan::startBar);
+            check(start != arc.chords.end() && start->chord == arc.chords.front().chord
+                  && arc.chords.back().chord == arc.chords.front().chord, "Cycle lost the Journey return.");
+            for (int bars : { 1, 2, 7, 15, 33, 513 })
+            {
+                settings.bars = bars;
+                checkComposition(compose(settings), settings);
+            }
+        }
+    }
+}
+
 void testHarmonicArc()
 {
     int middle = 0, edges = 0, revoiced = 0;
@@ -226,6 +275,7 @@ int main()
     {
         testScales();
         testVoiceLeading();
+        testCycles();
         testHarmonicArc();
         testSettingsAndExportValidation();
         std::cout << "PASS: all 156 key/scale pairs, deterministic 30-minute MIDI, "

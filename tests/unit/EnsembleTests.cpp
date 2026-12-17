@@ -692,6 +692,104 @@ void checkMotifAndParticles(const EnsembleScore& score)
 
 }
 
+void checkSpin()
+{
+    constexpr std::array lengths { 5, 3, 7 };
+    for (auto preset : ensemblePresets())
+    {
+        preset.harmony.bars = 32;
+        const auto harmony = compose(preset.harmony);
+        const auto scale = scalePitchClasses(preset.harmony.root, preset.harmony.scale);
+        for (int take = 0; take < orbitalVariations; ++take)
+            for (std::size_t grid = 0; grid < pulseStyleNames.size(); ++grid)
+            {
+                const auto score = composeSpin(preset, harmony, static_cast<PulseStyle>(grid), take);
+                const auto& notes = score.notes;
+                check(!notes.empty() && notes.front().start == 0, "Missing Spin entrance.");
+                int end = 0;
+                for (std::size_t i = 0; i < notes.size(); ++i)
+                {
+                    const auto& n = notes[i];
+                    const auto& first = notes[i % lengths[take]];
+                    check(n.pitch == first.pitch && n.minimumDensity == first.minimumDensity
+                          && n.velocity == first.velocity, "Spin reset at a bar or chord change.");
+                    check(n.start >= end && n.end > n.start && n.end <= harmony.totalTicks,
+                          "Spin note overlaps or exceeds the score.");
+                    end = n.end;
+                    for (const int evolution : { 0, 100 })
+                    {
+                        const int pitch = performancePitch(n, { 100, 0, evolution });
+                        check(pitch >= 48 && pitch <= 67 && containsPitch(scale, pitch), "Spin left its register or scale.");
+                    }
+                    check(journeyPerformanceNote(Layer::pulse, n, 4, 17, static_cast<unsigned>(i), 0.35, false).play
+                          == (n.minimumDensity <= 66), "Journey punched a random hole in Spin.");
+                }
+                check(end > harmony.totalTicks - ticksPerBar, "Spin stopped early.");
+            }
+    }
+}
+
+void checkSteadyGroove()
+{
+    auto preset = ensemblePresets().front();
+    preset.harmony.bars = 256;
+    const auto harmony = compose(preset.harmony);
+    using Role = PerformanceNote::Role;
+    std::vector<int> breaths;
+    for (int style = 0; style < bassStyleCount; ++style)
+    {
+        const auto bass = composeBassStyle(preset, harmony, static_cast<BassStyle>(style), true);
+        std::vector<int> holds;
+        int lastEnd = -1, joins = 0, anchors = 0;
+        std::array<bool, 101> levels{};
+        for (const auto& note : bass.notes)
+        {
+            check(note.start >= lastEnd && note.end > note.start, "Steady bass overlaps or has an empty gate.");
+            if (note.start == lastEnd && note.role == Role::figure)
+                ++joins;
+            lastEnd = note.end;
+            if (note.role == Role::anchor)
+            {
+                ++anchors;
+                check(note.minimumDensity == 1, "Bass anchor can drop out.");
+                if (note.end - note.start > ticksPerBar - (style >= legacyBassStyleCount ? ticksPerBeat / 2 : 0) - 10)
+                    holds.push_back(note.start / ticksPerBar);
+            }
+            if (note.role == Role::figure)
+            {
+                const int level = note.minimumDensity;
+                check(level > 1 && level <= 86 && !passesDensity(42, 6, level - 1, level)
+                      && passesDensity(42, 6, level, level), "Unexpected figure threshold.");
+                levels[level] = true;
+                check(densityAttack(80, level, level) == 40 && densityAttack(80, level + 7, level) == 60
+                      && densityAttack(80, level + 14, level) == 80, "Density did not ease the figure in.");
+            }
+        }
+        check(std::ranges::count(levels, true) >= 2, "Bass figures all enter together.");
+        check(anchors == 256 && (style >= legacyBassStyleCount ? joins == 0 : joins > 0 && joins <= 64),
+              "Unexpected bass anchor count or articulation.");
+        check(holds.size() == 2 && holds[0] < 128 && holds[1] >= 128, "Unexpected breakdown rate.");
+        if (style == 0)
+            breaths = holds;
+        check(holds == breaths, "Bass styles disagree on breakdowns.");
+    }
+    for (int style = 0; style < drumGrooveCount; ++style)
+    {
+        const auto drums = composeDrumGroove(preset, harmony, static_cast<DrumGroove>(style), true);
+        std::vector<int> returns;
+        for (const auto& note : drums.notes)
+        {
+            if (note.role == Role::anchor)
+                check(note.minimumDensity == 1, "Kick can drop out at reduced density.");
+            if (note.pitch == drumCrash)
+                returns.push_back(note.start / ticksPerBar - 1);
+        }
+        if (breaths.back() == 255)
+            returns.push_back(255);
+        check(returns == breaths, "Drums and bass disagree on returns.");
+    }
+}
+
 void checkRhythmPresets()
 {
     auto preset = ensemblePresets().front();
@@ -751,6 +849,28 @@ void checkRhythmPresets()
                     kicks.push_back(note.tick);
             }
         const auto together = std::ranges::count_if(bassTimes, [&](int tick) { return std::ranges::binary_search(kicks, tick); });
+        if (rhythm.bass == BassStyle::offbeat || rhythm.bass == BassStyle::rolling)
+        {
+            const bool rolling = rhythm.bass == BassStyle::rolling;
+            check(together == 0 && kicks.size() == bars * beatsPerBar, "Bass landed on the four-to-the-floor kick.");
+            for (int bar = 0; bar < bars; ++bar)
+            {
+                const int count = bar % 32 == 31 ? 1 : rolling ? 12 : 4;
+                check(std::ranges::count_if(bassTimes, [bar](int tick) { return tick / ticksPerBar == bar; }) == count,
+                      "Unexpected gap or extra pickup in beat bass.");
+            }
+            for (const auto& n : line)
+            {
+                const int offset = n.start % ticksPerBeat;
+                check((offset == 240 || (rolling && (offset == 120 || offset == 360)))
+                      && n.end < n.start - offset + ticksPerBeat, "Bass left its subdivision or crossed the kick.");
+                const int bar = n.start / ticksPerBar;
+                const auto chord = std::prev(std::ranges::upper_bound(score.chords, bar, {}, &ChordSpan::startBar));
+                check(n.pitch % 12 == (rolling ? preset.harmony.root : chord->chord.root), "Wrong bass root.");
+                check((performancePitch(n, { 0, 100, 0 }) >= 0) == (offset == 240), "Sparse controls lost the offbeat.");
+            }
+            continue;
+        }
         check(together > 0 && together < std::ssize(kicks) && together < std::ssize(bassTimes),
               "Rhythm preset needs both shared attacks and independent Bass and kick notes.");
         check(std::ranges::count(pitches, true) > 3 && std::ranges::count(voices, true) >= 5,
@@ -842,7 +962,10 @@ void checkChordPickups()
                 return hit.role == Role::leadIn && std::abs(note.start - hit.start) < 20;
             });
         }
-        check(runs > 0, "Bass never led into a chord change.");
+        if (rhythm.bass == BassStyle::offbeat || rhythm.bass == BassStyle::rolling)
+            check(runs == 0, "A lead-in interrupted the repeating bass pattern.");
+        else
+            check(runs > 0, "Bass never led into a chord change.");
     }
     check(shared > 0, "Bass and drums did not coordinate any pickups.");
 }
@@ -952,6 +1075,8 @@ int main()
         checkHiHatPulse();
         checkDrumContinuity();
         checkDrumPhrasing();
+        checkSpin();
+        checkSteadyGroove();
         checkRhythmPresets();
         checkChordPickups();
         checkDrumResponses();

@@ -24,6 +24,13 @@ std::span<const Scale> scales();
 PitchClasses scalePitchClasses(int root, const Scale& scale);
 bool containsPitch(PitchClasses pitchClasses, int pitch);
 
+enum class HarmonicCycle { free, two, four, eight, automatic };
+inline constexpr std::array cycleNames { "Free", "2 chords", "4 chords", "8 chords", "Auto" };
+inline constexpr int cycleEvolutionBand(int evolution) noexcept
+{
+    return evolution >= 75 ? 3 : evolution >= 50 ? 2 : evolution >= 25 ? 1 : 0;
+}
+
 struct HarmonySettings
 {
     int root = 2;
@@ -41,6 +48,8 @@ struct HarmonySettings
     bool strictScale = true;
     bool pedalPoint = false;
     bool harmonicArc = false;
+    HarmonicCycle cycle = HarmonicCycle::free;
+    int cycleBand = 0;
 };
 
 struct Chord

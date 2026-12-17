@@ -101,6 +101,23 @@ Choose a factory preset to start with its harmonic palette. Under **Tonal Centre
 
 Drag a dial or click its value to enter a number from 0 to 100. Double-click a dial's ring to reset it. On **Tension** and **Gravity**, this restores the preset value and shows the **Preset** indicator. Harmony changes take over at a bar boundary once ready.
 
+### Repeat a chord progression
+
+Choose **Cycle** beside the scale in the full editor. **Free** keeps the original unfolding harmony and is the default for existing projects. **2 chords**, **4 chords** and **8 chords** repeat a progression with four bars per chord. **Auto** chooses one of those lengths from the harmonic seed and can change it after several repeats.
+
+Try **Dorian Drift**, **4 chords**, **Evolution 50** and **64 BPM**. Each pass lasts one minute. The chords and voicings repeat for three passes. On the fourth, the ending changes. That new version repeats before an inner chord changes. Bass, Pulse and the other Orbitals keep their own rhythms.
+
+| Evolution | When the progression changes |
+| --- | --- |
+| 0–24 | Keep repeating the same chords |
+| 25–49 | After four passes |
+| 50–74 | After three passes |
+| 75–100 | After two passes |
+
+**Harmonic arc** brings back the opening progression at Resolution and holds the opening chord at the end. This can shorten a cycle. Changes to Cycle or the Evolution range prepare a new score at the current song position, so the result can change from the next available bar.
+
+[Compare fixed and evolving harmony in REAPER](../examples/Atomsphere-Harmonic-Cycle-AB.rpp). Press **T** on Foundation and replay from **3:37.5**. At **3:45**, A ends the progression on Dsus2 and B uses Am. At **6:30**, B changes the third chord. Both takes share Rolling bass, Spin, Drone and Drums to isolate the harmony.
+
 ### Create a variation with Genesis
 
 Enter a **Genesis seed** and click **Genesis** to choose variations for the current palette. Use the same seed and starting setup to repeat those choices. **Roll seed** supplies a different seed for the next Genesis and also changes the seed used by Journey. Genesis preserves MIDI routing and locked Orbitals. With an enabled Orbital locked, it also preserves the global macros.
@@ -111,7 +128,7 @@ Click a slot to access **Enabled**, **Solo** and **Lock variation**. Double-clic
 
 ![Orbital 4 set to Motif with Thematic enabled and Natural expression](interface/07-orbital-motif.png)
 
-- **Left** – Choose the generator and a variation, style or groove. Motif offers **Thematic** and Particles offers **Reply to Motif**. For Motif and Pulse the heading shows which take you are editing.
+- **Left** – Choose the generator and a variation, style or groove. Motif offers **Thematic**, Particles offers **Reply to Motif** and Pulse offers **Spin**. Bass and Drums share the **Steady groove** switch. For Motif and Pulse the heading shows which take you are editing.
 - **Output** – Set the channel, density, velocity trim and octave. For Drums, the panel replaces Octave with **Kit mapping** and **MIDI template**.
 - **Right** – Start with **Expression** or choose **CC settings**. Changing Orbitals keeps the same tab open.
 
@@ -146,6 +163,14 @@ Slots 7 and 8 start disabled in a fresh instance. You can assign any generator t
 
 Turn on **Thematic** for Motif to develop fragments and alternate endings across the performance. Turn on **Reply to Motif** for Particles to occasionally echo a Motif ending an octave higher and a little quieter. Unlocked Particles and Ethereal also soften around nearby Motif notes.
 
+### Spin a repeating Pulse figure
+
+Double-click Pulse, enable the Orbital and tick **Spin**. Start with **Classic** at 70% Density and Evolution below 60. A five-note pattern repeats in eighth notes. Its accent moves across the beat, and the pitches stay in the selected scale as the chords change. In D Dorian the first take plays D, A, E, F, A.
+
+**Regenerate** cycles through five, three and seven notes. **Straight** slows the grid to quarter notes, **Triplet** plays three notes over two beats and **Syncopated** spaces attacks by 3, 3 and 2 eighth notes. Raise Evolution to 60 or more to change the second note every eighth cycle. Reduce Density for a sparser version of the same figure. Journey adds and removes repeating steps as it unfolds.
+
+[Compare Classic and Spin in REAPER](../examples/Atomsphere-Pulse-Spin-AB.rpp). Play from **5:45**, then press **T** on the selected Pulse item and replay. Try **7:45** to hear the pattern carry the quieter bar at **7:56**. Both takes share seven backing tracks, including Dub Bounce with Steady groove.
+
 ### Shape expression
 
 Double-click an Orbital and open **Expression**. **Natural** sets a starting point for that part. **Reset** clears its expression. On pitched parts, Dynamics shapes velocity, Humanise varies touch and timing, Note length shortens selected releases, Swell moves CC11 and Aftertouch sends channel pressure. Drums have their own Dynamics, Humanise, Feel, Accent and Finesse controls.
@@ -170,6 +195,21 @@ Use the [Bass starter project](../templates/reaper/Atomsphere-Bass.rpp) for an e
 
 Bass plays a single note at a time, between MIDI notes 28 and 43 before octave transposition. **Dub** leaves room for sustained anchors and offbeat replies. **Trip-hop** adds laid-back passing and ghost notes. **Progressive** uses a repeating line with octave movement and pickups. **Dub Bounce** answers the late kick, and **Ambient Flow** groups eighth notes in a rolling 3+3+2 pattern.
 
+For a hypnotic bass line, choose either style directly in Bass or use its **Rhythm preset** to pair it with **Four on the Floor**. Both follow the host beat. Neither analyses the kick track. A short-release bass sound keeps the gaps clear.
+
+- **Offbeat** plays the current chord root halfway between each pair of kicks. Try 64 BPM and Density around 50%.
+- **Rolling** holds the key’s tonic while the chords move. Start at 40% Density for a short offbeat. Raise it to 60% to add a quiet sixteenth before each offbeat, then to 92% for another after it. Use Energy of at least 48 and Space of 60 or less to hear all three notes per beat.
+
+Both styles keep the same positions as Density changes. At Evolution 60 or more, the final note of a four-bar phrase can briefly move to the fifth. For host automation, **Beat bass** selects Offbeat or Rolling. Set it to **Use Bass style** to return to the existing Bass style and Variation controls.
+
+[Compare both lines in REAPER](../examples/Atomsphere-Beat-Bass-AB.rpp). Play from **6:52** and press **T** on the selected Bass item to switch takes. Around **7:00**, Offbeat follows the change from D to G and Rolling stays on D. Both takes share the same seven backing tracks at 64 BPM.
+
+For a more continuous rhythm, double-click Bass or Drums and tick **Steady groove** beside the Orbital heading. This switches all Bass and factory Drums together without changing your chosen styles. Imported drum loops keep their own phrasing. The setting defaults to off.
+
+Try lowering Density as the groove plays. At any nonzero Density, core kicks and bass anchors survive the Density control. Supporting notes enter individually at repeatable points. Each starts at roughly half strength and reaches full velocity over the next 14 Density points. For example, try Dub bass at 25%, 33%, 47% and 48% to hear the anchor, the first soft answer, its full attack and the next answer. Journey can still thin the arrangement. Bass occasionally connects two notes without MIDI overlap. Before a rare quieter bar the kit softens, then the bass holds through the bar.
+
+[Open the 15-minute Steady groove comparison](../examples/Atomsphere-Steady-Groove-AB.rpp). Both rhythm items are selected. Play from **5:45**, press **T** to switch both from A (Classic) to B (Steady groove), then replay. Listen for the pattern continuing at **5:56**. Try **7:45** to hear how B handles the quieter bar at **7:56**. The six backing parts are identical. ReaSynth provides a simple percussion sketch.
+
 Open **Rhythm presets** in the settings for Bass or Drums to apply a matched Bass and Drums pair. It uses the first enabled slot for each generator or enables its default slot if available. Unlock both parts before applying a preset, and check that both sends match their output channels.
 
 | Rhythm preset | Bass | Drums |
@@ -179,6 +219,8 @@ Open **Rhythm presets** in the settings for Bass or Drums to apply a matched Bas
 | Emergence | Progressive | Progressive Ambient. This preset also enables Journey at the current duration. |
 | Dub Bounce | Dub Bounce | Dub Ambient |
 | Ambient Flow | Ambient Flow | Progressive Ambient |
+| Offbeat | Offbeat | Four on the Floor |
+| Rolling | Rolling | Four on the Floor |
 
 ### Factory drums and kit mapping
 

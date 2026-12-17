@@ -109,6 +109,8 @@ void validate(const HarmonySettings& settings)
         throw std::invalid_argument("Use 20 to 240 BPM and 1 to 14,000 bars.");
     if (std::ranges::find(durations, settings.chordBars) == durations.end())
         throw std::invalid_argument("Chord length must be variable, or 1, 2, 4, 8, 16 or 32 bars.");
+    if (static_cast<std::size_t>(settings.cycle) >= cycleNames.size() || settings.cycleBand < 0 || settings.cycleBand > 3)
+        throw std::invalid_argument("Invalid harmonic cycle or evolution band.");
     if (settings.voices < 3 || settings.voices > 5 || settings.low < 0 || settings.high > 127 || settings.high < settings.low
         || settings.high - settings.low + 1 < settings.voices)
         throw std::invalid_argument("Use 3 to 5 voices and a MIDI range wide enough for those voices.");
@@ -214,7 +216,7 @@ struct Choice
 
 Choice chooseHarmony(const std::vector<Harmony>& catalogue, const std::vector<ChordSpan>& history,
                      const std::array<int, 12>& rootUses, const HarmonySettings& settings, int bar, Random& random,
-                     const ChordSpan* recall)
+                     const ChordSpan* recall, const ChordSpan* following = nullptr, const ChordSpan* replace = nullptr)
 {
     const auto* previous = history.empty() ? nullptr : &history.back();
     const auto* previousVoicing = previous == nullptr ? nullptr : &previous->voicing;
@@ -238,13 +240,28 @@ Choice chooseHarmony(const std::vector<Harmony>& catalogue, const std::vector<Ch
         if (startOnTonic && chord.root != settings.root)
             continue;
 
+        if (settings.cycle != HarmonicCycle::free && !recall
+            && ((previous && previous->chord == chord) || (following && following->chord == chord)
+                || (replace && replace->chord == chord)
+                || (previous && following && previous->chord.root == chord.root && following->chord.root == chord.root)))
+            continue;
+
         const Voicing* best = nullptr;
         int bestCost = std::numeric_limits<int>::max();
         for (const auto& candidate : harmony.voicings)
         {
-            if (previousVoicing != nullptr && candidate.notes == *previousVoicing)
+            if ((previousVoicing != nullptr && candidate.notes == *previousVoicing)
+                || (replace && candidate.notes == replace->voicing))
                 continue;
             int cost = voicingCost(candidate, previousVoicing, chord.root);
+            if (following)
+            {
+                const auto motion = measureVoiceMotion(candidate.notes, following->voicing);
+                if (candidate.notes == following->voicing || motion.largestLeap > 12)
+                    continue;
+                if (cost != std::numeric_limits<int>::max())
+                    cost += 4 * motion.semitones;
+            }
             if (cost != std::numeric_limits<int>::max() && recall && candidate.notes == recall->voicing)
                 cost += 24; // Prefer a fresh inversion when the voice leading is comparable.
             if (cost < bestCost)
@@ -309,6 +326,92 @@ Choice chooseHarmony(const std::vector<Harmony>& catalogue, const std::vector<Ch
         draw -= choice.weight;
     }
     throw std::logic_error("Harmony weights did not cover the random draw.");
+}
+
+// Write each slot once and replay its actual voicing. A substitution must
+// connect to both neighbours, including the wrap back to the first chord.
+void composeCycles(const HarmonySettings& settings, const std::vector<Harmony>& catalogue, Composition& score)
+{
+    Random random(settings.seed);
+    Random form(settings.seed ^ 0x4e319bcdu);
+    const bool automatic = settings.cycle == HarmonicCycle::automatic;
+    int size = automatic ? 2 << form.next(3) : 1 << static_cast<int>(settings.cycle);
+    const int length = settings.chordBars ? settings.chordBars : 4;
+    const int reprise = static_cast<int>(settings.bars * journeyPhaseEnds[2] + 0.5);
+    const int home = settings.bars - std::clamp(settings.bars / 8, 1, 24);
+    std::array<int, 12> rootUses{};
+    std::vector<ChordSpan> pattern, opening;
+    int position = 0, passes = 0, changes = 0, mutate = -1;
+    bool returning = false;
+    for (int bar = 0; bar < settings.bars;)
+    {
+        const bool ending = settings.harmonicArc && bar >= home && !score.chords.empty();
+        if (settings.harmonicArc && !returning && bar >= reprise && !score.chords.empty())
+        {
+            returning = true;
+            if (!opening.empty())
+                pattern = opening;
+            size = static_cast<int>(pattern.size());
+            position = 0;
+            mutate = -1;
+        }
+        int duration = std::min(length, settings.bars - bar);
+        if (settings.harmonicArc && !settings.chordBars)
+        {
+            const int boundary = ending ? settings.bars : returning ? home : reprise;
+            if (ending || boundary > bar)
+                duration = ending ? settings.bars - bar : std::min(duration, boundary - bar);
+        }
+
+        const bool writing = position == static_cast<int>(pattern.size());
+        ChordSpan span = ending ? score.chords.front() : writing ? ChordSpan{} : pattern[position];
+        if (!ending && (writing || position == mutate))
+        {
+            const auto* next = position + 1 == size ? &pattern.front() : writing ? nullptr : &pattern[position + 1];
+            const auto choice = chooseHarmony(catalogue, score.chords, rootUses, settings, bar, random, nullptr,
+                                              next, writing ? nullptr : &span);
+            if (choice.voicing)
+                span = { bar, duration, choice.harmony->chord, *choice.voicing };
+            else if (writing)
+                span = score.chords.back(); // A very narrow register may admit only one chord.
+            if (writing)
+                pattern.push_back(span);
+            else
+                pattern[position] = span;
+        }
+
+        // The arc may interrupt a cycle mid-phrase. Revoice a distant return.
+        if (!score.chords.empty() && measureVoiceMotion(score.chords.back().voicing, span.voicing).largestLeap > 12)
+        {
+            const auto choice = chooseHarmony(catalogue, score.chords, rootUses, settings, bar, random, &span);
+            span = choice.voicing ? ChordSpan { bar, duration, choice.harmony->chord, *choice.voicing } : score.chords.back();
+        }
+        span.startBar = bar;
+        span.bars = duration;
+        score.chords.push_back(span);
+        ++rootUses[span.chord.root];
+        bar += duration;
+        if (ending)
+            continue;
+        if (++position < size)
+            continue;
+        if (opening.empty())
+            opening = pattern;
+        position = 0;
+        mutate = -1;
+        if (returning || !settings.cycleBand || ++passes < 5 - settings.cycleBand)
+            continue;
+        passes = 0;
+        ++changes;
+        if (automatic && changes % 3 == 0)
+        {
+            // Keep the opening chord when starting a new phrase length.
+            size = size == 4 ? (form.next(2) ? 8 : 2) : 4;
+            pattern.resize(1);
+        }
+        else
+            mutate = size - 1 - (changes - 1) % (size - 1);
+    }
 }
 
 void addFoundation(const HarmonySettings& settings, Composition& composition)
@@ -420,6 +523,12 @@ Composition compose(const HarmonySettings& settings)
     Random random(settings.seed);
     Composition composition;
     composition.totalTicks = settings.bars * beatsPerBar * ticksPerBeat;
+    if (settings.cycle != HarmonicCycle::free)
+    {
+        composeCycles(settings, catalogue, composition);
+        addFoundation(settings, composition);
+        return composition;
+    }
     std::array<int, 12> rootUses{};
     const int reprise = static_cast<int>(settings.bars * journeyPhaseEnds[2] + 0.5);
     const int home = settings.bars - std::clamp(settings.bars / 8, 1, 24);
