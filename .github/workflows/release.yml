@@ -1,0 +1,45 @@
+name: Draft Windows VST3
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Version matching CMake (e.g. v0.1.0)
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  draft:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Check version and target
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ./scripts/package-windows.ps1 -Tag $env:TAG -CheckOnly
+          $tags = gh api "repos/$env:GITHUB_REPOSITORY/git/matching-refs/tags/$env:TAG" | ConvertFrom-Json
+          if ($LASTEXITCODE) { throw 'Cannot check tags' }
+          if ($env:GITHUB_EVENT_NAME -eq 'workflow_dispatch' -and $tags.ref -contains "refs/tags/$env:TAG") {
+            throw 'Tag already exists. Re-run the original tag workflow instead.'
+          }
+      - run: cmake --preset vst3 -A x64
+      - run: cmake --build --preset vst3 --parallel 2
+      - run: ctest --preset vst3
+      - run: ./scripts/package-windows.ps1 -Tag $env:TAG
+      - name: Create unpublished preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $zip = "build/Atomsphere-$($env:TAG.Substring(1))-Windows-x64.zip"
+          gh release create $env:TAG $zip "$zip.sha256" --draft --prerelease --target $env:GITHUB_SHA --title "Atomsphere $env:TAG - Windows preview" --notes-file docs/windows-preview.md

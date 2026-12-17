@@ -1,0 +1,12 @@
+Atomsphere for Windows x64 | VST3 preview
+
+1. Close your DAW and extract the ZIP. Copy the entire Atomsphere.vst3
+   folder into C:\Program Files\Common Files\VST3 or a VST3 folder your DAW scans.
+2. Start REAPER and rescan your plug-ins. Insert Atomsphere on a new track.
+3. Put an instrument such as ReaSynth on a second track. Send MIDI from
+   the Atomsphere track to it, with audio disabled on the send.
+4. Enable Generate in Atomsphere and press Play. Atomsphere generates MIDI.
+   The receiving instrument provides the sound.
+
+Manual https://github.com/DanDiplo/Atomsphere/blob/master/docs/user-manual.md
+Examples https://github.com/DanDiplo/Atomsphere#hear-it-first
