@@ -1,6 +1,22 @@
 {
-  "version": 6,
+  "version": 5,
   "configurePresets": [
+    {
+      "name": "core",
+      "displayName": "Standalone engine, CLI and tests",
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "BUILD_TESTING": "ON",
+        "ATOMSPHERE_BUILD_VST3": "OFF"
+      }
+    },
+    {
+      "name": "vst3",
+      "inherits": "core",
+      "displayName": "VST3, engine, CLI and tests",
+      "cacheVariables": { "ATOMSPHERE_BUILD_VST3": "ON" }
+    },
     {
       "name": "windows-x64",
       "displayName": "Visual Studio 2026 x64",
@@ -23,6 +39,8 @@
     }
   ],
   "buildPresets": [
+    { "name": "core", "configurePreset": "core", "configuration": "Release" },
+    { "name": "vst3", "configurePreset": "vst3", "configuration": "Release" },
     {
       "name": "windows-x64-release",
       "configurePreset": "windows-x64",
@@ -36,6 +54,14 @@
     }
   ],
   "testPresets": [
+    {
+      "name": "core",
+      "configurePreset": "core",
+      "configuration": "Release",
+      "output": { "outputOnFailure": true },
+      "execution": { "noTestsAction": "error" }
+    },
+    { "name": "vst3", "inherits": "core", "configurePreset": "vst3" },
     {
       "name": "windows-x64-core-release",
       "configurePreset": "windows-x64-core",

@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 4.2)
+cmake_minimum_required(VERSION 3.24)
 project(Atomsphere VERSION 0.1.0 LANGUAGES C CXX)
 
 add_library(atomsphere_core STATIC
@@ -38,6 +38,7 @@ if(NOT ATOMSPHERE_BUILD_VST3)
     return()
 endif()
 
+set_target_properties(atomsphere_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
 include(FetchContent)
 set(ATOMSPHERE_JUCE_ARCHIVE
     "https://codeload.github.com/juce-framework/JUCE/tar.gz/refs/tags/9.0.7"

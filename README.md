@@ -2,7 +2,7 @@
 
 Atomsphere is a generative MIDI plug-in for ambient music. Pick a key and a scale, then press play in your DAW. Atomsphere follows the tempo. Eight parts called **Orbitals** can play chords, drones, melodies, bass and drums together. Route each part to an instrument in your DAW to give it a sound.
 
-[User manual](docs/user-manual.md) · [Listening examples](docs/performance-guide.md) · [Windows build](#build-the-vst3-on-windows) · [Contributing](CONTRIBUTING.md)
+[User manual](docs/user-manual.md) · [Listening examples](docs/performance-guide.md) · [Linux and macOS](#build-on-linux-and-macos) · [Windows build](#build-the-vst3-on-windows) · [Contributing](CONTRIBUTING.md)
 
 ![Atomsphere playing High Cloud at 64 BPM. The Live view shows eight Orbitals, the Nucleus, the MIDI Field and a Journey timeline.](docs/interface/08-live.png)
 
@@ -36,6 +36,10 @@ In this example, try holding **F** through all three chords. Then try holding **
 - **Add a rhythm section.** Open Bass or Drums and try **Rhythm presets → After Hours**. [Route both parts](docs/user-manual.md#add-bass-and-drums) to instruments on their own tracks.
 - **Give it an ending.** Load [High Cloud · Waves](examples/High-Cloud-Waves.atomsphere) from **Universes → Open file…**, route all eight parts and start at 64 BPM. Listen for the returning theme around 9:49. [Explore Journey shapes](docs/user-manual.md#choose-a-journey-shape).
 - **Keep a take.** Save the setup as a Universe or use **Save MIDI capture** to export the notes and controllers you just heard, even if your DAW wasn’t recording. [Saving and capture](docs/user-manual.md#save-settings-and-export-midi).
+
+## Build on Linux and macOS
+
+See the [Linux and macOS contributor guide](CONTRIBUTING.md#build-and-test-on-linux-and-macos) to build the engine, CLI and tests without JUCE, or try the experimental VST3 build. Windows x64 with REAPER remains the officially tested setup.
 
 ## Build the VST3 on Windows
 

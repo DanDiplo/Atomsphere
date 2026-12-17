@@ -29,6 +29,48 @@ A few bars of MIDI, a small project or a screenshot can be enough. Remove person
 | Regression tests | [CTest executables](tests/unit/) |
 | Listening and routing fixtures | [Examples](examples/) and [REAPER templates](templates/reaper/) |
 
+## Build and test on Linux and macOS
+
+Windows x64 with REAPER is the officially tested setup. Linux and macOS contributions are welcome. [CI](.github/workflows/core.yml) builds the engine and CLI and runs four engine test suites on all three platforms. Plug-in builds and DAW playback on Linux and macOS are experimental.
+
+### Start with the engine
+
+Use CMake 3.24 or newer and a C++20 compiler. Check `cmake --version` after installation.
+
+- On Ubuntu 24.04, run `sudo apt install build-essential cmake`.
+- On macOS, install the Command Line Tools with `xcode-select --install` and install CMake, for example with `brew install cmake` if you use Homebrew.
+
+From the repository root, run these commands to build, test and generate a MIDI file without JUCE or a DAW.
+
+```sh
+cmake --preset core
+cmake --build --preset core --parallel
+ctest --preset core
+./build/core/atomsphere_cli ensemble --rhythm after-hours --bars 32 --bpm 64 --output build/core/after-hours.mid
+```
+
+The presets use the default CMake generator. With a multi-configuration generator such as Xcode, the executable is under `build/core/Release/`.
+
+### Try the VST3
+
+Review the [contribution terms](#before-starting-code-changes) first. CMake downloads JUCE 9.0.7 and verifies its checksum. On Ubuntu, install the additional development packages for JUCE.
+
+```sh
+sudo apt install pkg-config libasound2-dev libfontconfig1-dev libfreetype-dev \
+  libx11-dev libxcomposite-dev libxcursor-dev libxext-dev libxinerama-dev \
+  libxrandr-dev libxrender-dev libxi-dev
+```
+
+On either platform, run the following from the repository root. Use a graphical session for the editor tests.
+
+```sh
+cmake --preset vst3
+cmake --build --preset vst3 --parallel 2
+ctest --preset vst3
+```
+
+The bundle is at `build/vst3/Atomsphere_artefacts/Release/VST3/Atomsphere.vst3`. If you try it in a host, please include your OS, CPU architecture, compiler and host version in your report.
+
 ## Build and test on Windows
 
 Use the [Windows toolchain](README.md#build-the-vst3-on-windows) and run PowerShell from the repository root. The build script locates Visual Studio's CMake. For the commands below, make sure `cmake` and `ctest` are also on your PATH. Visual Studio's CMake installation contains both executables in `Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin`.
