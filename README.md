@@ -1,5 +1,7 @@
 # Atomsphere
 
+**[Download for Windows](https://github.com/DanDiplo/Atomsphere/releases/download/v0.1.0/Atomsphere-0.1.0-Windows-x64.zip)** · VST3 x64 · [v0.1.0 pre-release](https://github.com/DanDiplo/Atomsphere/releases/tag/v0.1.0)
+
 Atomsphere is a generative MIDI plug-in for ambient music. Pick a key and a scale, then press play in your DAW. Atomsphere follows the tempo. Eight parts called **Orbitals** can play chords, drones, melodies, bass and drums together. Route each part to an instrument in your DAW to give it a sound.
 
 [User manual](docs/user-manual.md) · [Listening examples](docs/performance-guide.md) · [Linux and macOS](#build-on-linux-and-macos) · [Windows build](#build-the-vst3-on-windows) · [Contributing](CONTRIBUTING.md)
@@ -18,7 +20,7 @@ Download three finished mixes by Dan Diplo. Atomsphere generated the MIDI for VP
 
 **With the VST3**, start with [the six-instrument REAPER project](templates/reaper/Atomsphere-M3.rpp). Windows x64 with REAPER is the tested setup. For another host, check [MIDI routing requirements](docs/user-manual.md#use-atomsphere-in-another-daw).
 
-1. [Build the plug-in](#build-the-vst3-on-windows) or use an existing bundle. Add its parent folder to REAPER’s VST scan paths and rescan.
+1. Extract the Windows ZIP and copy the entire `Atomsphere.vst3` folder to `C:\Program Files\Common Files\VST3` or another folder REAPER scans. Rescan for plug-ins in REAPER.
 2. Open the project, check that **Generate** is on and press **Play**. The six ReaSynth tracks supply the sound.
 3. Raise **Space** to thin the texture. Solo **Motif**, double-click its row and try **Expression → Natural**. Turn Solo off to hear how it sits with the other parts.
 
