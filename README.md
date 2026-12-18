@@ -64,9 +64,9 @@ Musicians can help by sharing a reproducible listening example, checking a routi
 
 ## Licensing
 
-**The proposed terms let musicians sell their music.** This includes recordings, exported MIDI, live performances and commissioned work, with no royalties or credit owed to Atomsphere. Selling the plug-in or engine, bundling it in commercial software or charging for access to a hosted generator would require separate written permission.
+**You can sell the music you make with Atomsphere.** This includes recordings, exported MIDI, live performances and commissioned work, with no royalties or credit owed to Atomsphere.
 
-The [source-available licence draft](docs/licence-draft.md) is under review. It does not yet grant permission to redistribute Atomsphere. Third-party components have their own terms.
+Copyright © 2026 Dan Booth. The [Atomsphere source-available licence](LICENSE.md) allows you to study, modify and share the software free of charge under its terms. Selling the plug-in or engine, bundling it in commercial software or charging for access to a hosted generator requires separate written permission. Third-party components have their own terms.
 
 - [JUCE 9.0.7](https://github.com/juce-framework/JUCE/blob/9.0.7/LICENSE.md) offers AGPLv3 and commercial licensing options. The [bundled VST3 SDK](https://github.com/juce-framework/JUCE/blob/9.0.7/modules/juce_audio_processors_headless/format_types/VST3_SDK/LICENSE.txt) uses the MIT licence.
 - [Inter](assets/fonts/Inter-OFL.txt) and [Space Grotesk](assets/fonts/SpaceGrotesk-OFL.txt) include their SIL Open Font Licences.

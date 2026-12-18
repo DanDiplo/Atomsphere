@@ -4,7 +4,7 @@ You can help by identifying a musical problem, trying a DAW setup, correcting th
 
 ## Before starting code changes
 
-Read the [proposed source-available terms](docs/licence-draft.md). The licence is still under review. If you plan to contribute code, discuss the contribution terms with the maintainer before submitting it.
+Read the [Atomsphere source-available licence](LICENSE.md). If you plan to contribute code, discuss the contribution terms with the maintainer before submitting it.
 
 For plug-in changes, check JUCE licence coverage with the maintainer before starting development. The [JUCE 9 agreement](https://juce.com/legal/juce-9-licence/) addresses product ownership and developer seats in sections 1.5–1.8. The standalone engine and CLI can be built without JUCE. Listening reports and manual corrections also need no JUCE build.
 

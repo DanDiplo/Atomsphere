@@ -1,6 +1,6 @@
 # Atomsphere source-available licence
 
-> **Draft for review.** This document grants no permissions until the copyright holder adopts it as the project licence. The text below describes the proposed terms.
+Copyright © 2026 Dan Booth
 
 ## 1. What this covers
 
@@ -18,13 +18,13 @@ This permission includes delivering music to clients and incorporating your musi
 
 ## 3. Sharing the Software
 
-You may share original or modified copies free of charge, subject to section 4. When sharing a copy, you must
+You may share original or modified copies free of charge, subject to sections 4 and 5. When sharing a copy, you must
 
 - include this licence and preserve copyright, attribution and applicable third-party notices,
 - identify modified versions, describe your changes and avoid implying endorsement by the original authors, and
 - pass on these terms for the Atomsphere code in your distribution.
 
-These conditions apply to copies of the Software. You do not need to include this licence with your music.
+For the official plug-in, share the complete release package with its notices intact. You do not need to include this licence with your music.
 
 ## 4. Selling the Software and providing paid access
 
@@ -38,7 +38,9 @@ For example, you may charge a client to compose a soundtrack with Atomsphere. Yo
 
 ## 5. Separate materials and dependencies
 
-Third-party materials retain their own licences. This licence grants no rights in JUCE, the VST3 SDK, fonts or other third-party components. You must comply with their applicable terms when building and distributing software that uses them. Nothing here requires a third-party component to be distributed, relicensed or made available in source form.
+Third-party materials retain their own licences. This licence grants no rights in JUCE, the VST3 SDK, fonts or other third-party components. The conditions in sections 3 and 4 apply only to the Atomsphere work. They neither restrict separate rights in third-party materials nor require those materials to be disclosed, licensed for modification or made available free of charge.
+
+You must comply with the applicable third-party terms. Permission to share an existing plug-in does not give you a JUCE developer licence. Before developing or distributing your own JUCE-based builds, ensure your use is covered by appropriate JUCE terms. The standalone engine and command-line tool can be built without JUCE.
 
 This licence covers the Software only. The repository's standalone example projects, pre-made music, artwork and documentation are outside its scope unless expressly designated otherwise.
 
