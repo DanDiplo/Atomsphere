@@ -2,7 +2,7 @@
 
 [Project overview](../README.md) · [Listening examples](performance-guide.md) · [Troubleshooting](#troubleshooting)
 
-Atomsphere generates ambient MIDI as your DAW plays. Its eight **Orbitals** can play sustained harmony, drones, melodies, rhythmic accents, bass and drums. They share the same harmonic palette, and you can route each one to a different instrument. The instruments supply the sound, envelopes and effects. Atomsphere follows the host tempo and phrases in 4/4.
+Atomsphere generates ambient MIDI as your DAW plays. Its nine **Orbitals** can play sustained harmony, drones, melodies, repeating figures, rhythmic accents, bass and drums. They share the same harmonic palette, and you can route each one to a different instrument. The instruments supply the sound, envelopes and effects. Atomsphere follows the host tempo and phrases in 4/4.
 
 ## Contents
 
@@ -46,7 +46,7 @@ You can also audition the [eight-minute Dorian Drift MIDI example](../examples/A
 
 Use **Live**, **Chords** and **Conductor** above the performance area to switch views. Changing views preserves the music, routing and MIDI assignments. **Live** is the default when you open the editor.
 
-![Live view with eight Orbital rows at left, the Nucleus in the middle and the MIDI Field at right](interface/08-live.png)
+![Live view with nine Orbital rows at left, the Nucleus in the middle and the MIDI Field at right](interface/08-live.png)
 
 This example uses [High Cloud · Waves](../examples/High-Cloud-Waves.atomsphere). Follow the coral Bass row across to lane 7 to see where its notes line up with the shorter drum hits in lane 8. The timeline below shows how far the piece has progressed through the Journey.
 
@@ -142,8 +142,11 @@ Click a slot to access **Enabled**, **Solo** and **Lock variation**. Double-clic
 | 6 | 6 | Ethereal | Slowly arriving high notes and occasional two-note voicings |
 | 7 | 7 | Bass | Optional monophonic bass line |
 | 8 | 8 | Drums | Optional percussion using a factory groove or imported MIDI loop |
+| 9 | 9 | Motion | Optional repeating figures that follow the chords |
 
-Slots 7 and 8 start disabled in a fresh instance. You can assign any generator to a slot and use the same generator in multiple slots. If any enabled Orbitals are soloed, only those Orbitals play.
+Slots 7, 8 and 9 start disabled in a fresh instance. You can assign any generator to a slot and use the same generator in multiple slots. If any enabled Orbitals are soloed, only those Orbitals play.
+
+Projects and Universes saved with eight Orbitals open with slot 9 switched off and keep their existing parts, routing and automation. If you already use Motion in another slot, it stays there.
 
 - **Density** controls how much of the selected part comes through.
 - **Octave** transposes the part in octaves. For drum pitches, use **Kit mapping**.
@@ -167,9 +170,9 @@ Turn on **Thematic** for Motif to develop fragments and alternate endings across
 
 ### Play evolving chords with Motion
 
-Double-click an unused slot, choose **Motion** under **Generator**, then turn on **Enabled**. Route the MIDI channel for that slot to a piano or plucked instrument. Motion follows the same chord voicings as Foundation even if you mute Foundation. Leave Foundation on for a sustained pad underneath.
+Double-click **Orbital 9** and turn on **Enabled**. Add a MIDI-only send from channel **9 → 1** to a piano or plucked instrument. To play a second Motion part, choose **Motion** under **Generator** in another slot. Motion follows the same chord voicings as Foundation even if you mute Foundation. Leave Foundation on for a sustained pad underneath.
 
-![Motion set to Constellation in Orbital 8, routed to MIDI channel 8](interface/09-motion.png)
+![Motion set to Constellation in Orbital 9, routed to MIDI channel 9](interface/09-motion.png)
 
 | Style | What to listen for |
 | --- | --- |
@@ -344,7 +347,7 @@ In **Orbital settings → CC settings**, enable **CC modulation**. Choose the **
 
 ## Add bass and drums
 
-Use the [Bass starter project](../templates/reaper/Atomsphere-Bass.rpp) for an existing **7 → 1** send, then enable **Orbital 7**. For drums, choose **Drums** in **Orbital 8**, enable it and create an **8 → 1** MIDI-only send to a drum instrument listening on channel 1. The [Conductor project](../templates/reaper/Atomsphere-Conductor.rpp) already has all eight sends. Replace its Drums track's ReaSynth with a drum kit. For straight playback, mute the **Conductor | MIDI controls** track.
+Use the [Bass starter project](../templates/reaper/Atomsphere-Bass.rpp) for an existing **7 → 1** send, then enable **Orbital 7**. For drums, choose **Drums** in **Orbital 8**, enable it and create an **8 → 1** MIDI-only send to a drum instrument listening on channel 1. The [Conductor project](../templates/reaper/Atomsphere-Conductor.rpp) already has sends for channels 1 to 8. Add a **9 → 1** send for Motion. Replace its Drums track's ReaSynth with a drum kit. For straight playback, mute the **Conductor | MIDI controls** track.
 
 ### Bass styles and rhythm presets
 
@@ -450,7 +453,7 @@ To hear the change, open the [Afterglow Director comparison](../examples/Atomsph
 
 Conductor turns incoming notes and CC messages into performance commands. Source them from a MIDI item, keyboard, pad controller or control surface.
 
-![Conductor before enabling it, with channel 16 selected and keyboard notes 60 to 67 assigned to the eight Orbitals](interface/09-conductor.png)
+![Conductor before enabling it, with channel 16 selected and keyboard notes 60 to 67 assigned to Orbitals 1 to 8](interface/09-conductor.png)
 
 1. Open **Conductor** and turn on **Conductor enabled**. The default input is channel 16. Choose **Omni** to accept all channels or select your controller's channel.
 2. For live input, select your device under **Input: MIDI** on the Atomsphere track, arm the track and turn on record monitoring. For a recorded control part, place the item on the Atomsphere track or send it there from a separate MIDI-only track. Keep the routing one-way to the instrument tracks.
@@ -465,6 +468,9 @@ Conductor turns incoming notes and CC messages into performance commands. Source
 | Regenerate unlocked Orbitals | 74 | 50 | Next bar |
 | Restart Journey | 75 | 51 | Immediate |
 | Mark MIDI capture | 76 | 52 | Immediate |
+| Toggle Orbital 9 | 77 | 53 | Immediate |
+
+Projects keep the assignments they were saved with. To add the Orbital 9 toggle to an older project, choose **Add** or load the factory profile again. Loading a factory profile replaces your current assignments.
 
 Both profiles map **CC1** to Energy, **CC11** to Space and **CC74** to Evolution. Move the physical control through the current value to pick it up. Panic releases Atomsphere's held notes and clears queued commands. Restart Journey starts the Journey clock at the current play position. Use the host transport to start playback.
 

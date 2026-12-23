@@ -26,8 +26,9 @@ struct Direction
 class MusicalDirector
 {
 public:
-    // Offline exports can include every generator. The plug-in fills the first eight slots.
+    // Offline exports can include every generator. The plug-in fills one part per slot.
     std::array<PartView, layerRoutes.size()> parts{};
+    static_assert(orbitalSlots <= layerRoutes.size());
     std::span<const ChordSpan> chords;
 
     Direction at(int tick, const PerformanceControls&, JourneyBlock atTick) noexcept;

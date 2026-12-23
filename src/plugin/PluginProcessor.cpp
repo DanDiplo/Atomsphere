@@ -110,41 +110,51 @@ juce::AudioProcessorValueTreeState::ParameterLayout makeParameters()
     for (int index = 0; index < kitGrooveEnd; ++index)
         (index < legacyDrumGrooveCount ? drumGrooves : drumRhythms).add(drumGrooveNames[index]);
 
+    // Existing hosts identify some automation by position. Hold back every
+    // parameter for a newer slot until the rest are in their original order.
+    std::vector<std::unique_ptr<juce::RangedAudioParameter>> later;
+    const auto place = [&](std::size_t slot, std::unique_ptr<juce::RangedAudioParameter> parameter) {
+        if (slot < originalSlots)
+            parameters.add(std::move(parameter));
+        else
+            later.push_back(std::move(parameter));
+    };
+    const auto version = [](std::size_t slot, int original) { return slot < originalSlots ? original : 22; };
     for (std::size_t slot = 0; slot < orbitalSlots; ++slot)
     {
         const bool populated = slot < defaultLayerCount;
         const int channel = static_cast<int>(slot + 1);
         const int type = slot < layerRoutes.size() ? static_cast<int>(slot) : static_cast<int>(Layer::drone);
         const auto prefix = "Orbital " + juce::String(static_cast<int>(slot + 1)) + " ";
-        const auto id = [slot](Setting setting) { return juce::ParameterID { parameterId(slot, setting), 1 }; };
-        parameters.add(std::make_unique<juce::AudioParameterBool>(id(Setting::enabled), prefix + "Enabled", populated));
-        parameters.add(std::make_unique<juce::AudioParameterChoice>(id(Setting::type), prefix + "Generator", types, type));
-        parameters.add(std::make_unique<juce::AudioParameterInt>(id(Setting::channel), prefix + "MIDI channel", 1, 16, channel));
-        parameters.add(std::make_unique<juce::AudioParameterBool>(id(Setting::solo), prefix + "Solo", false));
-        parameters.add(std::make_unique<juce::AudioParameterInt>(id(Setting::density), prefix + "Density", 0, 100, 100));
-        parameters.add(std::make_unique<juce::AudioParameterInt>(id(Setting::octave), prefix + "Octave", -2, 2, 0));
-        parameters.add(std::make_unique<juce::AudioParameterInt>(id(Setting::velocity), prefix + "Velocity trim", -24, 24, 0));
-        parameters.add(std::make_unique<juce::AudioParameterBool>(id(Setting::locked), prefix + "Lock variation", false));
-        parameters.add(std::make_unique<juce::AudioParameterChoice>(id(Setting::variation), prefix + "Variation", variations, 0));
-        parameters.add(std::make_unique<juce::AudioParameterBool>(id(Setting::ccEnabled), prefix + "CC modulation", false));
-        parameters.add(std::make_unique<juce::AudioParameterInt>(id(Setting::ccNumber), prefix + "CC number", 1, 119, 1));
-        parameters.add(std::make_unique<juce::AudioParameterInt>(id(Setting::ccMinimum), prefix + "CC low", 0, 127, 32));
-        parameters.add(std::make_unique<juce::AudioParameterInt>(id(Setting::ccMaximum), prefix + "CC high", 0, 127, 96));
-        parameters.add(std::make_unique<juce::AudioParameterInt>(id(Setting::ccPeriod), prefix + "CC period", 1, 128, 32));
-        parameters.add(std::make_unique<juce::AudioParameterChoice>(id(Setting::ccShape), prefix + "CC waveform", waveforms, 0));
-        parameters.add(std::make_unique<juce::AudioParameterChoice>(id(Setting::drumGroove), prefix + "Drum groove", drumGrooves, 0));
-        parameters.add(std::make_unique<juce::AudioParameterChoice>(id(Setting::drumRhythm), prefix + "Drum style", drumRhythms, 0));
+        const auto id = [slot, version](Setting setting) { return juce::ParameterID { parameterId(slot, setting), version(slot, 1) }; };
+        place(slot, std::make_unique<juce::AudioParameterBool>(id(Setting::enabled), prefix + "Enabled", populated));
+        place(slot, std::make_unique<juce::AudioParameterChoice>(id(Setting::type), prefix + "Generator", types, type));
+        place(slot, std::make_unique<juce::AudioParameterInt>(id(Setting::channel), prefix + "MIDI channel", 1, 16, channel));
+        place(slot, std::make_unique<juce::AudioParameterBool>(id(Setting::solo), prefix + "Solo", false));
+        place(slot, std::make_unique<juce::AudioParameterInt>(id(Setting::density), prefix + "Density", 0, 100, 100));
+        place(slot, std::make_unique<juce::AudioParameterInt>(id(Setting::octave), prefix + "Octave", -2, 2, 0));
+        place(slot, std::make_unique<juce::AudioParameterInt>(id(Setting::velocity), prefix + "Velocity trim", -24, 24, 0));
+        place(slot, std::make_unique<juce::AudioParameterBool>(id(Setting::locked), prefix + "Lock variation", false));
+        place(slot, std::make_unique<juce::AudioParameterChoice>(id(Setting::variation), prefix + "Variation", variations, 0));
+        place(slot, std::make_unique<juce::AudioParameterBool>(id(Setting::ccEnabled), prefix + "CC modulation", false));
+        place(slot, std::make_unique<juce::AudioParameterInt>(id(Setting::ccNumber), prefix + "CC number", 1, 119, 1));
+        place(slot, std::make_unique<juce::AudioParameterInt>(id(Setting::ccMinimum), prefix + "CC low", 0, 127, 32));
+        place(slot, std::make_unique<juce::AudioParameterInt>(id(Setting::ccMaximum), prefix + "CC high", 0, 127, 96));
+        place(slot, std::make_unique<juce::AudioParameterInt>(id(Setting::ccPeriod), prefix + "CC period", 1, 128, 32));
+        place(slot, std::make_unique<juce::AudioParameterChoice>(id(Setting::ccShape), prefix + "CC waveform", waveforms, 0));
+        place(slot, std::make_unique<juce::AudioParameterChoice>(id(Setting::drumGroove), prefix + "Drum groove", drumGrooves, 0));
+        place(slot, std::make_unique<juce::AudioParameterChoice>(id(Setting::drumRhythm), prefix + "Drum style", drumRhythms, 0));
         for (std::size_t voice = 0; voice < drumVoices.size() - 1; ++voice)
-            parameters.add(std::make_unique<juce::AudioParameterInt>(id(drumMappingSetting(voice)),
+            place(slot, std::make_unique<juce::AudioParameterInt>(id(drumMappingSetting(voice)),
                 prefix + drumVoices[voice].name + " MIDI note", -1, 127, drumVoices[voice].pitch));
-        parameters.add(std::make_unique<juce::AudioParameterChoice>(
-            juce::ParameterID { parameterId(slot, Setting::motifStyle), 4 }, prefix + "Motif style", motifStyles, 0));
-        parameters.add(std::make_unique<juce::AudioParameterChoice>(
-            juce::ParameterID { parameterId(slot, Setting::pulseStyle), 4 }, prefix + "Pulse style", pulseStyles, 0));
-        parameters.add(std::make_unique<juce::AudioParameterBool>(
-            juce::ParameterID { parameterId(slot, Setting::thematicMotif), 5 }, prefix + "Thematic Motif", false));
-        parameters.add(std::make_unique<juce::AudioParameterBool>(
-            juce::ParameterID { parameterId(slot, Setting::particleReplies), 6 }, prefix + "Reply to Motif", false));
+        place(slot, std::make_unique<juce::AudioParameterChoice>(
+            juce::ParameterID { parameterId(slot, Setting::motifStyle), version(slot, 4) }, prefix + "Motif style", motifStyles, 0));
+        place(slot, std::make_unique<juce::AudioParameterChoice>(
+            juce::ParameterID { parameterId(slot, Setting::pulseStyle), version(slot, 4) }, prefix + "Pulse style", pulseStyles, 0));
+        place(slot, std::make_unique<juce::AudioParameterBool>(
+            juce::ParameterID { parameterId(slot, Setting::thematicMotif), version(slot, 5) }, prefix + "Thematic Motif", false));
+        place(slot, std::make_unique<juce::AudioParameterBool>(
+            juce::ParameterID { parameterId(slot, Setting::particleReplies), version(slot, 6) }, prefix + "Reply to Motif", false));
     }
     parameters.add(std::make_unique<juce::AudioParameterBool>(
         juce::ParameterID { directorId, 7 }, "Musical Director", false));
@@ -156,24 +166,24 @@ juce::AudioProcessorValueTreeState::ParameterLayout makeParameters()
     for (std::size_t slot = 0; slot < orbitalSlots; ++slot)
     {
         const auto prefix = "Orbital " + juce::String(static_cast<int>(slot + 1)) + " ";
-        parameters.add(std::make_unique<juce::AudioParameterChoice>(
-            juce::ParameterID { parameterId(slot, Setting::bassStyle), 8 }, prefix + "Bass style", bassStyles, 0));
-        parameters.add(std::make_unique<juce::AudioParameterInt>(
-            juce::ParameterID { parameterId(slot, Setting::crash), 8 }, prefix + "Crash MIDI note", -1, 127, drumCrash));
+        place(slot, std::make_unique<juce::AudioParameterChoice>(
+            juce::ParameterID { parameterId(slot, Setting::bassStyle), version(slot, 8) }, prefix + "Bass style", bassStyles, 0));
+        place(slot, std::make_unique<juce::AudioParameterInt>(
+            juce::ParameterID { parameterId(slot, Setting::crash), version(slot, 8) }, prefix + "Crash MIDI note", -1, 127, drumCrash));
     }
     parameters.add(std::make_unique<juce::AudioParameterBool>(
         juce::ParameterID { arcId, 9 }, "Harmonic arc", false));
     for (std::size_t slot = 0; slot < orbitalSlots; ++slot)
         for (std::size_t i = 0; i < expressionSettings.size(); ++i)
-            parameters.add(std::make_unique<juce::AudioParameterInt>(
-                juce::ParameterID { parameterId(slot, expressionSettings[i]), 10 },
+            place(slot, std::make_unique<juce::AudioParameterInt>(
+                juce::ParameterID { parameterId(slot, expressionSettings[i]), version(slot, 10) },
                 "Orbital " + juce::String(static_cast<int>(slot + 1)) + " " + expressionNames[i], 0, 100, 0));
     for (std::size_t slot = 0; slot < orbitalSlots; ++slot)
         for (std::size_t i = 0; i < drumExpressionSettings.size(); ++i)
         {
             const auto setting = drumExpressionSettings[i];
-            parameters.add(std::make_unique<juce::AudioParameterInt>(
-                juce::ParameterID { parameterId(slot, setting), 11 },
+            place(slot, std::make_unique<juce::AudioParameterInt>(
+                juce::ParameterID { parameterId(slot, setting), version(slot, 11) },
                 "Orbital " + juce::String(static_cast<int>(slot + 1)) + " Drum " + drumExpressionNames[i],
                 setting == Setting::drumFeel ? -100 : 0, 100, 0));
         }
@@ -185,16 +195,16 @@ juce::AudioProcessorValueTreeState::ParameterLayout makeParameters()
     parameters.add(std::make_unique<juce::AudioParameterBool>(
         juce::ParameterID { steadyGrooveId, 13 }, "Steady groove", false));
     for (std::size_t slot = 0; slot < orbitalSlots; ++slot)
-        parameters.add(std::make_unique<juce::AudioParameterBool>(
-            juce::ParameterID { parameterId(slot, Setting::spin), 14 },
+        place(slot, std::make_unique<juce::AudioParameterBool>(
+            juce::ParameterID { parameterId(slot, Setting::spin), version(slot, 14) },
             "Orbital " + juce::String(static_cast<int>(slot + 1)) + " Pulse Spin", false));
     // Preserve the normalised values of existing Bass style automation.
     juce::StringArray beatStyles { "Use Bass style" };
     for (int i = legacyBassStyleCount; i < beatBassStyleEnd; ++i)
         beatStyles.add(bassStyleNames[i]);
     for (std::size_t slot = 0; slot < orbitalSlots; ++slot)
-        parameters.add(std::make_unique<juce::AudioParameterChoice>(
-            juce::ParameterID { parameterId(slot, Setting::beatBass), 15 },
+        place(slot, std::make_unique<juce::AudioParameterChoice>(
+            juce::ParameterID { parameterId(slot, Setting::beatBass), version(slot, 15) },
             "Orbital " + juce::String(static_cast<int>(slot + 1)) + " Beat bass", beatStyles, 0));
     juce::StringArray cycles;
     for (const auto* name : cycleNames)
@@ -202,31 +212,31 @@ juce::AudioProcessorValueTreeState::ParameterLayout makeParameters()
     parameters.add(std::make_unique<juce::AudioParameterChoice>(
         juce::ParameterID { cycleId, 16 }, "Harmonic cycle", cycles, 0));
     for (std::size_t slot = 0; slot < orbitalSlots; ++slot)
-        parameters.add(std::make_unique<juce::AudioParameterBool>(
-            juce::ParameterID { parameterId(slot, Setting::suspensions), 17 },
+        place(slot, std::make_unique<juce::AudioParameterBool>(
+            juce::ParameterID { parameterId(slot, Setting::suspensions), version(slot, 17) },
             "Orbital " + juce::String(static_cast<int>(slot + 1)) + " Foundation suspensions", false));
     juce::StringArray motionStyles;
     for (const auto* name : motionStyleNames)
         motionStyles.add(name);
     for (std::size_t slot = 0; slot < orbitalSlots; ++slot)
-        parameters.add(std::make_unique<juce::AudioParameterChoice>(
-            juce::ParameterID { parameterId(slot, Setting::motionStyle), 18 },
+        place(slot, std::make_unique<juce::AudioParameterChoice>(
+            juce::ParameterID { parameterId(slot, Setting::motionStyle), version(slot, 18) },
             "Orbital " + juce::String(static_cast<int>(slot + 1)) + " Motion style", motionStyles, 0));
     juce::StringArray motionRates;
     for (const auto* name : motionRateNames)
         motionRates.add(name);
     for (std::size_t slot = 0; slot < orbitalSlots; ++slot)
-        parameters.add(std::make_unique<juce::AudioParameterChoice>(
-            juce::ParameterID { parameterId(slot, Setting::motionRate), 19 },
+        place(slot, std::make_unique<juce::AudioParameterChoice>(
+            juce::ParameterID { parameterId(slot, Setting::motionRate), version(slot, 19) },
             "Orbital " + juce::String(static_cast<int>(slot + 1)) + " Motion rate", motionRates, 0));
     // New styles have their own switches. The lists above keep their ranges.
     for (std::size_t slot = 0; slot < orbitalSlots; ++slot)
     {
         const auto prefix = "Orbital " + juce::String(static_cast<int>(slot + 1));
-        parameters.add(std::make_unique<juce::AudioParameterBool>(
-            juce::ParameterID { parameterId(slot, Setting::answerBass), 20 }, prefix + " Answer bass", false));
-        parameters.add(std::make_unique<juce::AudioParameterBool>(
-            juce::ParameterID { parameterId(slot, Setting::handPercussion), 20 }, prefix + " Hand percussion", false));
+        place(slot, std::make_unique<juce::AudioParameterBool>(
+            juce::ParameterID { parameterId(slot, Setting::answerBass), version(slot, 20) }, prefix + " Answer bass", false));
+        place(slot, std::make_unique<juce::AudioParameterBool>(
+            juce::ParameterID { parameterId(slot, Setting::handPercussion), version(slot, 20) }, prefix + " Hand percussion", false));
     }
     juce::StringArray droneStyles, etherealStyles;
     for (const auto* name : droneStyleNames)
@@ -236,11 +246,12 @@ juce::AudioProcessorValueTreeState::ParameterLayout makeParameters()
     for (std::size_t slot = 0; slot < orbitalSlots; ++slot)
     {
         const auto prefix = "Orbital " + juce::String(static_cast<int>(slot + 1));
-        parameters.add(std::make_unique<juce::AudioParameterChoice>(
-            juce::ParameterID { parameterId(slot, Setting::droneStyle), 21 }, prefix + " Drone style", droneStyles, 0));
-        parameters.add(std::make_unique<juce::AudioParameterChoice>(
-            juce::ParameterID { parameterId(slot, Setting::etherealStyle), 21 }, prefix + " Ethereal style", etherealStyles, 0));
+        place(slot, std::make_unique<juce::AudioParameterChoice>(
+            juce::ParameterID { parameterId(slot, Setting::droneStyle), version(slot, 21) }, prefix + " Drone style", droneStyles, 0));
+        place(slot, std::make_unique<juce::AudioParameterChoice>(
+            juce::ParameterID { parameterId(slot, Setting::etherealStyle), version(slot, 21) }, prefix + " Ethereal style", etherealStyles, 0));
     }
+    parameters.add(later.begin(), later.end());
     return parameters;
 }
 
@@ -1104,6 +1115,14 @@ public:
                 restoreDefaultIfMissing(arcId, 0);
                 restoreDefaultIfMissing(cycleId, 0);
                 restoreDefaultIfMissing(journeyShapeId, 0);
+                // An older project knows nothing about the newer slots.
+                for (std::size_t slot = originalSlots; slot < orbitalSlots; ++slot)
+                    for (std::size_t setting = 0; setting < slotSettings; ++setting)
+                    {
+                        const auto id = parameterId(slot, static_cast<Setting>(setting));
+                        const auto* parameter = state.getParameter(id);
+                        restoreDefaultIfMissing(id, juce::roundToInt(parameter->convertFrom0to1(parameter->getDefaultValue())));
+                    }
                 for (std::size_t slot = 0; slot < orbitalSlots; ++slot)
                 {
                     restoreDefaultIfMissing(parameterId(slot, Setting::crash), drumCrash);

@@ -44,7 +44,7 @@ Target approximately 1100 × 790 logical pixels initially; make the editor resiz
 1. **Header:** branding, preset selector, open/save Universe, generation state.
 2. **Musical context:** available key, scale, chord, tempo, evolution and seed. Retain precise seed entry and roll action; remove unnecessary increment/decrement buttons if equivalent access remains.
 3. **Performance macros:** large rotary controls with visible values, starting with existing Energy, Space and Evolution. Additional macros only if supported.
-4. **Orbitals:** eight slots with clear selection and active/inactive state.
+4. **Orbitals:** nine slots with clear selection and active/inactive state.
 5. **Nucleus:** large animated representation of musical activity.
 6. **MIDI Field:** wide rolling MIDI history.
 7. **Footer:** capture duration/export, Journey mode and duration, settings, reduced motion and available panic control.

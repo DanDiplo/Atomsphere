@@ -1,4 +1,5 @@
 #include "plugin/OrbitalParameters.h"
+#include "plugin/ConductorState.h"
 #include "plugin/UniverseBrowser.h"
 #include "core/MidiFile.h"
 #include <chrono>
@@ -396,10 +397,11 @@ void testJourneyRender(atomsphere::JourneyShape shape, int palette = 6, int bpm 
     score.layers[7] = composeDrumGroove(preset, harmony, DrumGroove::dubAmbient, steady);
     EnsembleExport options { true, true, 84291, true, true, JourneyShape::classic, true, naturalDrums(DrumGroove::dubAmbient) };
     options.shape = shape;
+    options.includeMotion = true;
     const auto bytes = encodeEnsembleMidi(score, { 67, 30, 70 }, bpm, options);
     juce::MemoryInputStream stream(bytes.data(), bytes.size(), false);
     juce::MidiFile midi;
-    check(midi.readFrom(stream) && midi.getNumTracks() == 9, "Cannot read expressive MIDI export.");
+    check(midi.readFrom(stream) && midi.getNumTracks() == 10, "Cannot read expressive MIDI export.");
     using Event = std::array<int, 4>;
     const auto event = [](int tick, const juce::MidiMessage& m) {
         const auto* data = m.getRawData();
@@ -946,6 +948,96 @@ void testMotionUniverse()
     check(motionTakeMenu(*reopened).getText().endsWith("Descending"), "Reopening lost the named Motion take.");
 }
 
+void testMotionSlot()
+{
+    using namespace atomsphere;
+    constexpr std::size_t slot = 8;
+    std::unique_ptr<juce::AudioProcessor> processor(createPluginFilter());
+    const auto value = [&](Setting setting) {
+        auto& p = parameter(*processor, parameterId(slot, setting));
+        return static_cast<int>(p.convertFrom0to1(p.getValue()));
+    };
+    check(value(Setting::enabled) == 0 && value(Setting::type) == static_cast<int>(Layer::motion) && value(Setting::channel) == 9,
+          "Slot 9 should start with Motion on channel 9, switched off.");
+    // Every new parameter follows the ones which existing projects already use.
+    const auto& all = processor->getParameters();
+    const int first = all.size() - static_cast<int>(slotSettings);
+    for (int i = 0; i < all.size(); ++i)
+        check(dynamic_cast<juce::RangedAudioParameter&>(*all[i]).getParameterID().startsWith("orbital9") == (i >= first),
+              "Slot 9 moved an existing host parameter.");
+    {
+        auto editor = openEditor(*processor);
+        button(*editor, "Orbital 09, Motion, Ch 9, Off").onClick();
+        check(button(*editor, "Orbital 09, Motion, Ch 9, Off").getToggleState(), "Slot 9 cannot be selected.");
+        editor->setSize(1100, 790);
+        const auto set = [&](Setting key, int choice) {
+            auto& p = parameter(*processor, parameterId(slot, key));
+            p.setValueNotifyingHost(p.convertTo0to1(static_cast<float>(choice)));
+        };
+        set(Setting::enabled, 1);
+        set(Setting::motionStyle, static_cast<int>(MotionStyle::constellation));
+        set(Setting::motionRate, static_cast<int>(MotionRate::triplet));
+        doubleClick(button(*editor, "Orbital 07, Bass, Ch 7, Off"));
+        button(*editor, "Live").onClick();
+        button(*editor, "Orbital 09, Motion, Ch 9").onClick();
+        check(motionTakeMenu(*editor).isVisible(), "Slot 9 lost its Motion controls.");
+        saveLayout(*editor, "motion-slot");
+    }
+
+    juce::MemoryBlock current;
+    processor->getStateInformation(current);
+    auto project = juce::AudioProcessor::getXmlFromBinary(current.getData(), static_cast<int>(current.getSize()));
+    check(project != nullptr, "Cannot read the project.");
+    std::vector<std::pair<juce::RangedAudioParameter*, float>> defaults;
+    for (std::size_t setting = 0; setting < slotSettings; ++setting)
+    {
+        const auto id = parameterId(slot, static_cast<Setting>(setting));
+        project->removeChildElement(project->getChildByAttribute("id", id), true);
+        defaults.emplace_back(&parameter(*processor, id), parameter(*processor, id).getDefaultValue());
+    }
+    const auto example = juce::File(__FILE__).getSiblingFile("../../examples/High-Cloud-Waves.atomsphere").loadFileAsString();
+    check(!example.contains("orbital9"), "The example must stay an eight-slot Universe.");
+    project->deleteAllChildElementsWithTagName("UniverseComparison");
+    project->createNewChildElement("UniverseComparison")->addTextElement(example);
+    juce::MemoryBlock old;
+    juce::AudioProcessor::copyXmlToBinary(*project, old);
+    const auto dirty = [&] {
+        for (auto& [p, original] : defaults)
+            p->setValueNotifyingHost(original > 0.5f ? 0.0f : 1.0f);
+    };
+    const auto reset = [&] {
+        return std::ranges::all_of(defaults, [](const auto& item) { return std::abs(item.first->getValue() - item.second) < 1.0e-5f; });
+    };
+    dirty();
+    processor->setStateInformation(old.getData(), static_cast<int>(old.getSize()));
+    check(reset(), "An older project inherited settings in slot 9.");
+    auto editor = openEditor(*processor);
+    dirty();
+    button(*editor, "B").onClick();
+    check(reset(), "An older Universe inherited settings in slot 9.");
+
+    // The factory notes already in use keep their jobs.
+    for (const bool pads : { false, true })
+    {
+        const auto profile = factoryControls(pads);
+        const int base = pads ? 36 : 60;
+        const auto target = [&](int note) {
+            const auto entries = profile.entries();
+            const auto it = std::ranges::find_if(entries, [&](const auto& m) { return m.type == MidiControlType::note && m.number == note; });
+            check(it != entries.end(), "Missing factory control.");
+            return it->target;
+        };
+        check(target(base) == ControlTarget { Control::enabled, 0 } && target(base + 7) == ControlTarget { Control::enabled, 7 }
+              && target(base + 8) == ControlTarget { Control::build } && target(base + 16) == ControlTarget { Control::markCapture }
+              && target(base + 17) == ControlTarget { Control::enabled, 8 }, "A factory Conductor note moved.");
+    }
+
+    Tonality largest { static_cast<int>(ensemblePresets().size()) - 1, 11, static_cast<int>(scales().size()) - 1, 100, 100,
+                       maxBars, static_cast<HarmonicCycle>(cycleNames.size() - 1), 3 };
+    largest.rates.fill(static_cast<MotionRate>(motionRateNames.size() - 1));
+    check(largest.customKey() > 0 && Tonality::fromCustomKey(largest.customKey()) == largest, "Nine Motion rates overflow the score key.");
+}
+
 void testComparison()
 {
     std::unique_ptr<juce::AudioProcessor> processor(createPluginFilter());
@@ -1107,6 +1199,7 @@ int main()
         testOrbitalSettings();
         std::cout << "PASS: Orbital settings layouts, generator tools, channel sharing and CC11 priority.\n";
         testMotionUniverse();
+        testMotionSlot();
         testComparison();
         testExpressionPlayback();
         if (juce::SystemStats::getEnvironmentVariable("ATOMSPHERE_PROFILE", "") == "1")

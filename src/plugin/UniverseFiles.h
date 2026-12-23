@@ -88,9 +88,9 @@ inline bool decodeUniverse(juce::AudioProcessorValueTreeState& state, DrumTempla
     };
     for (const auto* id : { tensionId, gravityId, directorId, steadyGrooveId, arcId, cycleId, journeyShapeId })
         restoreDefaultIfMissing(state.getParameter(id));
-    // Older Universe files omit newer styles and kit settings.
+    // Older Universe files omit newer styles and kit settings, and the whole of slot 9.
     for (std::size_t slot = 0; slot < orbitalSlots; ++slot)
-        for (std::size_t setting = static_cast<std::size_t>(Setting::drumRhythm); setting < slotSettings; ++setting)
+        for (std::size_t setting = slot < originalSlots ? static_cast<std::size_t>(Setting::drumRhythm) : 0; setting < slotSettings; ++setting)
             restoreDefaultIfMissing(state.getParameter(parameterId(slot, static_cast<Setting>(setting))));
 
     for (const auto& [parameter, value] : changes)

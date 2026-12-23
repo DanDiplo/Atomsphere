@@ -7,7 +7,7 @@ namespace atomsphere
 inline constexpr int ticksPerBar = ticksPerBeat * beatsPerBar;
 
 enum class Layer : std::size_t { foundation, drone, particles, motif, pulse, ethereal, bass, drums, motion };
-inline constexpr std::size_t orbitalSlots = 8;
+inline constexpr std::size_t orbitalSlots = 9;
 inline constexpr int orbitalVariations = 3;
 enum class MotifStyle { classic, shortPhrases, longPhrases, callAndResponse };
 enum class MotionRate { normal, half, twice, triplet, dotted };

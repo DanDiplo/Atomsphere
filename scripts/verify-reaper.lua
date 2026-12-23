@@ -176,7 +176,7 @@ local function setup()
     assert(r.TrackFX_GetParamNormalized(source, generator, parameter("Orbital 3 Reply to Motif")) == 1,
         "Particle replies did not survive reload")
     for name, value in pairs({ ["Orbital 8 Enabled"] = 1, ["Orbital 8 Generator"] = 1,
-                               ["Orbital 8 Motion style"] = 1, ["Orbital 8 Motion rate"] = 0.75,
+                               ["Orbital 8 Motion style"] = 0.9, ["Orbital 8 Motion rate"] = 0.75,
                                ["Orbital 8 MIDI channel"] = 11 / 15, ["Orbital 8 Density"] = 0.63,
                                ["Orbital 8 Lock variation"] = 1, ["Orbital 8 CC waveform"] = 0.75,
                                ["Orbital 8 Drum groove"] = 6 / 7, ["Orbital 8 Drum style"] = 2 / 3,

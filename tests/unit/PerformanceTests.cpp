@@ -132,8 +132,8 @@ void testCapture()
     add(100, captureTempo | (500'000u << 8));
     add(100, captureMessage(captureMeter, 5, 2));
     add(170, captureMarker);
-    add(200, captureMessage(0x94, 84, 60, 2));
-    add(201, captureMessage(0xb4, 11, 109, 2) | captureSwellFlag);
+    add(200, captureMessage(0x94, 84, 60, 8));
+    add(201, captureMessage(0xb4, 11, 109, 8) | captureSwellFlag);
     take.endTick = at(330);
     take.endMicros = 330'000'000;
     const auto encoded = encodeCapturedMidi(take, 5);
@@ -143,6 +143,7 @@ void testCapture()
           "Aftertouch must use two bytes and finish at zero.");
     check(hasBytes(encoded, { 0xb1, 11, 73 }) && hasBytes(encoded, { 0x81, 48, 0 }), "Capture lost emitted controller or note-off.");
     check(hasBytes(encoded, { 0x94, 84, 60 }) && hasBytes(encoded, { 0x84, 84, 0 }), "Export did not close the final held note.");
+    check(hasBytes(encoded, { 'O', 'r', 'b', 'i', 't', 'a', 'l', ' ', '9' }), "Capture lost the ninth Orbital.");
     check(hasBytes(encoded, { 0xb4, 11, 109 }) && hasBytes(encoded, { 0xb4, 11, 127 }) && !hasBytes(encoded, { 0xb1, 11, 127 }),
           "Only generated CC11 swells should reset at the end of a clip.");
     check(hasBytes(encoded, { 0xff, 0x51, 3, 0x0f, 0x42, 0x40 })

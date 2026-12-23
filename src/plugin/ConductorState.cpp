@@ -30,8 +30,12 @@ ConductorProfile factoryControls(bool pads)
     ConductorProfile result;
     result.name = pads ? "Pads" : "Keyboard";
     int note = pads ? 36 : 60;
-    for (int slot = 0; slot < static_cast<int>(orbitalSlots); ++slot)
-        result.mappings[result.size++] = { MidiControlType::note, 0, note++, { Control::enabled, slot }, ControlBehaviour::toggle, 0, 1 };
+    const auto toggleSlots = [&](std::size_t first, std::size_t last) {
+        for (; first < last; ++first)
+            result.mappings[result.size++] = { MidiControlType::note, 0, note++, { Control::enabled, static_cast<int>(first) },
+                                               ControlBehaviour::toggle, 0, 1 };
+    };
+    toggleSlots(0, originalSlots);
     constexpr std::array commands { Control::build, Control::breakdown, Control::bloom, Control::dissolve,
                                     Control::panic, Control::genesis, Control::regenerateAll, Control::restartJourney,
                                     Control::markCapture };
@@ -41,6 +45,7 @@ ConductorProfile factoryControls(bool pads)
             ? ControlTiming::immediate : ControlTiming::bar;
         result.mappings[result.size++] = { MidiControlType::note, 0, note++, { command }, ControlBehaviour::trigger, 0, 1, timing };
     }
+    toggleSlots(originalSlots, orbitalSlots); // After the commands, so their notes don't move.
     constexpr std::array faders { std::pair { 1, Control::energy }, std::pair { 11, Control::space }, std::pair { 74, Control::evolution } };
     for (const auto [number, target] : faders)
     {

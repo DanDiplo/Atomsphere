@@ -20,6 +20,8 @@ inline constexpr std::array expressionNames { "Dynamics", "Humanise", "Note leng
 inline constexpr std::array drumExpressionSettings { Setting::drumDynamics, Setting::drumHumanise, Setting::drumFeel,
                                                      Setting::drumAccent, Setting::drumFinesse };
 inline constexpr std::array drumExpressionNames { "Dynamics", "Humanise", "Feel", "Accent", "Finesse" };
+// Projects saved before Motion had its own slot contain these eight.
+inline constexpr std::size_t originalSlots = 8;
 inline constexpr auto slotSettings = static_cast<std::size_t>(Setting::count);
 inline constexpr auto rootOverrideId = "rootOverride";
 inline constexpr auto scaleOverrideId = "scaleOverride";
@@ -59,8 +61,9 @@ struct Tonality
         const std::int64_t harmony = (((preset * 12 + root) * static_cast<int>(scales().size()) + scale) * 101 + tension) * 101 + gravity;
         const auto key = harmony * (maxBars + 1) + arcBars;
         auto encoded = (key * static_cast<int>(cycleNames.size()) + static_cast<int>(cycle)) * 4 + cycleBand;
-        // Eight base-five digits fit alongside the harmony in the worker key.
-        static_assert(orbitalSlots == 8 && motionRateNames.size() == 5);
+        // Nine base-five digits still fit alongside the harmony in the worker key.
+        // With the eight factory palettes, a tenth would overflow it.
+        static_assert(orbitalSlots == 9 && motionRateNames.size() == 5);
         for (auto rate : rates)
             encoded = encoded * 5 + static_cast<int>(rate);
         return encoded;
