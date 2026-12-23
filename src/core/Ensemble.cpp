@@ -4,6 +4,7 @@
 #include "core/JourneyForm.h"
 
 #include <algorithm>
+#include <bit>
 #include <cmath>
 #include <cstdlib>
 #include <limits>
@@ -679,6 +680,237 @@ std::vector<PerformanceNote> etherealNotes(const Preset& preset, const Compositi
     return notes;
 }
 
+PitchClasses classOf(int pitch) { return static_cast<PitchClasses>(1u << ((pitch + 12) % 12)); }
+
+// Two long voices take turns. Each enters before the other leaves, so the
+// weight moves between root and fifth without a gap or a repeated attack.
+std::vector<PerformanceNote> tideDrone(const Preset& preset, const Composition& harmony, int take)
+{
+    const auto& route = layerRoutes[static_cast<std::size_t>(Layer::drone)];
+    const auto scale = scalePitchClasses(preset.harmony.root, preset.harmony.scale);
+    constexpr std::array spacing { 8, 12, 16 };
+    constexpr std::array overlap { 4, 4, 6 };
+    Random random(preset.harmony.seed ^ 0x5d1c93b7u ^ (0x9e3779b9u * take));
+    const auto home = classOf(preset.harmony.root);
+    const int tonic = nearestPitch(41, route.low, route.high, home, home);
+    // Use the fourth in scales without a fifth. Whole-tone has neither, so take its raised fifth.
+    int companion = tonic + (containsPitch(scale, tonic + 7) ? 7 : containsPitch(scale, tonic + 5) ? 5 : 8);
+    if (take == 2 && companion - 12 >= route.low)
+        companion -= 12; // The third take leans down instead of up.
+    const int bars = harmony.totalTicks / ticksPerBar;
+    std::vector<PerformanceNote> notes;
+    for (int bar = 0, turn = 0; bar < bars; bar += spacing[take], ++turn)
+    {
+        const bool away = turn % 2 != 0;
+        const int end = std::min(bars, bar + spacing[take] + overlap[take]);
+        PerformanceNote note { bar * ticksPerBar, end * ticksPerBar, away ? companion : tonic,
+                               (away ? 37 : 41) + static_cast<int>(random.next(7)) };
+        if (turn % 4 == 3 && tonic + 12 <= route.high)
+        {
+            note.evolvedPitch = tonic + 12;
+            note.evolutionThreshold = 50 + static_cast<int>(random.next(20));
+        }
+        notes.push_back(note);
+    }
+    return notes;
+}
+
+// Hold one bass note through several chords, then move at a chord change to
+// the scale tone which belongs to most of the chords ahead. Return home often.
+std::vector<PerformanceNote> shiftingPedal(const Preset& preset, const Composition& harmony, int take)
+{
+    const auto& route = layerRoutes[static_cast<std::size_t>(Layer::drone)];
+    const auto scale = scalePitchClasses(preset.harmony.root, preset.harmony.scale);
+    constexpr std::array shortest { 16, 8, 24 };
+    Random random(preset.harmony.seed ^ 0x7a31c40du ^ (0x9e3779b9u * take));
+    const int bars = harmony.totalTicks / ticksPerBar;
+    std::vector<PerformanceNote> notes;
+    int previous = -1;
+    for (int bar = 0, section = 0; bar < bars; ++section)
+    {
+        const auto change = std::ranges::lower_bound(harmony.chords, bar + shortest[take], {}, &ChordSpan::startBar);
+        const int end = change == harmony.chords.end() ? bars : change->startBar;
+        int pitch = -1, best = -1;
+        // One octave, with room above for the reinforcement.
+        for (int candidate = route.low; candidate < route.low + 12; ++candidate)
+        {
+            const int degree = (candidate - preset.harmony.root + 24) % 12;
+            if (!containsPitch(scale, candidate) || (section % 4 == 0 && degree != 0) || (section % 4 != 0 && candidate == previous))
+                continue;
+            int fit = degree == 7 || degree == 5 ? 1 : 0;
+            for (int b = bar; b < end; ++b)
+                fit += 2 * containsPitch(chordAt(harmony.chords, b).pitchClasses, candidate);
+            if (fit > best)
+            {
+                best = fit;
+                pitch = candidate;
+            }
+        }
+        const int start = bar * ticksPerBar;
+        bar = end;
+        if (pitch == previous && !notes.empty())
+        {
+            // Coming home from home needs no new attack.
+            for (auto& note : notes)
+                if (note.end == start)
+                    note.end = end * ticksPerBar;
+            continue;
+        }
+        notes.push_back({ start, end * ticksPerBar, pitch, 41 + static_cast<int>(random.next(8)) });
+        if (end * ticksPerBar - start > 4 * ticksPerBar)
+        {
+            const int upper = containsPitch(scale, pitch + 7) ? pitch + 7 : pitch + 12 <= route.high ? pitch + 12 : -1;
+            if (upper >= 0)
+            {
+                PerformanceNote support { start + 2 * ticksPerBar, end * ticksPerBar, upper, 34, 48, 67 };
+                support.minimumEvolution = 40;
+                notes.push_back(support);
+            }
+        }
+        previous = pitch;
+    }
+    return notes;
+}
+
+PitchClasses sharedTones(const Composition& harmony, int bar, int end, PitchClasses scale)
+{
+    auto result = scale;
+    for (int b = bar; b < end; ++b)
+        result &= chordAt(harmony.chords, b).pitchClasses;
+    return result;
+}
+
+// Two high notes belonging to every chord they cross. The second arrives
+// late. One shared key per pair lets Density and Journey keep or rest both.
+std::vector<PerformanceNote> veilEthereal(const Preset& preset, const Composition& harmony, int take)
+{
+    const auto& route = layerRoutes[static_cast<std::size_t>(Layer::ethereal)];
+    const auto scale = scalePitchClasses(preset.harmony.root, preset.harmony.scale);
+    constexpr std::array interval { 7, 4, 9 };
+    constexpr std::array rests { 3, 5, 7 };
+    Random random(preset.harmony.seed ^ 0x2be91f53u ^ (0x9e3779b9u * take));
+    const int bars = harmony.totalTicks / ticksPerBar;
+    std::vector<PerformanceNote> notes;
+    int next = 0, pair = 0;
+    for (const auto& chord : harmony.chords)
+    {
+        if (chord.startBar < next || chord.startBar >= bars)
+            continue;
+        const int bar = chord.startBar;
+        const int start = bar * ticksPerBar + ticksPerBeat * (1 + static_cast<int>(random.next(2)));
+        int end = std::min(bars, bar + 3 + static_cast<int>(random.next(4)));
+        while (end > bar + 1 && std::popcount(static_cast<unsigned>(sharedTones(harmony, bar, end, scale))) < 3)
+            --end;
+        const auto tones = sharedTones(harmony, bar, end, scale);
+        if (!tones)
+            continue;
+        const int lower = nearestPitch(77 + static_cast<int>(random.next(6)), route.low, route.high - 9, tones, tones);
+        // Keep at least a minor third between the two pitch classes.
+        auto partners = tones;
+        for (int near = -2; near <= 2; ++near)
+            partners &= static_cast<PitchClasses>(~classOf(lower + near));
+        if (!partners)
+            continue;
+        const int upper = nearestPitch(lower + interval[take], lower + 3, route.high, partners, partners);
+        if (!containsPitch(partners, upper))
+            continue; // No room above in this register.
+        const int delay = end - bar > 1 ? ticksPerBeat * (2 + static_cast<int>(random.next(3))) : ticksPerBeat;
+        const int energy = pair ? 16 + static_cast<int>(random.next(34)) : 0;
+        PerformanceNote first { start, end * ticksPerBar, lower, 31 + static_cast<int>(random.next(9)), energy, 74 };
+        PerformanceNote second { start + delay, end * ticksPerBar, upper, 29 + static_cast<int>(random.next(7)), energy, 74 };
+        partners &= static_cast<PitchClasses>(~classOf(upper));
+        if (partners)
+        {
+            const int other = nearestPitch(upper + 3, lower + 3, route.high, partners, partners);
+            if (containsPitch(partners, other))
+            {
+                second.evolvedPitch = other;
+                second.evolutionThreshold = 45 + static_cast<int>(random.next(30));
+            }
+        }
+        first.densityIndex = second.densityIndex = pair++;
+        notes.push_back(first);
+        notes.push_back(second);
+        next = end + rests[take] + static_cast<int>(random.next(4));
+    }
+    return notes;
+}
+
+// A single line falls by step or small leap, following each chord, and
+// settles on a chord tone. Long rests separate the phrases.
+std::vector<PerformanceNote> descentEthereal(const Preset& preset, const Composition& harmony, int take)
+{
+    const auto& route = layerRoutes[static_cast<std::size_t>(Layer::ethereal)];
+    const auto scale = scalePitchClasses(preset.harmony.root, preset.harmony.scale);
+    constexpr std::array counts { 5, 4, 6 };
+    constexpr std::array beats { 4, 8, 6 };
+    Random random(preset.harmony.seed ^ 0x94d07e21u ^ (0x9e3779b9u * take));
+    const int bars = harmony.totalTicks / ticksPerBar;
+    const int step = beats[take] * ticksPerBeat;
+    std::vector<PerformanceNote> notes;
+    for (int bar = 1, phrase = 0; bar < bars; ++phrase)
+    {
+        const int start = bar * ticksPerBar + ticksPerBeat * static_cast<int>(random.next(3));
+        const int energy = phrase ? 14 + static_cast<int>(random.next(36)) : 0;
+        const int velocity = 34 + static_cast<int>(random.next(8));
+        const auto first = notes.size();
+        int pitch = 0;
+        for (int i = 0; i < counts[take]; ++i)
+        {
+            const int tick = start + i * step;
+            if (tick + step > harmony.totalTicks)
+                break;
+            const auto chord = static_cast<PitchClasses>(chordAt(harmony.chords, tick / ticksPerBar).pitchClasses & scale);
+            const bool landing = i + 1 == counts[take];
+            if (i == 0)
+                pitch = nearestPitch(89 + static_cast<int>(random.next(6)), route.low + 12, route.high, chord, chord);
+            else
+            {
+                int below = -1;
+                for (int p = pitch - 1; p >= std::max(route.low, pitch - (landing ? 9 : 4)) && below < 0; --p)
+                    if (containsPitch(chord, p))
+                        below = p;
+                for (int p = pitch - 1; !landing && p >= route.low && below < 0; --p)
+                    if (containsPitch(scale, p))
+                        below = p;
+                if (below < 0)
+                    break;
+                pitch = below;
+            }
+            PerformanceNote note { tick, tick + step, pitch, std::max(28, velocity - i), energy, 73 };
+            note.densityIndex = phrase; // Density and Journey treat the line as one gesture.
+            notes.push_back(note);
+        }
+        if (notes.size() == first)
+            break;
+        // If the line ran out of room, end on its last chord tone. The first note always is one.
+        while (!containsPitch(chordAt(harmony.chords, notes.back().start / ticksPerBar).pitchClasses, notes.back().pitch))
+            notes.pop_back();
+        auto& last = notes.back();
+        const int landing = last.start / ticksPerBar;
+        // Let the ending ring while it still belongs to the harmony.
+        int end = (last.end + ticksPerBar - 1) / ticksPerBar;
+        while (end < std::min(bars, landing + 4) && containsPitch(chordAt(harmony.chords, end).pitchClasses, last.pitch))
+            ++end;
+        last.end = std::max(last.end, std::min(harmony.totalTicks, end * ticksPerBar));
+        if (phrase % 2 && notes.size() - first > 1)
+        {
+            // Turn back up at the end of alternate phrases.
+            const int before = notes[notes.size() - 2].pitch;
+            const auto chord = chordAt(harmony.chords, landing).pitchClasses;
+            for (int p = before + 1; p <= std::min(route.high, before + 7); ++p)
+                if (containsPitch(chord, p) && containsPitch(scale, p))
+                {
+                    last.evolvedPitch = p;
+                    last.evolutionThreshold = 48 + static_cast<int>(random.next(28));
+                    break;
+                }
+        }
+        bar = end + 4 + take + static_cast<int>(random.next(5));
+    }
+    return notes;
+}
+
 }
 
 LayerScore indexNotes(std::vector<PerformanceNote> notes)
@@ -914,6 +1146,22 @@ LayerScore composePulseStyle(const Preset& preset, const Composition& harmony, P
         || static_cast<std::size_t>(style) >= pulseStyleNames.size())
         throw std::invalid_argument("Unknown Pulse style or take.");
     return indexNotes(styledPulse(preset, harmony, style, take));
+}
+
+LayerScore composeDroneStyle(const Preset& preset, const Composition& harmony, DroneStyle style, int take)
+{
+    if (take < 0 || take >= orbitalVariations || style <= DroneStyle::classic
+        || static_cast<std::size_t>(style) >= droneStyleNames.size())
+        throw std::invalid_argument("Unknown Drone style or take.");
+    return indexNotes(style == DroneStyle::tide ? tideDrone(preset, harmony, take) : shiftingPedal(preset, harmony, take));
+}
+
+LayerScore composeEtherealStyle(const Preset& preset, const Composition& harmony, EtherealStyle style, int take)
+{
+    if (take < 0 || take >= orbitalVariations || style <= EtherealStyle::classic
+        || static_cast<std::size_t>(style) >= etherealStyleNames.size())
+        throw std::invalid_argument("Unknown Ethereal style or take.");
+    return indexNotes(style == EtherealStyle::veil ? veilEthereal(preset, harmony, take) : descentEthereal(preset, harmony, take));
 }
 
 LayerScore composeBassStyle(const Preset& preset, const Composition& harmony, BassStyle style, bool steady)

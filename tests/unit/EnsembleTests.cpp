@@ -935,6 +935,111 @@ void checkPhase()
     }
 }
 
+void checkSustainedStyles()
+{
+    constexpr auto beat = ticksPerBeat;
+    for (const auto& base : ensemblePresets())
+        for (const std::uint32_t seed : { base.harmony.seed, 7u, 90210u })
+            for (const auto& tonality : scales())
+            {
+                auto preset = base;
+                preset.harmony.seed = seed;
+                preset.harmony.scale = tonality;
+                preset.harmony.root = static_cast<int>(seed % 12);
+                preset.harmony.bars = 128;
+                const auto harmony = compose(preset.harmony);
+                const auto scale = scalePitchClasses(preset.harmony.root, preset.harmony.scale);
+                const auto chordAtTick = [&](int tick) {
+                    auto it = std::ranges::upper_bound(harmony.chords, tick / ticksPerBar, {}, &ChordSpan::startBar);
+                    return std::prev(it)->chord.pitchClasses;
+                };
+                const auto inspect = [&](const LayerScore& score, Layer layer) {
+                    const auto& route = layerRoutes[static_cast<std::size_t>(layer)];
+                    check(!score.notes.empty(), "A sustained style produced no notes.");
+                    for (const auto& n : score.notes)
+                    {
+                        int sounding = 0;
+                        for (const auto& other : score.notes)
+                        {
+                            sounding += other.start <= n.start && other.end > n.start;
+                            if (&other != &n && other.start <= n.start && other.end > n.start)
+                                check(other.pitch != n.pitch, "A sustained style repeated a held key.");
+                        }
+                        check(sounding <= route.maxPolyphony && n.end > n.start && n.end <= harmony.totalTicks,
+                              "A sustained style exceeded its polyphony or length.");
+                        for (int pitch : { n.pitch, n.evolvedPitch })
+                            check(pitch < 0 || (pitch >= route.low && pitch <= route.high && containsPitch(scale, pitch)),
+                                  "A sustained style left its range or scale.");
+                    }
+                };
+                for (int take = 0; take < orbitalVariations; ++take)
+                {
+                    const auto tide = composeDroneStyle(preset, harmony, DroneStyle::tide, take);
+                    const auto pedal = composeDroneStyle(preset, harmony, DroneStyle::shiftingPedal, take);
+                    const auto veil = composeEtherealStyle(preset, harmony, EtherealStyle::veil, take);
+                    const auto descent = composeEtherealStyle(preset, harmony, EtherealStyle::descent, take);
+                    inspect(tide, Layer::drone);
+                    inspect(pedal, Layer::drone);
+                    inspect(veil, Layer::ethereal);
+                    inspect(descent, Layer::ethereal);
+                    check(tide.notes == composeDroneStyle(preset, harmony, DroneStyle::tide, take).notes
+                          && descent.notes == composeEtherealStyle(preset, harmony, EtherealStyle::descent, take).notes,
+                          "A sustained style is not deterministic.");
+                    for (const auto* drone : { &tide, &pedal })
+                    {
+                        int covered = 0;
+                        for (const auto& n : drone->notes)
+                        {
+                            check(n.start <= covered, "The Drone left a gap.");
+                            covered = std::max(covered, n.end);
+                        }
+                        check(covered == harmony.totalTicks, "The Drone ended early.");
+                    }
+                    for (std::size_t i = 1; i < tide.notes.size(); ++i)
+                        check(tide.notes[i - 1].pitch != tide.notes[i].pitch
+                              && tide.notes[i - 1].end >= std::min(harmony.totalTicks, tide.notes[i].start + 4 * ticksPerBar),
+                              "Tide voices did not alternate and overlap.");
+                    std::array<bool, 12> pedals{};
+                    for (const auto& n : pedal.notes)
+                        if (n.minimumEvolution == 0)
+                        {
+                            pedals[n.pitch % 12] = true;
+                            check(std::ranges::any_of(harmony.chords, [&](const auto& c) { return c.startBar * ticksPerBar == n.start; }),
+                                  "Shifting Pedal moved in the middle of a chord.");
+                        }
+                    check(pedals[preset.harmony.root] && std::ranges::count(pedals, true) > 1, "Shifting Pedal never moved or never came home.");
+                    check(veil.notes.size() % 2 == 0, "Veil lost half of a pair.");
+                    for (std::size_t i = 0; i + 1 < veil.notes.size(); i += 2)
+                    {
+                        const auto& low = veil.notes[i];
+                        const auto& high = veil.notes[i + 1];
+                        check(low.densityIndex == high.densityIndex && low.end == high.end && high.start >= low.start + beat
+                              && high.pitch >= low.pitch + 3, "Veil notes must form a staggered pair.");
+                        for (int tick = low.start; tick < low.end; tick += ticksPerBar)
+                            check(containsPitch(chordAtTick(tick), low.pitch) && containsPitch(chordAtTick(tick), high.pitch)
+                                  && (high.evolvedPitch < 0 || containsPitch(chordAtTick(tick), high.evolvedPitch)),
+                                  "Veil clashed with a chord it crossed.");
+                    }
+                    for (std::size_t i = 0; i < descent.notes.size(); ++i)
+                    {
+                        const auto& n = descent.notes[i];
+                        const bool last = i + 1 == descent.notes.size() || descent.notes[i + 1].densityIndex != n.densityIndex;
+                        if (last)
+                            check(containsPitch(chordAtTick(n.start), n.pitch), "Descent landed outside the chord.");
+                        else
+                            check(descent.notes[i + 1].pitch < n.pitch && descent.notes[i + 1].start == n.end, "Descent stopped falling.");
+                    }
+                }
+            }
+    for (int invalid : { -1, orbitalVariations })
+    {
+        bool rejected = false;
+        try { static_cast<void>(composeDroneStyle(ensemblePresets().front(), compose(ensemblePresets().front().harmony), DroneStyle::tide, invalid)); }
+        catch (const std::invalid_argument&) { rejected = true; }
+        check(rejected, "An invalid Drone take was accepted.");
+    }
+}
+
 void checkAnswerBass()
 {
     constexpr auto bass = static_cast<std::size_t>(Layer::bass);
@@ -1787,6 +1892,7 @@ int main()
         checkConstellation();
         checkPhase();
         checkAnswerBass();
+        checkSustainedStyles();
         checkAfterimage();
         checkFragments();
         checkMotionRates();

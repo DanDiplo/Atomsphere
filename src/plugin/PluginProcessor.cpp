@@ -228,6 +228,19 @@ juce::AudioProcessorValueTreeState::ParameterLayout makeParameters()
         parameters.add(std::make_unique<juce::AudioParameterBool>(
             juce::ParameterID { parameterId(slot, Setting::handPercussion), 20 }, prefix + " Hand percussion", false));
     }
+    juce::StringArray droneStyles, etherealStyles;
+    for (const auto* name : droneStyleNames)
+        droneStyles.add(name);
+    for (const auto* name : etherealStyleNames)
+        etherealStyles.add(name);
+    for (std::size_t slot = 0; slot < orbitalSlots; ++slot)
+    {
+        const auto prefix = "Orbital " + juce::String(static_cast<int>(slot + 1));
+        parameters.add(std::make_unique<juce::AudioParameterChoice>(
+            juce::ParameterID { parameterId(slot, Setting::droneStyle), 21 }, prefix + " Drone style", droneStyles, 0));
+        parameters.add(std::make_unique<juce::AudioParameterChoice>(
+            juce::ParameterID { parameterId(slot, Setting::etherealStyle), 21 }, prefix + " Ethereal style", etherealStyles, 0));
+    }
     return parameters;
 }
 
@@ -259,6 +272,8 @@ struct PresetScores
     std::array<std::array<LayerScore, orbitalVariations>, pulseStyleNames.size() - 1> pulseStyles;
     std::array<std::array<LayerScore, orbitalVariations>, pulseStyleNames.size()> spins;
     std::array<LayerScore, orbitalVariations> suspendedFoundation;
+    std::array<std::array<LayerScore, orbitalVariations>, droneStyleNames.size() - 1> droneStyles;
+    std::array<std::array<LayerScore, orbitalVariations>, etherealStyleNames.size() - 1> etherealStyles;
     std::array<std::array<LayerScore, orbitalVariations>, motionStyleNames.size() - 1> motionStyles;
 
     using RateBank = std::array<std::array<LayerScore, orbitalVariations>, motionStyleNames.size()>;
@@ -287,6 +302,10 @@ struct PresetScores
                 return motifStyles[style - 1][variation];
             if (type == Layer::pulse)
                 return pulseStyles[style - 1][variation];
+            if (type == Layer::drone)
+                return droneStyles[style - 1][variation];
+            if (type == Layer::ethereal)
+                return etherealStyles[style - 1][variation];
             if (type == Layer::motion)
                 return motionStyles[style - 1][variation];
         }
@@ -318,6 +337,10 @@ PresetScores composeScores(const Preset& preset, std::array<MotionRate, orbitalS
         variation = composeEnsemble(preset, harmony, i);
         for (std::size_t style = 1; style < motionStyleNames.size(); ++style)
             scores.motionStyles[style - 1][i] = composeMotion(preset, harmony, static_cast<MotionStyle>(style), i);
+        for (std::size_t style = 1; style < droneStyleNames.size(); ++style)
+            scores.droneStyles[style - 1][i] = composeDroneStyle(preset, harmony, static_cast<DroneStyle>(style), i);
+        for (std::size_t style = 1; style < etherealStyleNames.size(); ++style)
+            scores.etherealStyles[style - 1][i] = composeEtherealStyle(preset, harmony, static_cast<EtherealStyle>(style), i);
         scores.suspendedFoundation[i] = composeSuspendedFoundation(preset, harmony, i);
         scores.bassStyles[i] = std::move(variation.layers[static_cast<std::size_t>(Layer::bass)]);
         scores.drumGrooves[i] = std::move(variation.layers[static_cast<std::size_t>(Layer::drums)]);
@@ -1091,7 +1114,8 @@ public:
                     for (const auto style : { Setting::motifStyle, Setting::pulseStyle, Setting::thematicMotif,
                                               Setting::particleReplies, Setting::bassStyle, Setting::spin, Setting::beatBass,
                                               Setting::suspensions, Setting::motionStyle, Setting::motionRate,
-                                              Setting::answerBass, Setting::handPercussion })
+                                              Setting::answerBass, Setting::handPercussion,
+                                              Setting::droneStyle, Setting::etherealStyle })
                         restoreDefaultIfMissing(parameterId(slot, style), 0);
                 }
                 conductorParameters.discard();
@@ -1489,6 +1513,8 @@ private:
                 : variation;
             const int style = type == static_cast<int>(Layer::motif) ? read(slot, Setting::motifStyle)
                 : type == static_cast<int>(Layer::pulse) ? read(slot, Setting::pulseStyle)
+                : type == static_cast<int>(Layer::drone) ? read(slot, Setting::droneStyle)
+                : type == static_cast<int>(Layer::ethereal) ? read(slot, Setting::etherealStyle)
                 : type == static_cast<int>(Layer::motion) ? read(slot, Setting::motionStyle) : 0;
             const bool thematic = type == static_cast<int>(Layer::motif) && read(slot, Setting::thematicMotif) != 0;
             const bool replies = type == static_cast<int>(Layer::particles) && read(slot, Setting::particleReplies) != 0;

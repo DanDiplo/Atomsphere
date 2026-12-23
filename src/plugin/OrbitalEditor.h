@@ -75,7 +75,7 @@ private:
     juce::Label title, selected, tonalLabel, cycleLabel, harmonyLabel, harmonyValue,
                 tempoLabel, tempoValue, typeLabel, channelLabel, variationLabel, seedLabel, captureStatus, journeyStatus, templateName;
     juce::ComboBox preset, rootPicker, scalePicker, cyclePicker, type, channel, variation, bassStyle, drumGroove, captureWindow, ccShape;
-    juce::ComboBox motifStyle, pulseStyle, motionStyle, motionRate, motionTake;
+    juce::ComboBox motifStyle, pulseStyle, droneStyle, etherealStyle, motionStyle, motionRate, motionTake;
     juce::ComboBox journeyShape;
     juce::Label shapeLabel;
     juce::Label partHeading, partStatus, outputHeading, outputStatus;
@@ -114,7 +114,8 @@ private:
     std::array<juce::Slider, expressionSettings.size()> expressionSliders;
     std::unique_ptr<ComboAttachment> presetAttachment, typeAttachment, channelAttachment, variationAttachment, captureAttachment;
     std::unique_ptr<ComboAttachment> rootAttachment, scaleAttachment, cycleAttachment, ccShapeAttachment;
-    std::unique_ptr<ComboAttachment> motifStyleAttachment, pulseStyleAttachment, motionStyleAttachment, motionRateAttachment, motionTakeAttachment;
+    std::unique_ptr<ComboAttachment> motifStyleAttachment, pulseStyleAttachment, droneStyleAttachment, etherealStyleAttachment;
+    std::unique_ptr<ComboAttachment> motionStyleAttachment, motionRateAttachment, motionTakeAttachment;
     std::unique_ptr<ComboAttachment> journeyShapeAttachment;
     std::unique_ptr<ButtonAttachment> generateAttachment, ccAttachment, enabledAttachment, soloAttachment, lockAttachment,
                                       ccEnabledAttachment, motionAttachment, directorAttachment, journeyAttachment, arcAttachment;

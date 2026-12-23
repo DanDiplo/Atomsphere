@@ -156,7 +156,8 @@ Slots 7 and 8 start disabled in a fresh instance. You can assign any generator t
 | Generator | Choices |
 | --- | --- |
 | Foundation | **Original**, **Looser** and **Loosest** progressively spread chord entrances and vary attack velocities. |
-| Drone, Particles, Ethereal | **Original**, **Alternate A** and **Alternate B** give different seeded versions over the same harmony. |
+| Particles | **Original**, **Alternate A** and **Alternate B** give different seeded versions over the same harmony. |
+| Drone, Ethereal | Choose a **Style**. **Regenerate** steps through its three takes. Classic keeps the earlier Original, Alternate A and Alternate B as takes 1 to 3. |
 | Motif | **Classic**, **Short phrases**, **Long phrases**, **Call and response**. Each has three takes. |
 | Pulse | **Classic**, **Straight**, **Triplet**, **Syncopated**. Each has three takes. |
 | Motion | **Cascade**, **Weave**, **Bloom**, **Pendulum**, **Nocturne**, **Shimmer**, **Rhapsody**, **Fragments**, **Afterimage**, **Constellation**, **Phase**. Each has three takes. |
@@ -293,6 +294,23 @@ At **Evolution 60–71** you get the two-note endings. From **72** the returning
 Keep Evolution below 60 for the earlier eight-bar behaviour with occasional embellishments. Set Evolution to 20 or below for the simplest version of each figure. This is a shared control, so changing it can also affect the other Orbitals and harmonic cycles.
 
 If an older DAW project automates **Generator** or **Motion style**, check the envelopes after upgrading. Adding choices changes their normalised positions. Saved selections keep their existing indices.
+
+### Choose a style for Drone and Ethereal
+
+Open **Orbital settings** and use the **Style** menu. **Classic** is the default and plays the same notes as earlier versions.
+
+| Generator | Style | What you should hear |
+| --- | --- | --- |
+| Drone | Tide | Two low voices take turns on the root and fifth. Each enters four to six bars before the other leaves. |
+| Drone | Shifting Pedal | One low note held through several chords, then moved at a chord change to suit the chords ahead. It keeps returning to the tonic. |
+| Ethereal | Veil | Pairs of high notes with the second arriving later. Both belong to every chord they cross. |
+| Ethereal | Descent | A slow falling line of up to six notes, ending on a held chord tone, followed by a long rest. |
+
+Takes change the pace. Tide turns every 8, 12 or 16 bars, and take 3 puts the fifth below the root where the range allows. Shifting Pedal holds for at least 16, 8 or 24 bars. Veil widens its rests from take 1 to 3. Descent moves every 4, 8 or 6 beats.
+
+Raise **Evolution** to hear more change. From 40, Shifting Pedal adds a quiet upper note two bars after each move. At higher settings, some Tide entries rise to the octave, the upper note of a Veil pair can change, and alternate Descent phrases can turn upwards at the end.
+
+These parts move slowly, so use a pad or choir with a gentle attack and listen for at least 32 bars. Tide and Veil overlap two notes and need a polyphonic patch. Try **Tide** with **Descent**, or **Shifting Pedal** with **Veil**. Shifting Pedal can put chords over a bass note other than their root. If Bass is also playing, lower one of them or use Tide.
 
 ### Spin a repeating Pulse figure
 

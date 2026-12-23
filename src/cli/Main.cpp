@@ -38,6 +38,8 @@ void printUsage()
         << "      [--drum-template loop.mid]\n"
         << "      [--motif-style \"Short phrases\"] [--pulse-style Triplet] [--spin] [--suspensions]\n"
         << "      [--motion-style Cascade|Weave|Bloom|Pendulum|Nocturne|Shimmer|Rhapsody|Fragments|Afterimage|Constellation|Phase] [--motion-take 1..3] [--motion-rate Normal|Half|Double|Triplet|Dotted]\n"
+        << "      [--drone-style Classic|Tide|\"Shifting Pedal\"] [--drone-take 1..3]\n"
+        << "      [--ethereal-style Classic|Veil|Descent] [--ethereal-take 1..3]\n"
         << "      [--motif-take 1] [--pulse-take 1] [--thematic-motif] [--particle-replies]\n"
         << "      [--journey [--harmonic-arc]] [--director] [--report rhythm.csv] [--seed N]\n"
         << "      [--journey-shape classic|waves|slow-bloom|ebb-and-flow|stillness]\n"
@@ -359,6 +361,9 @@ void generateEnsemble(int argc, char** argv)
     std::optional<std::uint32_t> seed;
     MotifStyle motifStyle = MotifStyle::classic;
     PulseStyle pulseStyle = PulseStyle::classic;
+    DroneStyle droneStyle = DroneStyle::classic;
+    EtherealStyle etherealStyle = EtherealStyle::classic;
+    int droneTake = 1, etherealTake = 1;
     MotionRate motionRate = MotionRate::normal;
     MotionStyle motionStyle = MotionStyle::cascade;
     int motifTake = 1, pulseTake = 1, motionTake = 1;
@@ -410,6 +415,10 @@ void generateEnsemble(int argc, char** argv)
             options.journey = true;
         }
         else if (option == "--pulse-style") pulseStyle = static_cast<PulseStyle>(styleIndex(value, pulseStyleNames));
+        else if (option == "--drone-style") droneStyle = static_cast<DroneStyle>(styleIndex(value, droneStyleNames));
+        else if (option == "--ethereal-style") etherealStyle = static_cast<EtherealStyle>(styleIndex(value, etherealStyleNames));
+        else if (option == "--drone-take") droneTake = number<int>(value, option);
+        else if (option == "--ethereal-take") etherealTake = number<int>(value, option);
         else if (option == "--motif-take") motifTake = number<int>(value, option);
         else if (option == "--motion-rate")
         {
@@ -466,6 +475,8 @@ void generateEnsemble(int argc, char** argv)
     if (motifTake < 1 || motifTake > orbitalVariations || pulseTake < 1 || pulseTake > orbitalVariations
         || motionTake < 1 || motionTake > orbitalVariations)
         throw std::invalid_argument("Motif, Pulse and Motion takes must be 1 to 3.");
+    if (droneTake < 1 || droneTake > orbitalVariations || etherealTake < 1 || etherealTake > orbitalVariations)
+        throw std::invalid_argument("Drone and Ethereal takes must be 1 to 3.");
     for (const int value : { controls.energy, controls.space, controls.evolution })
         if (value < 0 || value > 100)
             throw std::invalid_argument("Energy, Space and Evolution must be in the range 0 to 100.");
@@ -505,6 +516,16 @@ void generateEnsemble(int argc, char** argv)
         pulse = composePulseStyle(palette, harmony, pulseStyle, pulseTake - 1);
     else if (pulseTake != 1)
         pulse = std::move(composeEnsemble(palette, harmony, pulseTake - 1).layers[static_cast<std::size_t>(Layer::pulse)]);
+    auto& drone = score.layers[static_cast<std::size_t>(Layer::drone)];
+    auto& ethereal = score.layers[static_cast<std::size_t>(Layer::ethereal)];
+    if (droneStyle != DroneStyle::classic)
+        drone = composeDroneStyle(palette, harmony, droneStyle, droneTake - 1);
+    else if (droneTake != 1)
+        drone = std::move(composeEnsemble(palette, harmony, droneTake - 1).layers[static_cast<std::size_t>(Layer::drone)]);
+    if (etherealStyle != EtherealStyle::classic)
+        ethereal = composeEtherealStyle(palette, harmony, etherealStyle, etherealTake - 1);
+    else if (etherealTake != 1)
+        ethereal = std::move(composeEnsemble(palette, harmony, etherealTake - 1).layers[static_cast<std::size_t>(Layer::ethereal)]);
     if (rhythm != nullptr)
     {
         if (steady || rhythm->bass != BassStyle::dub)

@@ -245,6 +245,24 @@ void testExpressionPlayback()
         check(line() != accompanied, "Answer bass ignored Motion.");
     }
     set(6, Setting::answerBass, 0);
+    // Each new style should reach the MIDI output, and repeat in small blocks.
+    for (const auto [layer, key] : { std::pair { atomsphere::Layer::drone, Setting::droneStyle },
+                                    std::pair { atomsphere::Layer::ethereal, Setting::etherealStyle } })
+    {
+        set(7, Setting::type, static_cast<int>(layer));
+        set(7, Setting::solo, 1);
+        std::vector<decltype(play(2048))> versions;
+        for (int style = 0; style < 3; ++style)
+        {
+            set(7, key, style);
+            const auto output = play(2048);
+            check(!output.empty() && output == play(127), "A sustained style depends on block size.");
+            check(std::ranges::find(versions, output) == versions.end(), "A sustained style did not change playback.");
+            versions.push_back(output);
+        }
+        set(7, key, 0);
+        set(7, Setting::solo, 0);
+    }
     set(7, Setting::type, static_cast<int>(atomsphere::Layer::drums));
     set(7, Setting::handPercussion, 1);
     set(7, Setting::solo, 1);
@@ -825,6 +843,37 @@ void testOrbitalSettings()
             button(*editor, "Expression").setToggleState(true, juce::sendNotificationSync);
         }
     }
+    const auto styleMenu = [&](const juce::String& title) -> juce::ComboBox& {
+        for (auto* child : editor->getChildren())
+            if (auto* box = dynamic_cast<juce::ComboBox*>(child); box && box->getTitle() == title)
+                return *box;
+        throw std::runtime_error("Missing style selector.");
+    };
+    set(7, Setting::variation, 0);
+    for (const auto [layer, key, title] : { std::tuple { atomsphere::Layer::drone, Setting::droneStyle, "Drone style" },
+                                          std::tuple { atomsphere::Layer::ethereal, Setting::etherealStyle, "Ethereal style" } })
+    {
+        set(7, Setting::type, static_cast<int>(layer));
+        button(*editor, "Live").onClick();
+        auto& styles = styleMenu(title);
+        auto& saved = parameter(*processor, parameterId(7, key));
+        check(styles.isVisible() && styles.getNumItems() == 3 && styles.getSelectedId() == 1 && label("Take 1 of 3"),
+              "Sustained style should start on Classic, take 1.");
+        styles.setSelectedItemIndex(2, juce::sendNotificationSync);
+        button(*editor, "Regenerate").onClick();
+        button(*editor, "Live").onClick();
+        check(saved.getValue() == 1 && styles.getSelectedId() == 3 && label("Take 2 of 3"), "Regenerate changed the style instead of its take.");
+        checkLayout();
+        saveLayout(*editor, layer == atomsphere::Layer::drone ? "drone" : "ethereal");
+        set(7, Setting::locked, 1);
+        button(*editor, "Live").onClick();
+        check(!styles.isEnabled(), "A locked Orbital allowed a style change.");
+        set(7, Setting::locked, 0);
+        set(7, key, 0);
+        set(7, Setting::variation, 0);
+    }
+    set(7, Setting::type, static_cast<int>(atomsphere::Layer::motion));
+    button(*editor, "Live").onClick();
     auto& menu = motionTakeMenu(*editor);
     auto& variation = parameter(*processor, parameterId(7, Setting::variation));
     const auto value = [&] { return static_cast<int>(variation.convertFrom0to1(variation.getValue())); };
@@ -1014,7 +1063,8 @@ void testComparison()
     const auto beatId = parameterId(6, Setting::beatBass);
     legacy->removeChildElement(legacy->getChildByAttribute("id", beatId), true);
     parameter(*restored, beatId).setValueNotifyingHost(1);
-    for (const auto& id : { parameterId(6, Setting::answerBass), parameterId(7, Setting::handPercussion) })
+    for (const auto& id : { parameterId(6, Setting::answerBass), parameterId(7, Setting::handPercussion),
+                            parameterId(1, Setting::droneStyle), parameterId(5, Setting::etherealStyle) })
     {
         legacy->removeChildElement(legacy->getChildByAttribute("id", id), true);
         parameter(*restored, id).setValueNotifyingHost(1);
@@ -1038,6 +1088,8 @@ void testComparison()
           && parameter(*restored, motionStyleId).getValue() == 0
           && parameter(*restored, parameterId(6, Setting::answerBass)).getValue() == 0
           && parameter(*restored, parameterId(7, Setting::handPercussion)).getValue() == 0
+          && parameter(*restored, parameterId(1, Setting::droneStyle)).getValue() == 0
+          && parameter(*restored, parameterId(5, Setting::etherealStyle)).getValue() == 0
           && parameter(*restored, steadyGrooveId).getValue() == 0,
           "Older projects inherited rhythm switches.");
     check(parameter(*restored, cycleId).getValue() == 0, "Older projects must use Free harmony.");

@@ -12,7 +12,7 @@ enum class Setting : std::size_t {
     kick, rim, snare, clap, closedHat, pedalHat, openHat, lowTom, ride, tambourine, shaker, crash,
     motifStyle, pulseStyle, thematicMotif, particleReplies, bassStyle,
     dynamics, humanise, articulation, swell, aftertouch,
-    drumDynamics, drumHumanise, drumFeel, drumAccent, drumFinesse, spin, beatBass, suspensions, motionStyle, motionRate, answerBass, handPercussion, count
+    drumDynamics, drumHumanise, drumFeel, drumAccent, drumFinesse, spin, beatBass, suspensions, motionStyle, motionRate, answerBass, handPercussion, droneStyle, etherealStyle, count
 };
 inline constexpr std::array expressionSettings { Setting::dynamics, Setting::humanise, Setting::articulation,
                                                  Setting::swell, Setting::aftertouch };
@@ -127,7 +127,7 @@ inline juce::String parameterId(std::size_t slot, Setting setting)
                                     "LowTom", "Ride", "Tambourine", "Shaker", "Crash", "MotifStyle", "PulseStyle",
                                     "ThematicMotif", "ParticleReplies", "BassStyle",
                                     "Dynamics", "Humanise", "Articulation", "Swell", "Aftertouch",
-                                    "DrumDynamics", "DrumHumanise", "DrumFeel", "DrumAccent", "DrumFinesse", "Spin", "BeatBass", "Suspensions", "MotionStyle", "MotionRate", "AnswerBass", "HandPercussion" };
+                                    "DrumDynamics", "DrumHumanise", "DrumFeel", "DrumAccent", "DrumFinesse", "Spin", "BeatBass", "Suspensions", "MotionStyle", "MotionRate", "AnswerBass", "HandPercussion", "DroneStyle", "EtherealStyle" };
     static_assert(suffixes.size() == slotSettings);
     return "orbital" + juce::String(static_cast<int>(slot + 1)) + suffixes.at(static_cast<std::size_t>(setting));
 }
