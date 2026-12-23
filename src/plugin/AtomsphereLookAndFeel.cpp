@@ -39,7 +39,7 @@ juce::Colour theme::generatorColour(std::size_t generator)
 {
     // Same order as Layer and layerRoutes.
     constexpr std::array palette { 0xffa99be8, 0xff739ccb, 0xffe6c283, 0xff79c7ac,
-                                   0xffd789ad, 0xff8bcddc, 0xffe6a18d, 0xffc8a7e7, 0xff70d6c5 };
+                                   0xffd789ad, 0xff8bcddc, 0xffe6a18d, 0xffc8a7e7, 0xffb0b246 };
     static_assert(palette.size() == layerRoutes.size());
     return generator < palette.size() ? juce::Colour(palette[generator]) : disabled;
 }

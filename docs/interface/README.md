@@ -31,6 +31,9 @@ Combine premium audio software, scientific visualisation and ambient generative 
 | Motif | `#79C7AC` |
 | Pulse | `#D789AD` |
 | Ethereal | `#8BCDDC` |
+| Bass | `#E6A18D` |
+| Drums | `#C8A7E7` |
+| Motion | `#B0B246` |
 | Disabled | `#777E96` |
 
 Use Space Grotesk for branding and prominent headings, Inter for ordinary controls, and tabular numerals for values, subject to licensing. Centralise palette, typography, spacing and corner radii as design tokens. Use a consistent icon style. Prefer subtle surfaces over outlines everywhere.
