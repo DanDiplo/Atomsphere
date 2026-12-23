@@ -78,6 +78,69 @@ std::vector<PerformanceNote> foundationNotes(const Composition& foundation, int 
     return notes;
 }
 
+// Hold one departing voice over a chord change and let it fall by a step into an
+// arriving chord tone. The held note sounds where its resolution will be, so the
+// voice count stays the same. Other voices move as before.
+void suspendFoundation(std::vector<PerformanceNote>& notes, const Preset& preset, const Composition& harmony)
+{
+    Random random(preset.harmony.seed ^ 0x5a59e4d1u);
+    constexpr std::array delays { ticksPerBeat, 2 * ticksPerBeat, 2 * ticksPerBeat, 3 * ticksPerBeat };
+    for (std::size_t i = 1; i < harmony.chords.size(); ++i)
+    {
+        // Draw for every change so a skipped change does not shift later choices.
+        const bool wanted = random.next(100) < 50;
+        const int delay = delays[random.next(static_cast<std::uint32_t>(delays.size()))];
+        const auto& from = harmony.chords[i - 1].voicing;
+        const auto& span = harmony.chords[i];
+        const int boundary = span.startBar * ticksPerBar;
+        if (!wanted || span.bars * ticksPerBar < 2 * delay)
+            continue;
+        const auto contains = [](const Voicing& voicing, int pitch) {
+            return std::ranges::find(voicing.notes(), pitch) != voicing.notes().end();
+        };
+        int held = -1, resolution = -1, best = -1;
+        for (const int departing : from.notes())
+        {
+            if (contains(span.voicing, departing))
+                continue;
+            for (const int arriving : span.voicing.notes())
+            {
+                const int step = departing - arriving;
+                if (contains(from, arriving) || step < 1 || step > 2)
+                    continue;
+                // Keep the friction gentle: no semitone or minor ninth against the rest of the chord.
+                const bool harsh = std::ranges::any_of(span.voicing.notes(), [&](int other) {
+                    const int distance = std::abs(other - departing);
+                    return other != arriving && (distance == 1 || distance == 13);
+                });
+                if (harsh)
+                    continue;
+                // Prefer a true non-chord tone, then the highest voice, where a suspension is easiest to hear.
+                const int score = (containsPitch(span.chord.pitchClasses, departing) ? 0 : 128) + departing;
+                if (score > best)
+                {
+                    best = score;
+                    held = departing;
+                    resolution = arriving;
+                }
+            }
+        }
+        if (held < 0)
+            continue;
+        const auto tied = std::ranges::find_if(notes, [&](const auto& note) {
+            return note.pitch == held && note.end == boundary;
+        });
+        const auto resolved = std::ranges::find_if(notes, [&](const auto& note) {
+            return note.pitch == resolution && note.start >= boundary && note.start < boundary + ticksPerBeat;
+        });
+        if (tied == notes.end() || resolved == notes.end() || resolved->end <= boundary + delay)
+            continue;
+        tied->end = boundary + delay;
+        resolved->start = boundary + delay;
+        resolved->velocity = std::max(40, resolved->velocity - 6);
+    }
+}
+
 const Chord& chordAt(const std::vector<ChordSpan>& chords, int bar)
 {
     return std::prev(std::ranges::upper_bound(chords, bar, {}, &ChordSpan::startBar))->chord;
@@ -625,10 +688,20 @@ LayerScore indexNotes(std::vector<PerformanceNote> notes)
     score.notes = std::move(notes);
     score.boundaries.reserve(score.notes.size() * 2);
     int densityIndex = 0;
+    int replies = 0;
     for (std::size_t index = 0; index < score.notes.size(); ++index)
     {
         auto& note = score.notes[index];
-        if (note.role != PerformanceNote::Role::leadIn)
+        // Motion replies are inserted around an existing score. Neither the
+        // original attacks nor optional pickups should change Journey draws.
+        if (note.role == PerformanceNote::Role::motionReply)
+            ++replies;
+        else if (note.role == PerformanceNote::Role::leadIn)
+        {
+            if (replies && note.densityIndex < 0)
+                note.densityIndex = static_cast<int>(index) - replies;
+        }
+        else
         {
             if (index != static_cast<std::size_t>(densityIndex))
                 note.densityIndex = densityIndex;
@@ -678,8 +751,9 @@ std::span<const Preset> ensemblePresets()
 
 int performancePitch(const PerformanceNote& note, const PerformanceControls& controls) noexcept
 {
-    if (controls.energy < note.minimumEnergy || controls.space > note.maximumSpace || controls.evolution < note.minimumEvolution)
-        return note.timekeeper ? drumHat : -1;
+    if (controls.energy < note.minimumEnergy || controls.space > note.maximumSpace
+        || controls.evolution < note.minimumEvolution || controls.evolution > note.maximumEvolution)
+        return note.timekeeper ? softPulse(note) : -1;
     return controls.evolution >= note.evolutionThreshold ? note.evolvedPitch : note.pitch;
 }
 
@@ -774,6 +848,17 @@ LayerScore composeThematicMotif(const Preset& preset, const Composition& harmony
         }
     }
     return score;
+}
+
+LayerScore composeSuspendedFoundation(const Preset& preset, const Composition& harmony, int variation)
+{
+    if (variation < 0 || variation >= orbitalVariations)
+        throw std::invalid_argument("Unknown Orbital variation.");
+    auto performance = preset;
+    performance.harmony.seed ^= static_cast<std::uint32_t>(variation) * 0x9e3779b9u;
+    auto notes = foundationNotes(harmony, variation);
+    suspendFoundation(notes, performance, harmony);
+    return indexNotes(std::move(notes));
 }
 
 LayerScore composeSpin(const Preset& preset, const Composition& harmony, PulseStyle style, int take)
@@ -875,7 +960,7 @@ EnsembleScore composeEnsemble(const Preset& preset, const Composition& harmony, 
     return { harmony.totalTicks, harmony.chords, {
         indexNotes(std::move(foundation)), indexNotes(std::move(drone)), indexNotes(std::move(particles)),
         indexNotes(std::move(motif)), indexNotes(std::move(pulse)), indexNotes(std::move(ethereal)),
-        std::move(bass), std::move(drums)
+        std::move(bass), std::move(drums), composeMotion(preset, harmony, MotionStyle::cascade, variation)
     } };
 }
 }

@@ -6,30 +6,40 @@ namespace atomsphere
 {
 inline constexpr int ticksPerBar = ticksPerBeat * beatsPerBar;
 
-enum class Layer : std::size_t { foundation, drone, particles, motif, pulse, ethereal, bass, drums };
+enum class Layer : std::size_t { foundation, drone, particles, motif, pulse, ethereal, bass, drums, motion };
 inline constexpr std::size_t orbitalSlots = 8;
 inline constexpr int orbitalVariations = 3;
 enum class MotifStyle { classic, shortPhrases, longPhrases, callAndResponse };
+enum class MotionRate { normal, half, twice, triplet, dotted };
+inline constexpr std::array motionRateNames { "Normal", "Half", "Double", "Triplet", "Dotted" };
+enum class MotionStyle { cascade, weave, bloom, pendulum, nocturne, shimmer, rhapsody, fragments, afterimage, constellation, phase };
+inline constexpr std::array motionStyleNames { "Cascade", "Weave", "Bloom", "Pendulum", "Nocturne", "Shimmer", "Rhapsody", "Fragments", "Afterimage", "Constellation", "Phase" };
 enum class PulseStyle { classic, straight, triplet, syncopated };
 inline constexpr std::array motifStyleNames { "Classic", "Short phrases", "Long phrases", "Call and response" };
 inline constexpr std::array pulseStyleNames { "Classic", "Straight", "Triplet", "Syncopated" };
-enum class BassStyle { dub, tripHop, progressive, dubBounce, ambientFlow, offbeat, rolling };
-inline constexpr std::array bassStyleNames { "Dub", "Trip-hop", "Progressive", "Dub Bounce", "Ambient Flow", "Offbeat", "Rolling" };
+enum class BassStyle { dub, tripHop, progressive, dubBounce, ambientFlow, offbeat, rolling, answer };
+inline constexpr std::array bassStyleNames { "Dub", "Trip-hop", "Progressive", "Dub Bounce", "Ambient Flow", "Offbeat", "Rolling", "Answer" };
 inline constexpr int legacyBassStyleCount = static_cast<int>(BassStyle::offbeat);
+// Each released list keeps its length, so host automation keeps its range.
+inline constexpr int beatBassStyleEnd = static_cast<int>(BassStyle::answer);
 inline constexpr auto bassStyleCount = static_cast<int>(bassStyleNames.size());
 enum class DrumGroove { sparse, halfTime, syncopated, fourOnFloor, tripHop, brokenBeat, lazyShuffle,
-                        dubAmbient, afterHours, progressive };
+                        dubAmbient, afterHours, progressive, handPercussion };
 inline constexpr std::array drumGrooveNames {
     "Sparse", "Half-time", "Syncopated", "Four on the Floor", "Trip-hop", "Broken Beat", "Lazy Shuffle",
-    "Dub Ambient", "After Hours", "Progressive Ambient"
+    "Dub Ambient", "After Hours", "Progressive Ambient", "Hand Percussion"
 };
 inline constexpr auto drumGrooveCount = static_cast<int>(drumGrooveNames.size());
 inline constexpr int legacyDrumGrooveCount = 7;
+inline constexpr int kitGrooveEnd = static_cast<int>(DrumGroove::handPercussion);
 inline constexpr int drumKick = 36;
 inline constexpr int drumRim = 37;
 inline constexpr int drumSnare = 38;
 inline constexpr int drumHat = 42;
+inline constexpr int drumLowTom = 45;
 inline constexpr int drumCrash = 49;
+inline constexpr int drumTambourine = 54;
+inline constexpr int drumShaker = 82;
 struct DrumVoice { const char* name; int pitch; };
 inline constexpr std::array drumVoices {
     DrumVoice { "Kick", drumKick }, DrumVoice { "Side stick", drumRim }, DrumVoice { "Snare", drumSnare },
@@ -46,7 +56,8 @@ inline constexpr std::array rhythmPresets {
     RhythmPreset { "dub-bounce", "Dub Bounce", BassStyle::dubBounce, DrumGroove::dubAmbient },
     RhythmPreset { "ambient-flow", "Ambient Flow", BassStyle::ambientFlow, DrumGroove::progressive },
     RhythmPreset { "offbeat", "Offbeat", BassStyle::offbeat, DrumGroove::fourOnFloor },
-    RhythmPreset { "rolling", "Rolling", BassStyle::rolling, DrumGroove::fourOnFloor }
+    RhythmPreset { "rolling", "Rolling", BassStyle::rolling, DrumGroove::fourOnFloor },
+    RhythmPreset { "open-hands", "Open Hands", BassStyle::answer, DrumGroove::handPercussion }
 };
 
 struct LayerRoute
@@ -68,6 +79,7 @@ inline constexpr std::array layerRoutes {
     LayerRoute { Layer::ethereal,   "Ethereal",   6, 72, 96, 2 },
     LayerRoute { Layer::bass,      "Bass",       7, 28, 43, 1 },
     LayerRoute { Layer::drums,     "Drums",      8, 0, 127, 5 },
+    LayerRoute { Layer::motion,    "Motion",     9, 48, 84, 4 },
 };
 inline constexpr auto defaultLayerCount = static_cast<std::size_t>(Layer::bass);
 
@@ -98,7 +110,7 @@ struct PerformanceNote
     int maximumSpace = 100;
     int evolvedPitch = -1;
     int evolutionThreshold = 101;
-    enum class Role { anchor, figure, colour, fill, leadIn };
+    enum class Role { anchor, figure, colour, fill, leadIn, motionReply };
     Role role = Role::anchor;
     int minimumEvolution = 0;
     int minimumDensity = 0; // Positive thresholds keep recurring figures together.
@@ -110,8 +122,16 @@ struct PerformanceNote
     bool timekeeper = false;
     int phraseStart = -1; // A shared gate for all notes in an explicitly planned Motif phrase.
     int densityIndex = -1; // Optional pickups must not reshuffle the underlying pattern.
+    int maximumEvolution = 100; // Last setting before a prepared replacement takes over.
+    std::int8_t motionGap = 0; // 1 plays where Motion leaves room, -1 where it doesn't.
     bool operator==(const PerformanceNote&) const = default;
 };
+
+// The quiet stroke which keeps time when the rest of a groove drops out.
+inline int softPulse(const PerformanceNote& note) noexcept
+{
+    return note.pitch == drumShaker ? drumShaker : drumHat;
+}
 
 inline int motifPhraseStart(const PerformanceNote& note) noexcept
 {
@@ -152,6 +172,7 @@ struct LayerScore
     int longestNote = 0;
     Reprise reprise{};
     Reprise fragment{};
+    MotionStyle motionStyle = MotionStyle::cascade;
 };
 
 // A reply borrows an existing Particle attack, including its timing and duration.
@@ -181,6 +202,9 @@ EnsembleScore composeEnsemble(const Preset& preset, int bars, int variation = 0)
 EnsembleScore composeEnsemble(const Preset& preset, const Composition& harmony, int variation);
 LayerScore composeMotifStyle(const Preset&, const Composition&, MotifStyle, int take);
 LayerScore composeThematicMotif(const Preset&, const Composition&, MotifStyle, int take);
+// Opt-in Foundation take with occasional prepared suspensions at chord changes.
+LayerScore composeSuspendedFoundation(const Preset&, const Composition&, int variation);
+LayerScore composeMotion(const Preset&, const Composition&, MotionStyle, int take, MotionRate rate = MotionRate::normal);
 LayerScore composeSpin(const Preset&, const Composition&, PulseStyle, int take);
 LayerScore composePulseStyle(const Preset&, const Composition&, PulseStyle, int take);
 LayerScore composeBassStyle(const Preset&, const Composition&, BassStyle, bool steady = false);

@@ -31,10 +31,15 @@ int audible(const LayerScore& score, const PerformanceControls& controls)
 void checkTracks(const EnsembleScore& score, const Preset& preset, const PerformanceControls& controls)
 {
     const auto scale = scalePitchClasses(preset.harmony.root, preset.harmony.scale);
-    for (std::size_t i = 0; i < layerRoutes.size(); ++i)
+    for (std::size_t version = 0; version < layerRoutes.size() * 2; ++version)
     {
+        const auto i = version / 2;
+        const int gap = version % 2 ? 1 : -1;
         const auto& route = layerRoutes[i];
         const auto& track = score.layers[i];
+        // Only an answering bass has two versions of a bar.
+        if (gap > 0 && std::ranges::none_of(track.notes, [](const auto& n) { return n.motionGap != 0; }))
+            continue;
         std::array<bool, 128> held{};
         int tick = 0;
         int voices = 0;
@@ -46,7 +51,7 @@ void checkTracks(const EnsembleScore& score, const Preset& preset, const Perform
             const auto& note = track.notes.at(boundary.note);
             check(note.end > note.start && note.velocity > 0 && note.velocity <= 127, "Invalid note duration or velocity.");
             const auto pitch = performancePitch(note, controls);
-            if (pitch < 0)
+            if (pitch < 0 || note.motionGap == -gap)
                 continue;
             const bool validPitch = route.layer == Layer::drums
                 ? std::ranges::find(drumVoices, pitch, &DrumVoice::pitch) != drumVoices.end() : containsPitch(scale, pitch);
@@ -75,6 +80,11 @@ void checkDrumGrooves()
         for (const auto& note : score.notes)
             if (note.pitch == drumKick)
                 kicks.push_back(note.start);
+        if (groove == DrumGroove::handPercussion)
+        {
+            check(kicks.empty(), "Hand Percussion must leave the kick to another part.");
+            continue;
+        }
         check(!kicks.empty() && std::ranges::find(kickPatterns, kicks) == kickPatterns.end(),
               "Two drum grooves have the same kick pattern.");
         if (groove == DrumGroove::fourOnFloor)
@@ -574,6 +584,8 @@ void checkDrumContinuity()
     for (int i = 0; i < drumGrooveCount; ++i)
     {
         const auto groove = static_cast<DrumGroove>(i);
+        const bool hands = groove == DrumGroove::handPercussion;
+        const int pulse = hands ? drumShaker : drumHat;
         EnsembleScore score { bars * ticksPerBar, {}, {} };
         auto& kit = score.layers[slot];
         kit = composeDrumGroove(preset, score.totalTicks, groove);
@@ -583,7 +595,7 @@ void checkDrumContinuity()
             const int bar = note.start / ticksPerBar;
             if (note.timekeeper)
             {
-                check(performancePitch(note, thin) == drumHat && performanceVelocity(note, Layer::drums, thin) <= 32,
+                check(performancePitch(note, thin) == pulse && performanceVelocity(note, Layer::drums, thin) <= 32,
                       "An exposed timekeeping hit should be a soft closed hat.");
                 check(passesDensity(0, slot, 1, note.minimumDensity) && !passesDensity(0, slot, 0, note.minimumDensity),
                       "The pulse should follow Density down to silence.");
@@ -599,13 +611,13 @@ void checkDrumContinuity()
         }
         std::array<int, bars> journeyHats{};
         for (const auto& event : renderEnsembleLayer(score, Layer::drums, thin, 64, { true, true }))
-            if (event.velocity && event.pitch == drumHat)
+            if (event.velocity && event.pitch == pulse)
                 ++journeyHats[event.tick / ticksPerBar];
         for (int bar = 0; bar < bars; ++bar)
         {
             check(ticks[bar] == 2 && journeyHats[bar] == (bar >= 15 && bar < 90 ? 2 : 0),
                   "Journey lost the pulse or played through its silent edges.");
-            check(crashes[bar] == (bar > 0 && bar % 32 == 0 ? 1 : 0), "Expected one crash after each breakdown.");
+            check(crashes[bar] == (!hands && bar > 0 && bar % 32 == 0 ? 1 : 0), "Expected one crash after each breakdown.");
         }
     }
 }
@@ -692,6 +704,688 @@ void checkMotifAndParticles(const EnsembleScore& score)
 
 }
 
+void checkDirectedMotion()
+{
+    constexpr int bar = ticksPerBar;
+    constexpr PerformanceControls controls { 65, 25, 85 };
+    const auto pad = indexNotes({ { 0, 16 * bar, 54, 70 } });
+    const auto bass = indexNotes({ { 8 * bar, 9 * bar, 38, 70 } });
+    const auto melody = indexNotes({ { 8 * bar, 8 * bar + 120, 68, 65 }, { 8 * bar + 240, 8 * bar + 360, 70, 65 },
+                                     { 8 * bar + 480, 8 * bar + 600, 68, 65 } });
+    const auto busy = indexNotes({ { 0, 100, 50, 50 }, { 240, 340, 51, 50 }, { 480, 580, 52, 50 }, { 720, 820, 53, 50 } });
+    for (auto style : { MotionStyle::cascade, MotionStyle::weave, MotionStyle::bloom })
+    {
+        auto preset = ensemblePresets().front();
+        preset.harmony.bars = 16;
+        const auto motion = composeMotion(preset, compose(preset.harmony), style, 0);
+        MusicalDirector setup;
+        setup.parts[0] = { Layer::foundation, &pad };
+        setup.parts[1] = { Layer::motion, &motion };
+        setup.parts[2] = { Layer::motif, &melody };
+        setup.parts[3] = { Layer::bass, &bass };
+        setup.parts[4] = { Layer::pulse, &busy };
+        auto director = setup;
+        const auto pulse = director.at(0, controls, {});
+        const auto breath = director.at(7 * bar, controls, {});
+        const auto motifLead = director.at(8 * bar, controls, {});
+        const auto answer = director.at(9 * bar, controls, {});
+        check(pulse.busyPulse && breath.focus == Focus::breath && motifLead.focus == Focus::motif
+              && motifLead.bass && motifLead.foundation && !answer.bass && answer.foundation,
+              "Motion missed the held pad, pulse activity, bass or returning theme.");
+        check(answer.focus == Focus::motion && director.at(13 * bar, controls, {}).focus != Focus::motion,
+              "Motion missed its reply or took over the section.");
+        auto seek = setup;
+        check(seek.at(9 * bar, controls, {}) == answer, "The Motion handoff changed after a seek.");
+        auto locked = setup;
+        locked.parts[1].locked = true;
+        auto thin = setup;
+        thin.parts[1].density = 1;
+        check(locked.at(9 * bar, controls, {}).focus != Focus::motion
+              && thin.at(9 * bar, controls, {}).focus != Focus::motion, "Motion led without an eligible figure.");
+        const auto attack = [&](Direction d, PerformanceNote::Role role, int key = 62) {
+            PerformanceNote n { 3 * ticksPerBeat, bar - 10, key, 44 };
+            n.role = role;
+            return director.performanceAttack(d, Layer::motion, n, key, 44, false, controls, {});
+        };
+        using Role = PerformanceNote::Role;
+        check(attack(answer, Role::motionReply) > attack(answer, Role::figure)
+              && attack(answer, Role::figure) > 44 && attack(motifLead, Role::leadIn) == 0
+              && attack(pulse, Role::colour) == 0 && attack(breath, Role::figure) == 0,
+              "Motion did not shape its reply or make space for the ensemble.");
+        auto unaccompanied = motifLead;
+        unaccompanied.bass = unaccompanied.foundation = false;
+        check(attack(unaccompanied, Role::figure, 50) > attack(motifLead, Role::figure, 50)
+              && attack(unaccompanied, Role::motionReply) > 0, "Motion failed to support missing accompaniment.");
+    }
+}
+
+void checkRhapsody()
+{
+    auto preset = ensemblePresets().front();
+    preset.harmony.bars = 64;
+    const auto harmony = compose(preset.harmony);
+    constexpr auto style = MotionStyle::rhapsody;
+    constexpr PerformanceControls controls { 100, 0, 100 };
+    constexpr int bar = ticksPerBar;
+    const auto piano = composeMotion(preset, harmony, style, 1);
+    const auto companion = composeMotion(preset, harmony, MotionStyle::cascade, 0, MotionRate::twice);
+    const auto pad = indexNotes({ { 0, 64 * bar, 54, 70 } });
+    MusicalDirector setup;
+    setup.parts[0] = { Layer::foundation, &pad };
+    setup.parts[3] = { Layer::motion, &piano };
+    auto alone = setup;
+    for (int i = 0; i < 64; ++i)
+        check(alone.at(i * bar, controls, {}).focus != Focus::motion, "Rhapsody took the lead.");
+    const auto gesture = [&](int section) {
+        std::vector<int> ticks;
+        for (const auto& n : piano.notes)
+            if (n.start / (8 * bar) == section && n.role == PerformanceNote::Role::leadIn)
+                ticks.push_back(n.start % (8 * bar));
+        return ticks;
+    };
+    check(gesture(0).empty() && !gesture(1).empty() && gesture(1) == gesture(4) && gesture(7).empty(),
+          "Rhapsody lost its returning flourish.");
+    const auto attack = [&](Direction d, PerformanceNote::Role role) {
+        PerformanceNote n { 0, 420, 60, 52 };
+        n.role = role;
+        return setup.performanceAttack(d, Layer::motion, n, 60, 52, false, controls, {}, style, 3);
+    };
+    using Role = PerformanceNote::Role;
+    const auto open = alone.at(0, controls, {});
+    check(attack(open, Role::colour) == 52, "Rhapsody mistook itself for a busy neighbour.");
+    setup.parts[6] = { Layer::motion, &companion };
+    auto duo = setup;
+    auto busy = duo.at(0, controls, {});
+    check(!attack(busy, Role::colour) && attack(busy, Role::anchor) > 0 && attack(busy, Role::anchor) < 52,
+          "Rhapsody failed to leave space for a faster Motion.");
+    check(duo.at(9 * bar, controls, {}).focus == Focus::motion, "Rhapsody blocked the other Motion's turn.");
+    setup.parts[6].density = 1;
+    check(attack(setup.at(0, controls, {}), Role::colour) == 52, "Rhapsody ignored its partner's density.");
+    auto d = open;
+    for (auto focus : { Focus::motif, Focus::motion, Focus::breath })
+    {
+        d.focus = focus;
+        check(!attack(d, Role::leadIn) && attack(d, Role::anchor) > 0, "Rhapsody failed to yield.");
+    }
+    check(!attack(d, Role::figure), "Rhapsody filled a Breath.");
+}
+
+void checkConstellation()
+{
+    constexpr auto style = MotionStyle::constellation;
+    constexpr PerformanceControls high { 100, 0, 100 };
+    constexpr PerformanceControls low { 100, 0, 0 };
+    constexpr int bar = ticksPerBar;
+    auto preset = ensemblePresets().front();
+    preset.harmony.bars = 64;
+    preset.harmony.chordBars = 1;
+    const auto harmony = compose(preset.harmony);
+    const auto pad = indexNotes({ { 0, 64 * bar, 54, 70 } });
+    const auto fast = composeMotion(preset, harmony, MotionStyle::cascade, 0, MotionRate::twice);
+    for (int take = 0; take < orbitalVariations; ++take)
+    {
+        const auto part = composeMotion(preset, harmony, style, take);
+        const auto& notes = part.notes;
+        const auto times = [&](int b, PerformanceControls controls) {
+            std::vector<int> result;
+            for (const auto& note : notes)
+                if (note.start / bar == b && performancePitch(note, controls) >= 0)
+                    result.push_back(note.start % bar);
+            return result;
+        };
+        check(std::abs(notes[0].pitch - notes[1].pitch) > 12, "Constellation lost its open interval.");
+        check((notes[0].end < notes[1].start) == (take == 0), "Pinpoints lost its separated attacks.");
+        check((notes[1].start == ticksPerBeat / 6) == (take == 2), "Nebula lost its rolled entrance.");
+        check(times(0, low) == times(4, low) && times(4, high).size() == 3,
+              "Constellation lost its pair or the returning cluster.");
+        const auto second = std::ranges::lower_bound(notes, 4 * bar, {}, &PerformanceNote::start);
+        check(performancePitch(*second, low) == performancePitch(*(second + 1), high)
+              && performancePitch(*second, high) == performancePitch(*(second + 1), low),
+              "Constellation did not exchange its two voices.");
+        for (int b = 0; b < 8; ++b)
+        {
+            check(times(8 + b, high) == times(32 + b, high), "Constellation forgot the returning phrase.");
+            if (b % 4)
+                check(times(24 + b, high).empty(), "Constellation filled the sparse passage.");
+        }
+
+        MusicalDirector setup;
+        setup.parts[0] = { Layer::foundation, &pad };
+        setup.parts[1] = { Layer::motion, &part };
+        auto open = setup;
+        for (int i = 0; i < 64; ++i)
+            check(open.at(i * bar, high, {}).focus != Focus::motion, "Constellation took the lead.");
+        setup.parts[2] = { Layer::motion, &fast };
+        auto d = setup.at(0, high, {});
+        const auto attack = [&](int i, int pitch) {
+            return setup.performanceAttack(d, Layer::motion, notes[i], pitch, 58, false, high, {}, style, 1);
+        };
+        check(attack(0, 60) > 0 && attack(0, 60) < 58 && !attack(1, 75), "Constellation crowded another Motion.");
+        d.busyMotionSlots = 0;
+        for (auto focus : { Focus::ethereal, Focus::particles })
+        {
+            d.focus = focus;
+            check(!attack(0, 75) && attack(1, 60) == 58, "Constellation did not yield the high register.");
+        }
+        d.focus = Focus::breath;
+        check(!attack(0, 60), "Constellation interrupted a Breath.");
+    }
+}
+
+void checkPhase()
+{
+    constexpr int cycles[][2] { { 5, 7 }, { 8, 9 }, { 3, 5 } };
+    constexpr int steps[] { 240, 480, 120, 160, 360 };
+    constexpr PerformanceControls simple { 100, 0, 0 };
+    for (auto preset : ensemblePresets())
+    {
+        preset.harmony.bars = 128;
+        const auto harmony = compose(preset.harmony);
+        for (int take = 0; take < orbitalVariations; ++take)
+            for (std::size_t rate = 0; rate < motionRateNames.size(); ++rate)
+            {
+                const auto part = composeMotion(preset, harmony, MotionStyle::phase, take, static_cast<MotionRate>(rate));
+                const int step = steps[rate];
+                // The head of each hand must return on its own cycle, straight
+                // through bars and chord changes, except in its written rests.
+                std::vector<int> heads[2], expected[2];
+                std::array<int, 101> journey;
+                journey.fill(-1);
+                for (std::size_t i = 0; i < part.notes.size(); ++i)
+                {
+                    const auto& n = part.notes[i];
+                    // Each written step has its own Density threshold.
+                    const int plays = journeyPerformanceNote(Layer::motion, n, 4, 17,
+                        performanceKey(Layer::motion, n, i), 0.25, false).play;
+                    auto& first = journey[n.minimumDensity];
+                    check(first < 0 || first == plays, "Journey punched a random hole in Phase.");
+                    first = plays;
+                    check(n.start % step == 0 && n.end > n.start && n.end - n.start < 2 * step, "Phase left its grid.");
+                    const auto chord = std::prev(std::ranges::upper_bound(harmony.chords, n.start / ticksPerBar, {}, &ChordSpan::startBar));
+                    check(n.end < (chord->startBar + chord->bars) * ticksPerBar, "Phase held an old chord.");
+                    if (n.minimumDensity == 1 || n.minimumDensity == 16)
+                        heads[n.minimumDensity == 16].push_back(n.start);
+                }
+                for (int hand = 0; hand < 2; ++hand)
+                {
+                    for (int tick = 0; tick < harmony.totalTicks; tick += cycles[take][hand] * step)
+                    {
+                        const int bar = tick / ticksPerBar;
+                        if (hand ? bar % 16 < 14 : bar % 64 < 40 || bar % 64 >= 44)
+                            expected[hand].push_back(tick);
+                    }
+                    check(heads[hand] == expected[hand], "Phase reset one of its hands.");
+                }
+                // Heads coincide only where both cycles end together.
+                for (int tick : heads[0])
+                    check(!std::ranges::binary_search(heads[1], tick)
+                          || tick / step % (cycles[take][0] * cycles[take][1]) == 0, "Phase met too early.");
+                // Neither hand may take a key which the other is holding.
+                for (const auto& controls : { simple, PerformanceControls { 100, 0, 50 }, PerformanceControls { 100, 0, 100 } })
+                {
+                    std::array<int, 128> ends{};
+                    for (const auto& n : part.notes)
+                        if (const int pitch = performancePitch(n, controls); pitch >= 0)
+                        {
+                            check(n.start >= ends[pitch], "Phase hands collided on a key.");
+                            ends[pitch] = n.end;
+                        }
+                }
+            }
+    }
+}
+
+void checkAnswerBass()
+{
+    constexpr auto bass = static_cast<std::size_t>(Layer::bass);
+    constexpr auto motion = static_cast<std::size_t>(Layer::motion);
+    constexpr PerformanceControls controls { 70, 20, 50 };
+    constexpr int bars = 64;
+    auto preset = ensemblePresets().front();
+    preset.harmony.bars = bars;
+    const auto harmony = compose(preset.harmony);
+    auto score = composeEnsemble(preset, harmony, 0);
+    score.layers[bass] = composeBassStyle(preset, harmony, BassStyle::answer);
+    // Count bass replies and Motion attacks in the second half of each bar.
+    const auto late = [&](Layer layer, const EnsembleExport& options) {
+        std::array<int, bars> result{};
+        for (const auto& e : renderEnsembleLayer(score, layer, controls, 80, options))
+            if (e.velocity && e.tick % ticksPerBar >= ticksPerBar / 2 && e.tick % ticksPerBar < ticksPerBar - 120)
+                ++result[e.tick / ticksPerBar];
+        return result;
+    };
+    EnsembleExport together { .includeRhythm = true, .includeMotion = true };
+    // An artificial Motion part, busy except in bar 2 of each four.
+    std::vector<PerformanceNote> busy;
+    for (int tick = 0; tick < bars * ticksPerBar; tick += 240)
+        if (tick / ticksPerBar % 4 != 1)
+            busy.push_back({ tick, tick + 120, 60, 60 });
+    score.layers[motion] = indexNotes(busy);
+    auto replies = late(Layer::bass, together);
+    for (int bar = 0; bar < bars; ++bar)
+        check((replies[bar] > 0) == (bar % 4 == 1), "Bass missed the gap in Motion or crowded it.");
+    // Alone, it replies at the end of each phrase apart from the breakdown.
+    replies = late(Layer::bass, { .includeRhythm = true });
+    for (int bar = 0; bar < bars; ++bar)
+        check((replies[bar] > 0) == (bar % 4 == 3 && bar % 32 != 31), "Unaccompanied bass lost its phrase endings.");
+
+    for (std::size_t style = 0; style < motionStyleNames.size(); ++style)
+        for (int take = 0; take < orbitalVariations; ++take)
+            for (auto rate : { MotionRate::normal, MotionRate::twice, MotionRate::dotted })
+            {
+                score.layers[motion] = composeMotion(preset, harmony, static_cast<MotionStyle>(style), take, rate);
+                const auto events = renderEnsembleLayer(score, Layer::bass, controls, 80, together);
+                int voices = 0;
+                for (const auto& e : events)
+                {
+                    voices += e.velocity ? 1 : -1;
+                    check(voices >= 0 && voices <= 1, "Answer played two bass notes at once.");
+                }
+                replies = late(Layer::bass, together);
+                int answered = 0;
+                for (int bar = 0; bar < bars; ++bar)
+                {
+                    check(std::ranges::count_if(events, [bar](const auto& e) { return e.velocity && e.tick == bar * ticksPerBar; }) == 1,
+                          "Answer lost its root.");
+                    answered += replies[bar] > 0;
+                }
+                check(answered >= bars / 4 - 2, "Bass stopped answering Motion.");
+            }
+}
+
+void checkAfterimage()
+{
+    auto preset = ensemblePresets().front();
+    preset.harmony.bars = 64;
+    preset.harmony.chordBars = 1;
+    const auto harmony = compose(preset.harmony);
+    constexpr auto style = MotionStyle::afterimage;
+    constexpr PerformanceControls high { 100, 0, 100 };
+    constexpr int bar = ticksPerBar;
+    const auto pad = indexNotes({ { 0, 64 * bar, 54, 70 } });
+    const auto fast = composeMotion(preset, harmony, MotionStyle::cascade, 0, MotionRate::twice);
+    for (int take = 0; take < orbitalVariations; ++take)
+    {
+        const auto part = composeMotion(preset, harmony, style, take);
+        const auto& notes = part.notes;
+        const auto position = [&](int i) {
+            const auto keys = harmony.chords.at(notes.at(i).start / bar).voicing.notes();
+            return std::ranges::find(keys, notes[i].pitch) - keys.begin();
+        };
+        check(position(0) == position(3) && position(2) == position(4)
+              && notes[3].start / bar == 1 && notes[2].velocity > notes[3].velocity,
+              "Afterimage lost the source contour or failed to soften it.");
+        check(performancePitch(notes[4], high) != notes[4].pitch, "The reflection never changed voice.");
+        if (take != 2)
+        {
+            check(notes[5].start / bar == 2 && notes[5].velocity < notes[4].velocity
+                  && performancePitch(notes[5], high) == notes[5].pitch + 12,
+                  "Afterimage lost its fading octave.");
+            check((notes[0].end > notes[2].start) == (take == 1), "Halo and Trace lost their distinct touch.");
+        }
+        else
+            check(notes[5].role == PerformanceNote::Role::colour && notes[6].role == PerformanceNote::Role::anchor
+                  && notes[5].end > notes[6].start, "Undertow failed to layer the two statements.");
+
+        MusicalDirector setup;
+        setup.parts[0] = { Layer::foundation, &pad };
+        setup.parts[1] = { Layer::motion, &part };
+        auto open = setup;
+        for (int i = 0; i < 64; ++i)
+            check(open.at(i * bar, high, {}).focus != Focus::motion, "Afterimage claimed the foreground.");
+        const auto attack = [&](Direction d, int index) {
+            const auto& n = notes[index];
+            return setup.performanceAttack(d, Layer::motion, n, n.pitch, n.velocity, false, high, {}, style, 1);
+        };
+        check(attack(open.at(bar, high, {}), 3) == notes[3].velocity, "Afterimage muted its own reflection.");
+        setup.parts[2] = { Layer::motion, &fast };
+        auto d = setup.at(bar, high, {});
+        check(!attack(d, 3) && attack(d, 0) > 0 && attack(d, 0) < notes[0].velocity,
+              "Afterimage crowded a neighbouring Motion.");
+        d.busyMotionSlots = 0;
+        d.focus = Focus::motif;
+        check(!attack(d, 3) && attack(d, 1) > 0, "Afterimage failed to yield to Motif.");
+        d.focus = Focus::breath;
+        check(!attack(d, 0), "Afterimage interrupted a Breath.");
+    }
+}
+
+void checkFragments()
+{
+    auto preset = ensemblePresets().front();
+    preset.harmony.bars = 64;
+    const auto harmony = compose(preset.harmony);
+    constexpr auto style = MotionStyle::fragments;
+    constexpr PerformanceControls controls { 100, 0, 100 };
+    const auto pad = indexNotes({ { 0, 64 * ticksPerBar, 50, 60 } });
+    const auto fast = composeMotion(preset, harmony, MotionStyle::cascade, 0, MotionRate::twice);
+    for (int take = 0; take < orbitalVariations; ++take)
+    {
+        const auto part = composeMotion(preset, harmony, style, take);
+        const auto attacks = [&](int bar, int evolution) {
+            std::vector<int> result;
+            for (const auto& note : part.notes)
+                if (note.start / ticksPerBar == bar && performancePitch(note, { 100, 0, evolution }) >= 0)
+                    result.push_back(note.start % ticksPerBar);
+            return result;
+        };
+        check(attacks(0, 0).size() == std::array { 3u, 1u, 2u }[take] && attacks(0, 100) == attacks(56, 100),
+              "Fragments lost its take or final statement.");
+        for (int bar = 0; bar < 8; ++bar)
+        {
+            check(attacks(8 + bar, 100) == attacks(32 + bar, 100), "Fragments lost a remembered rhythm.");
+            if (bar)
+                check(attacks(24 + bar, 100).empty(), "Fragments filled the long pause.");
+        }
+        check(audible(part, controls) < audible(part, { 100, 0, 0 }), "Evolution did not dissolve Fragments.");
+        const int returnBar = take == 2 ? 45 : 46;
+        check(attacks(returnBar, 100).size() == 3 && attacks(returnBar, 50).size() <= 3,
+              "Fragments failed to reconstruct a gesture.");
+        MusicalDirector setup;
+        setup.parts[0] = { Layer::foundation, &pad };
+        setup.parts[2] = { Layer::motion, &part };
+        auto open = setup;
+        for (int bar = 0; bar < 64; ++bar)
+            check(open.at(bar * ticksPerBar, controls, {}).focus != Focus::motion, "Fragments took the lead.");
+        setup.parts[1] = { Layer::motion, &fast };
+        auto direction = setup.at(0, controls, {});
+        const auto attack = [&](PerformanceNote::Role role) {
+            auto note = part.notes.front();
+            note.role = role;
+            return setup.performanceAttack(direction, Layer::motion, note, note.pitch, 58, false, controls, {}, style, 2);
+        };
+        using Role = PerformanceNote::Role;
+        check(attack(Role::anchor) > 0 && attack(Role::anchor) < 58 && !attack(Role::figure),
+              "Fragments crowded a busy Motion.");
+        direction.busyMotionSlots = 0;
+        direction.focus = Focus::motif;
+        check(!attack(Role::figure), "Fragments crowded Motif.");
+        direction.focus = Focus::breath;
+        check(!attack(Role::anchor), "Fragments interrupted a Breath.");
+    }
+}
+
+void checkMotionRates()
+{
+    constexpr auto motion = static_cast<std::size_t>(Layer::motion);
+    auto preset = ensemblePresets().front();
+    preset.harmony.bars = 64;
+    preset.harmony.chordBars = 4;
+    const auto harmony = compose(preset.harmony);
+    auto score = composeEnsemble(preset, harmony, 0);
+    constexpr int intervals[] { 240, 480, 120, 160, 360 };
+    for (std::size_t rate = 0; rate < motionRateNames.size(); ++rate)
+    {
+        for (std::size_t style = 0; style < motionStyleNames.size(); ++style)
+        {
+            for (int take = 0; take < orbitalVariations; ++take)
+            {
+                auto& part = score.layers[motion];
+                part = composeMotion(preset, harmony, static_cast<MotionStyle>(style), take, static_cast<MotionRate>(rate));
+                if (style == 0 && take == 0)
+                    check(part.notes[1].start == intervals[rate], "Incorrect Motion subdivision.");
+                if (rate)
+                    for (const auto& n : part.notes)
+                        check(n.end <= std::min(score.totalTicks, (n.start / (4 * ticksPerBar) + 1) * 4 * ticksPerBar),
+                              "Motion rate crossed a chord boundary.");
+                for (int evolution : { 0, 50, 60, 85, 100 })
+                    checkTracks(score, preset, { 100, 0, evolution });
+                EnsembleExport options;
+                options.includeMotion = options.director = options.natural = true;
+                check(!encodeEnsembleMidi(score, { 85, 10, 85 }, 80, options).empty(), "Invalid rated Motion export.");
+            }
+        }
+    }
+}
+
+void checkNewMotionStyles()
+{
+    auto preset = ensemblePresets().front();
+    preset.harmony.bars = 64;
+    const auto harmony = compose(preset.harmony);
+    const auto pendulum = composeMotion(preset, harmony, MotionStyle::pendulum, 0);
+    const auto nocturne = composeMotion(preset, harmony, MotionStyle::nocturne, 0);
+    const auto shimmer = composeMotion(preset, harmony, MotionStyle::shimmer, 0);
+    check(pendulum.notes[0].pitch == pendulum.notes[2].pitch && pendulum.notes[0].pitch != pendulum.notes[1].pitch
+          && pendulum.notes[0].end < pendulum.notes[1].start, "Pendulum lost the alternating pedal.");
+    check(nocturne.notes[1].end > nocturne.notes[2].start && nocturne.notes[2].pitch > nocturne.notes[1].pitch
+          && nocturne.notes[2].velocity > nocturne.notes[1].velocity, "Nocturne lost the rolled upper line.");
+    check(shimmer.notes[0].end > shimmer.notes[2].start && std::ranges::all_of(shimmer.notes,
+          [](const auto& n) { return n.pitch >= 60 && n.pitch <= 84; }), "Shimmer lost its high overlapping voices.");
+    MusicalDirector director;
+    const auto gain = [&](const LayerScore& layer, int index, Focus focus) {
+        const auto& n = layer.notes[index];
+        Direction d { focus, false, 8, 6 };
+        return director.performanceAttack(d, Layer::motion, n, n.pitch, 60, false, {}, {}, layer.motionStyle);
+    };
+    check(gain(pendulum, 1, Focus::motion) > gain(pendulum, 0, Focus::motion), "Pendulum buried its answer.");
+    check(gain(nocturne, 2, Focus::motion) > gain(nocturne, 0, Focus::motion), "Nocturne buried its melody.");
+    check(!gain(shimmer, 2, Focus::ethereal) && gain(shimmer, 2, Focus::motion) > 60, "Shimmer did not yield to Ethereal.");
+}
+
+void checkMotionReturns()
+{
+    auto preset = ensemblePresets().front();
+    preset.harmony.bars = 128;
+    const auto harmony = compose(preset.harmony);
+    auto score = composeEnsemble(preset, harmony, 0);
+    for (auto style : { MotionStyle::cascade, MotionStyle::weave, MotionStyle::bloom })
+    {
+        for (int take = 0; take < orbitalVariations; ++take)
+        {
+            auto& part = score.layers[static_cast<std::size_t>(Layer::motion)];
+            part = composeMotion(preset, harmony, style, take);
+            std::array<int, 128> attacks{};
+            for (const auto& n : part.notes)
+            {
+                const int bar = n.start / ticksPerBar;
+                if (n.role != PerformanceNote::Role::motionReply)
+                {
+                    if (n.maximumEvolution < 100)
+                        check(n.maximumEvolution == 59 && n.start % ticksPerBar >= 3 * ticksPerBeat,
+                              "Motion replaced a note before the last beat.");
+                    continue;
+                }
+                ++attacks[bar];
+                check(bar % 4 == 1 && n.start % ticksPerBar >= 3 * ticksPerBeat
+                      && n.end < (bar + 1) * ticksPerBar && n.minimumEvolution >= 60,
+                      "Motion reply moved outside the last beat.");
+                check(performancePitch(n, { 100, 0, 59 }) < 0, "A reply changed the earlier Motion performance.");
+            }
+            for (int start : { 0, 64 })
+            {
+                for (int bar = 0; bar < 64; ++bar)
+                {
+                    const int count = attacks[start + bar];
+                    if (bar == 9 || bar == 13 || bar == 33 || bar == 37)
+                        check(count == 2, "Motion lost a recurring ending.");
+                    else if (bar == 17 || bar == 21 || bar == 41 || bar == 45)
+                        check(count == 3, "Motion did not develop its reply.");
+                    else
+                        check(count == (bar == 49 ? 1 : 0), "Motion lost the fragment or its rest.");
+                }
+            }
+            for (int evolution : { 59, 60, 71, 72, 100 })
+                checkTracks(score, preset, { 100, 0, evolution });
+        }
+    }
+}
+
+void checkMotionDetails()
+{
+    auto preset = ensemblePresets().front();
+    preset.harmony.bars = 512;
+    const auto harmony = compose(preset.harmony);
+    int suspensions = 0, flourishes = 0;
+    for (auto style : { MotionStyle::cascade, MotionStyle::weave, MotionStyle::bloom })
+    {
+        for (int take = 0; take < orbitalVariations; ++take)
+        {
+            const auto part = composeMotion(preset, harmony, style, take);
+            unsigned original = 0;
+            int previousBar = -2, holds = 0, pickups = 0, rests = 0;
+            for (std::size_t i = 0; i < part.notes.size(); ++i)
+            {
+                const auto& n = part.notes[i];
+                const int bar = n.start / ticksPerBar;
+                if (n.role == PerformanceNote::Role::motionReply)
+                    continue;
+                if (n.role != PerformanceNote::Role::leadIn)
+                {
+                    check(performanceKey(Layer::motion, n, i) == original++, "Motion reshuffled Journey attacks.");
+                    if (n.evolutionThreshold > 100 || n.evolvedPitch >= 0)
+                        continue;
+                    check(n.evolutionThreshold > 20, "Motion decoration changed a low Evolution take.");
+                    if (i + 1 < part.notes.size() && part.notes[i + 1].start == n.start)
+                        continue;
+                    check(n.minimumDensity > 1, "Motion removed a rhythmic anchor.");
+                    ++rests;
+                }
+                else
+                {
+                    check(n.minimumEvolution > 20 && n.minimumEvolution <= 100, "Invalid Motion ornament threshold.");
+                    if (i && part.notes[i - 1].start == n.start)
+                    {
+                        const auto& base = part.notes[i - 1];
+                        check(n.pitch == base.pitch && n.end >= base.end + ticksPerBeat / 2
+                              && n.minimumEvolution == base.evolutionThreshold && base.evolvedPitch < 0
+                              && performanceKey(Layer::motion, n, i) == performanceKey(Layer::motion, base, i - 1),
+                              "Motion hold did not replace its attack cleanly.");
+                        ++holds;
+                    }
+                    else
+                    {
+                        check(n.velocity < 50 && n.minimumDensity >= 70, "Motion ornament competed with the main figure.");
+                        ++pickups;
+                        suspensions += n.end > (bar + 1) * ticksPerBar;
+                        flourishes += previousBar == bar;
+                    }
+                }
+                check(bar % 8 != 0 && bar != previousBar + 1, "Motion decorated adjacent bars or obscured the return.");
+                previousBar = bar;
+            }
+            check(holds && pickups && rests && holds + pickups + rests < preset.harmony.bars / 2,
+                  "Motion decorations are missing or too frequent.");
+        }
+    }
+    check(suspensions && flourishes, "Motion never played a suspension or flourish.");
+}
+
+void checkMotion()
+{
+    constexpr auto motion = static_cast<std::size_t>(Layer::motion);
+    for (auto preset : ensemblePresets())
+    {
+        preset.harmony.bars = 64;
+        const auto harmony = compose(preset.harmony);
+        auto score = composeEnsemble(preset, harmony, 0);
+        for (std::size_t s = 0; s < motionStyleNames.size(); ++s)
+        {
+            const auto style = static_cast<MotionStyle>(s);
+            for (int take = 0; take < orbitalVariations; ++take)
+            {
+                auto part = composeMotion(preset, harmony, style, take);
+                check(part.motionStyle == style, "Motion lost its Director identity.");
+                check(part.notes == composeMotion(preset, harmony, style, take).notes, "Motion changed on replay.");
+                if (take)
+                    check(part.notes != score.layers[motion].notes, "Motion repeated a take.");
+                score.layers[motion] = std::move(part);
+                for (int evolution : { 0, 50, 100 })
+                {
+                    checkTracks(score, preset, { 100, 0, evolution });
+                    for (const auto& note : score.layers[motion].notes)
+                    {
+                        const auto pitch = performancePitch(note, { 100, 0, evolution });
+                        const auto chord = std::ranges::find_if(harmony.chords, [&](const auto& span) {
+                            return note.start >= span.startBar * ticksPerBar && note.start < (span.startBar + span.bars) * ticksPerBar;
+                        });
+                        check(chord != harmony.chords.end() && (pitch < 0 || note.role == PerformanceNote::Role::leadIn
+                              || ((style == MotionStyle::fragments || style == MotionStyle::afterimage
+                                   || style == MotionStyle::constellation)
+                                  && std::ranges::find(chord->voicing.notes(), pitch - 12)
+                                  != chord->voicing.notes().end())
+                              || (style == MotionStyle::rhapsody && pitch == chord->voicing.notes().back() + 12)
+                              || std::ranges::find(chord->voicing.notes(), pitch - (style == MotionStyle::shimmer ? 12 : 0))
+                              != chord->voicing.notes().end()), "Motion left the shared voicing.");
+                    }
+                }
+                const auto& layer = score.layers[motion];
+                if (style != MotionStyle::fragments)
+                    check(audible(layer, { 100, 0, 100 }) > audible(layer, { 100, 0, 0 }), "Motion did not develop.");
+                check(audible(layer, { 100, 0, 100 }) > audible(layer, { 0, 100, 100 }), "Motion did not thin out.");
+            }
+        }
+        EnsembleExport options;
+        options.includeMotion = true;
+        check(encodeEnsembleMidi(score, {}, 64, options).at(11) == 8, "Missing optional Motion track.");
+        options.includeRhythm = true;
+        check(encodeEnsembleMidi(score, {}, 64, options).at(11) == 10, "Motion displaced rhythm tracks.");
+    }
+}
+
+void checkSuspensions()
+{
+    // Every change is either a voice held over a chord change or its delayed
+    // resolution a step below. Nothing else in the Foundation part moves.
+    int suspensions = 0, changes = 0;
+    for (const auto& preset : ensemblePresets())
+    {
+        auto settings = preset.harmony;
+        settings.bars = 512;
+        const auto harmony = compose(settings);
+        for (int take = 0; take < orbitalVariations; ++take)
+        {
+            auto score = composeEnsemble(preset, harmony, take);
+            const auto plain = score.layers[foundation].notes;
+            const auto suspended = composeSuspendedFoundation(preset, harmony, take);
+            check(suspended.notes == composeSuspendedFoundation(preset, harmony, take).notes,
+                  "Foundation suspensions were nondeterministic.");
+            check(suspended.notes.size() == plain.size(), "Suspensions added or removed Foundation notes.");
+            // A resolution can itself be held over the next change, forming a chain.
+            std::vector<PerformanceNote> held, resolved, originals;
+            for (const auto& note : suspended.notes)
+            {
+                const auto original = std::ranges::find_if(plain, [&](const auto& p) {
+                    return p.pitch == note.pitch && p.start < note.end && note.start < p.end;
+                });
+                check(original != plain.end() && note.start >= original->start && note.end >= original->end,
+                      "A suspension moved an unrelated Foundation note.");
+                const bool later = note.start > original->start;
+                check(note.velocity == (later ? std::max(40, original->velocity - 6) : original->velocity),
+                      "A resolution was not a softer, later attack.");
+                if (later)
+                    resolved.push_back(note);
+                if (note.end > original->end)
+                {
+                    held.push_back(note);
+                    originals.push_back(*original);
+                }
+            }
+            check(held.size() == resolved.size(), "A held voice had no resolution.");
+            for (std::size_t i = 0; i < held.size(); ++i)
+            {
+                const auto& note = held[i];
+                const auto* original = &originals[i];
+                const auto span = std::ranges::find(harmony.chords, original->end / ticksPerBar, &ChordSpan::startBar);
+                check(span != harmony.chords.end() && span != harmony.chords.begin() && original->end % ticksPerBar == 0
+                      && note.end - original->end <= 3 * ticksPerBeat && (note.end - original->end) % ticksPerBeat == 0,
+                      "A held voice did not cross a chord change.");
+                const auto resolution = std::ranges::find_if(resolved, [&](const auto& r) { return r.start == note.end; });
+                check(resolution != resolved.end() && note.pitch - resolution->pitch >= 1 && note.pitch - resolution->pitch <= 2
+                      && containsPitch(span->chord.pitchClasses, resolution->pitch),
+                      "A suspension did not fall by step into the new chord.");
+            }
+            suspensions += static_cast<int>(held.size());
+            changes += static_cast<int>(harmony.chords.size()) - 1;
+            score.layers[foundation] = suspended;
+            checkTracks(score, preset, {});
+        }
+    }
+    // Leave most changes alone so a suspension stays an event.
+    check(suspensions > changes / 8 && suspensions < changes / 2, "Foundation suspensions were too rare or too frequent.");
+    std::cout << "Foundation suspensions | " << suspensions << " of " << changes << " chord changes\n";
+}
+
 void checkSpin()
 {
     constexpr std::array lengths { 5, 3, 7 };
@@ -738,7 +1432,8 @@ void checkSteadyGroove()
     std::vector<int> breaths;
     for (int style = 0; style < bassStyleCount; ++style)
     {
-        const auto bass = composeBassStyle(preset, harmony, static_cast<BassStyle>(style), true);
+        auto bass = composeBassStyle(preset, harmony, static_cast<BassStyle>(style), true);
+        std::erase_if(bass.notes, [](const auto& n) { return n.motionGap < 0; });
         std::vector<int> holds;
         int lastEnd = -1, joins = 0, anchors = 0;
         std::array<bool, 101> levels{};
@@ -781,7 +1476,7 @@ void checkSteadyGroove()
         {
             if (note.role == Role::anchor)
                 check(note.minimumDensity == 1, "Kick can drop out at reduced density.");
-            if (note.pitch == drumCrash)
+            if (note.pitch == (style == kitGrooveEnd ? drumTambourine : drumCrash) && note.start % ticksPerBar < 10)
                 returns.push_back(note.start / ticksPerBar - 1);
         }
         if (breaths.back() == 255)
@@ -848,6 +1543,17 @@ void checkRhythmPresets()
                 if (note.pitch == drumKick)
                     kicks.push_back(note.tick);
             }
+        if (rhythm.drums == DrumGroove::handPercussion)
+        {
+            for (int voice : { drumKick, drumSnare, 39, drumHat, 44, 46, 51, drumCrash })
+                check(!voices[voice], "Hand Percussion played a voice from the main kit.");
+            check(voices[drumLowTom] && voices[drumRim] && voices[drumShaker] && voices[drumTambourine]
+                  && std::ranges::count(pitches, true) > 3, "Open Hands lost a voice or its bass replies.");
+            for (const auto& note : renderEnsembleLayer(score, Layer::drums, controls, 64, { true, true }))
+                check(note.pitch == drumLowTom || note.pitch == drumRim || note.pitch == drumShaker
+                      || note.pitch == drumTambourine, "Journey added a kit voice to Hand Percussion.");
+            continue;
+        }
         const auto together = std::ranges::count_if(bassTimes, [&](int tick) { return std::ranges::binary_search(kicks, tick); });
         if (rhythm.bass == BassStyle::offbeat || rhythm.bass == BassStyle::rolling)
         {
@@ -962,7 +1668,7 @@ void checkChordPickups()
                 return hit.role == Role::leadIn && std::abs(note.start - hit.start) < 20;
             });
         }
-        if (rhythm.bass == BassStyle::offbeat || rhythm.bass == BassStyle::rolling)
+        if (rhythm.bass >= BassStyle::offbeat)
             check(runs == 0, "A lead-in interrupted the repeating bass pattern.");
         else
             check(runs > 0, "Bass never led into a chord change.");
@@ -1076,6 +1782,19 @@ int main()
         checkDrumContinuity();
         checkDrumPhrasing();
         checkSpin();
+        checkDirectedMotion();
+        checkRhapsody();
+        checkConstellation();
+        checkPhase();
+        checkAnswerBass();
+        checkAfterimage();
+        checkFragments();
+        checkMotionRates();
+        checkNewMotionStyles();
+        checkMotionReturns();
+        checkMotionDetails();
+        checkMotion();
+        checkSuspensions();
         checkSteadyGroove();
         checkRhythmPresets();
         checkChordPickups();

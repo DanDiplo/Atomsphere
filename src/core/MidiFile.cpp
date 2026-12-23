@@ -221,10 +221,15 @@ static std::vector<MidiEvent> performLayer(const EnsembleScore& score, Layer typ
     const auto& motif = score.layers[static_cast<std::size_t>(Layer::motif)];
     MusicalDirector director;
     director.chords = score.chords;
-    const auto count = options.includeRhythm ? layerRoutes.size() : defaultLayerCount;
+    const auto count = options.includeRhythm ? static_cast<std::size_t>(Layer::motion) : defaultLayerCount;
     for (std::size_t i = 0; i < count; ++i)
         if (!score.layers[i].notes.empty())
             director.parts[i] = { layerRoutes[i].layer, &score.layers[i] };
+    if (options.includeMotion)
+    {
+        constexpr auto motion = static_cast<std::size_t>(Layer::motion);
+        director.parts[motion] = { Layer::motion, &score.layers[motion] };
+    }
     auto& lead = director.parts[static_cast<std::size_t>(Layer::motif)];
     lead.remember = options.director && options.journey && motif.reprise.end != 0;
     auto heard = audibleMotif.begin();
@@ -236,7 +241,8 @@ static std::vector<MidiEvent> performLayer(const EnsembleScore& score, Layer typ
                                     secondsPerTick, options.journeySeed, options.shape };
         const int recall = director.parts[slot].recalled(slot, index, controls, atNote);
         int pitch = recall == -1 ? performancePitch(note, controls) : recall;
-        if (pitch < 0 || !rhythmNoteHasSpace(note, type, pulse, controls))
+        if (pitch < 0 || !rhythmNoteHasSpace(note, type, pulse, controls)
+            || !fitsMotion(note, director.parts, controls, atNote))
             continue;
         int end = note.end;
         int velocity = performanceVelocity(note, type, controls);
@@ -283,7 +289,7 @@ static std::vector<MidiEvent> performLayer(const EnsembleScore& score, Layer typ
             replies.answered(note.start);
         }
         const auto direction = options.director ? director.at(note.start, controls, atNote) : Direction{};
-        velocity = director.performanceAttack(direction, type, note, pitch, velocity, reply >= 0, controls, atNote);
+        velocity = director.performanceAttack(direction, type, note, pitch, velocity, reply >= 0, controls, atNote, layer.motionStyle, slot);
         if (velocity == 0)
             continue;
         if (type == Layer::motif && lead.remember && index < motif.reprise.first)
@@ -330,11 +336,11 @@ std::vector<MidiEvent> renderEnsembleLayer(const EnsembleScore& score, Layer typ
 std::vector<std::uint8_t> encodeEnsembleMidi(const EnsembleScore& score, const PerformanceControls& controls,
                                              int bpm, EnsembleExport options)
 {
-    const auto tracks = options.includeRhythm ? layerRoutes.size() : defaultLayerCount;
-    auto file = midiHeader(score.totalTicks, bpm, 1 + static_cast<int>(tracks));
-    for (std::size_t index = 0; index < tracks; ++index)
+    const auto tracks = options.includeRhythm ? static_cast<std::size_t>(Layer::motion) : defaultLayerCount;
+    auto file = midiHeader(score.totalTicks, bpm, 1 + static_cast<int>(tracks) + options.includeMotion);
+    for (std::size_t index = 0; index < tracks + options.includeMotion; ++index)
     {
-        const auto& route = layerRoutes[index];
+        const auto& route = layerRoutes[index == tracks ? static_cast<std::size_t>(Layer::motion) : index];
         std::vector<Focus> focus;
         const auto notes = performLayer(score, route.layer, controls, bpm, options, &focus);
         addTrack(file, notes, score.totalTicks, route.name, route.channel, route.layer, bpm, options, focus);

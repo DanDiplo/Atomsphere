@@ -107,7 +107,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout makeParameters()
         motifStyles.add(name);
     for (const auto* name : pulseStyleNames)
         pulseStyles.add(name);
-    for (int index = 0; index < drumGrooveCount; ++index)
+    for (int index = 0; index < kitGrooveEnd; ++index)
         (index < legacyDrumGrooveCount ? drumGrooves : drumRhythms).add(drumGrooveNames[index]);
 
     for (std::size_t slot = 0; slot < orbitalSlots; ++slot)
@@ -190,7 +190,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout makeParameters()
             "Orbital " + juce::String(static_cast<int>(slot + 1)) + " Pulse Spin", false));
     // Preserve the normalised values of existing Bass style automation.
     juce::StringArray beatStyles { "Use Bass style" };
-    for (int i = legacyBassStyleCount; i < bassStyleCount; ++i)
+    for (int i = legacyBassStyleCount; i < beatBassStyleEnd; ++i)
         beatStyles.add(bassStyleNames[i]);
     for (std::size_t slot = 0; slot < orbitalSlots; ++slot)
         parameters.add(std::make_unique<juce::AudioParameterChoice>(
@@ -201,6 +201,33 @@ juce::AudioProcessorValueTreeState::ParameterLayout makeParameters()
         cycles.add(name);
     parameters.add(std::make_unique<juce::AudioParameterChoice>(
         juce::ParameterID { cycleId, 16 }, "Harmonic cycle", cycles, 0));
+    for (std::size_t slot = 0; slot < orbitalSlots; ++slot)
+        parameters.add(std::make_unique<juce::AudioParameterBool>(
+            juce::ParameterID { parameterId(slot, Setting::suspensions), 17 },
+            "Orbital " + juce::String(static_cast<int>(slot + 1)) + " Foundation suspensions", false));
+    juce::StringArray motionStyles;
+    for (const auto* name : motionStyleNames)
+        motionStyles.add(name);
+    for (std::size_t slot = 0; slot < orbitalSlots; ++slot)
+        parameters.add(std::make_unique<juce::AudioParameterChoice>(
+            juce::ParameterID { parameterId(slot, Setting::motionStyle), 18 },
+            "Orbital " + juce::String(static_cast<int>(slot + 1)) + " Motion style", motionStyles, 0));
+    juce::StringArray motionRates;
+    for (const auto* name : motionRateNames)
+        motionRates.add(name);
+    for (std::size_t slot = 0; slot < orbitalSlots; ++slot)
+        parameters.add(std::make_unique<juce::AudioParameterChoice>(
+            juce::ParameterID { parameterId(slot, Setting::motionRate), 19 },
+            "Orbital " + juce::String(static_cast<int>(slot + 1)) + " Motion rate", motionRates, 0));
+    // New styles have their own switches. The lists above keep their ranges.
+    for (std::size_t slot = 0; slot < orbitalSlots; ++slot)
+    {
+        const auto prefix = "Orbital " + juce::String(static_cast<int>(slot + 1));
+        parameters.add(std::make_unique<juce::AudioParameterBool>(
+            juce::ParameterID { parameterId(slot, Setting::answerBass), 20 }, prefix + " Answer bass", false));
+        parameters.add(std::make_unique<juce::AudioParameterBool>(
+            juce::ParameterID { parameterId(slot, Setting::handPercussion), 20 }, prefix + " Hand percussion", false));
+    }
     return parameters;
 }
 
@@ -215,6 +242,8 @@ struct Routing
     bool thematic = false;
     bool steady = false;
     bool spin = false;
+    bool suspend = false;
+    MotionRate rate = MotionRate::normal;
     std::array<int, drumVoices.size()> kit{};
     std::uint64_t templateRevision = 0;
     bool operator==(const Routing&) const = default;
@@ -229,6 +258,11 @@ struct PresetScores
     std::array<std::array<LayerScore, orbitalVariations>, motifStyleNames.size()> thematicMotifs;
     std::array<std::array<LayerScore, orbitalVariations>, pulseStyleNames.size() - 1> pulseStyles;
     std::array<std::array<LayerScore, orbitalVariations>, pulseStyleNames.size()> spins;
+    std::array<LayerScore, orbitalVariations> suspendedFoundation;
+    std::array<std::array<LayerScore, orbitalVariations>, motionStyleNames.size() - 1> motionStyles;
+
+    using RateBank = std::array<std::array<LayerScore, orbitalVariations>, motionStyleNames.size()>;
+    std::array<std::unique_ptr<RateBank>, motionRateNames.size()> ratedMotion;
 
     const LayerScore& layer(const Routing& route) const noexcept
     {
@@ -239,6 +273,10 @@ struct PresetScores
             return (route.steady ? steadyBass : bassStyles)[variation];
         if (type == Layer::drums)
             return (route.steady ? steadyDrums : drumGrooves)[variation];
+        if (type == Layer::motion && route.rate != MotionRate::normal)
+            return (*ratedMotion[static_cast<std::size_t>(route.rate)])[style][variation];
+        if (type == Layer::foundation && route.suspend)
+            return suspendedFoundation[variation];
         if (type == Layer::pulse && route.spin)
             return spins[style][variation];
         if (type == Layer::motif && route.thematic)
@@ -249,22 +287,38 @@ struct PresetScores
                 return motifStyles[style - 1][variation];
             if (type == Layer::pulse)
                 return pulseStyles[style - 1][variation];
+            if (type == Layer::motion)
+                return motionStyles[style - 1][variation];
         }
         return variations[variation].layers[static_cast<std::size_t>(type)];
     }
 };
 
-PresetScores composeScores(const Preset& preset)
+PresetScores composeScores(const Preset& preset, std::array<MotionRate, orbitalSlots> rates = {})
 {
     auto settings = preset.harmony;
     if (!settings.harmonicArc)
         settings.bars = scoreBars;
     const auto harmony = compose(settings);
     PresetScores scores{};
+    // Prepare only requested rates, sharing all styles and takes across slots.
+    for (const auto rate : rates)
+    {
+        auto& bank = scores.ratedMotion[static_cast<std::size_t>(rate)];
+        if (rate == MotionRate::normal || bank)
+            continue;
+        bank = std::make_unique<PresetScores::RateBank>();
+        for (std::size_t style = 0; style < bank->size(); ++style)
+            for (int take = 0; take < orbitalVariations; ++take)
+                (*bank)[style][take] = composeMotion(preset, harmony, static_cast<MotionStyle>(style), take, rate);
+    }
     for (int i = 0; i < orbitalVariations; ++i)
     {
         auto& variation = scores.variations[i];
         variation = composeEnsemble(preset, harmony, i);
+        for (std::size_t style = 1; style < motionStyleNames.size(); ++style)
+            scores.motionStyles[style - 1][i] = composeMotion(preset, harmony, static_cast<MotionStyle>(style), i);
+        scores.suspendedFoundation[i] = composeSuspendedFoundation(preset, harmony, i);
         scores.bassStyles[i] = std::move(variation.layers[static_cast<std::size_t>(Layer::bass)]);
         scores.drumGrooves[i] = std::move(variation.layers[static_cast<std::size_t>(Layer::drums)]);
         for (std::size_t style = 1; style < motifStyleNames.size(); ++style)
@@ -392,7 +446,7 @@ private:
                         palette.harmony.harmonicArc = selection.arcBars > 0;
                         if (selection.arcBars > 0)
                             palette.harmony.bars = selection.arcBars;
-                        auto score = std::make_unique<Score>(Score { selection, composeScores(palette) });
+                        auto score = std::make_unique<Score>(Score { selection, composeScores(palette, selection.rates) });
                         delete offered.exchange(score.release(), std::memory_order_acq_rel);
                         performance.harmonyState.store(Status::ready, std::memory_order_relaxed);
                     }
@@ -750,7 +804,7 @@ public:
         const int denominatorPower = std::has_single_bit(denominator) ? std::min(7, std::countr_zero(denominator)) : 2;
         const auto tempo = static_cast<unsigned>(std::clamp(std::llround(60'000'000.0 / std::max(3.58, *bpm)), 1LL, 0xff'ffffLL));
         recorder.timing(playableSamples, samplesPerSecond, step, tempo, numerator, denominatorPower);
-        const bool harmonyChanged = playingTonality != previousTonality;
+        const bool harmonyChanged = !playingTonality.sameHarmony(previousTonality);
         const bool restart = !continuous || !playingTonality.samePresetAndKey(previousTonality)
             || inJourney != wasInJourney || (inJourney && journey.seed != currentJourneySeed);
         previousTonality = playingTonality;
@@ -782,7 +836,7 @@ public:
             if (!route.enabled || playback.density == 0)
                 continue;
             const auto layer = static_cast<Layer>(route.type);
-            if (parts.directed || layer == Layer::motif)
+            if (parts.directed || layer == Layer::motif || layer == Layer::motion)
             {
                 const auto& score = playback.drumTemplate ? playback.drumTemplate->score
                     : playingScores->layer(route);
@@ -1035,7 +1089,9 @@ public:
                     for (const auto setting : drumExpressionSettings)
                         restoreDefaultIfMissing(parameterId(slot, setting), 0);
                     for (const auto style : { Setting::motifStyle, Setting::pulseStyle, Setting::thematicMotif,
-                                              Setting::particleReplies, Setting::bassStyle, Setting::spin, Setting::beatBass })
+                                              Setting::particleReplies, Setting::bassStyle, Setting::spin, Setting::beatBass,
+                                              Setting::suspensions, Setting::motionStyle, Setting::motionRate,
+                                              Setting::answerBass, Setting::handPercussion })
                         restoreDefaultIfMissing(parameterId(slot, style), 0);
                 }
                 conductorParameters.discard();
@@ -1254,13 +1310,15 @@ private:
             if (templates != nullptr && (*templates)[slot])
                 return;
             const int current = static_cast<int>(drumGrooveFor(conductor.value({ Control::drumGroove, slot }),
-                conductor.value({ Control::variation, slot }), conductor.value({ Control::drumStyle, slot })));
+                conductor.value({ Control::variation, slot }), conductor.value({ Control::drumStyle, slot }),
+                conductor.value({ Control::percussion, slot })));
             setGroove(slot, (current + 1) % drumGrooveCount);
         }
         else if (read(slot, Setting::type) == static_cast<int>(Layer::bass))
         {
             const int current = bassStyleFor(conductor.value({ Control::variation, slot }),
-                                             conductor.value({ Control::bassStyle, slot }), conductor.value({ Control::beatBass, slot }));
+                                             conductor.value({ Control::bassStyle, slot }), conductor.value({ Control::beatBass, slot }),
+                                             conductor.value({ Control::answerBass, slot }));
             setBassStyle(slot, (current + 1) % bassStyleCount);
         }
         else
@@ -1273,7 +1331,9 @@ private:
             conductor.set({ Control::variation, slot }, style);
         if (style < legacyBassStyleCount)
             conductor.set({ Control::bassStyle, slot }, std::max(0, style - orbitalVariations + 1));
-        conductor.set({ Control::beatBass, slot }, std::max(0, style - legacyBassStyleCount + 1));
+        if (style < beatBassStyleEnd)
+            conductor.set({ Control::beatBass, slot }, std::max(0, style - legacyBassStyleCount + 1));
+        conductor.set({ Control::answerBass, slot }, style == beatBassStyleEnd);
     }
 
     void setGroove(int slot, int groove) noexcept
@@ -1283,8 +1343,9 @@ private:
             conductor.set({ Control::drumGroove, slot }, groove + 1);
             conductor.set({ Control::drumStyle, slot }, 0);
         }
-        else
+        else if (groove < kitGrooveEnd)
             conductor.set({ Control::drumStyle, slot }, groove - legacyDrumGrooveCount + 1);
+        conductor.set({ Control::percussion, slot }, groove == kitGrooveEnd);
     }
 
     void conductGenesis() noexcept
@@ -1309,11 +1370,15 @@ private:
                 continue;
             if (part.type == Layer::drums)
             {
-                if (templates == nullptr || !(*templates)[slot])
+                // Genesis chooses among kits. Keep a deliberate percussion part.
+                if ((templates == nullptr || !(*templates)[slot]) && !conductor.value({ Control::percussion, slot }))
                     setGroove(slot, part.variant);
             }
             else if (part.type == Layer::bass)
-                setBassStyle(slot, part.variant);
+            {
+                if (!conductor.value({ Control::answerBass, slot }))
+                    setBassStyle(slot, part.variant);
+            }
             else
                 conductor.set({ Control::variation, slot }, part.variant);
             conductor.set({ Control::density, slot }, part.density);
@@ -1417,12 +1482,14 @@ private:
             const int variation = effective(Control::variation, slot, Setting::variation);
             const int pattern = type == static_cast<int>(Layer::drums)
                 ? static_cast<int>(drumGrooveFor(effective(Control::drumGroove, slot, Setting::drumGroove), variation,
-                                                effective(Control::drumStyle, slot, Setting::drumRhythm)))
+                                                effective(Control::drumStyle, slot, Setting::drumRhythm),
+                                                effective(Control::percussion, slot, Setting::handPercussion)))
                 : type == static_cast<int>(Layer::bass) ? bassStyleFor(variation, effective(Control::bassStyle, slot, Setting::bassStyle),
-                    effective(Control::beatBass, slot, Setting::beatBass))
+                    effective(Control::beatBass, slot, Setting::beatBass), effective(Control::answerBass, slot, Setting::answerBass))
                 : variation;
             const int style = type == static_cast<int>(Layer::motif) ? read(slot, Setting::motifStyle)
-                : type == static_cast<int>(Layer::pulse) ? read(slot, Setting::pulseStyle) : 0;
+                : type == static_cast<int>(Layer::pulse) ? read(slot, Setting::pulseStyle)
+                : type == static_cast<int>(Layer::motion) ? read(slot, Setting::motionStyle) : 0;
             const bool thematic = type == static_cast<int>(Layer::motif) && read(slot, Setting::thematicMotif) != 0;
             const bool replies = type == static_cast<int>(Layer::particles) && read(slot, Setting::particleReplies) != 0;
             solo[slot] = enabled && effective(Control::solo, slot, Setting::solo) != 0;
@@ -1430,7 +1497,10 @@ private:
             result[slot] = { { type, read(slot, Setting::channel), read(slot, Setting::octave), pattern, enabled, style, thematic },
                              effective(Control::density, slot, Setting::density), effective(Control::velocity, slot, Setting::velocity),
                              effective(Control::lock, slot, Setting::locked) != 0, replies };
+            if (type == static_cast<int>(Layer::motion))
+                result[slot].route.rate = playingTonality.rates[slot];
             result[slot].route.spin = type == static_cast<int>(Layer::pulse) && read(slot, Setting::spin) != 0;
+            result[slot].route.suspend = type == static_cast<int>(Layer::foundation) && read(slot, Setting::suspensions) != 0;
             result[slot].route.steady = steady && (type == static_cast<int>(Layer::bass) || type == static_cast<int>(Layer::drums));
             if (enabled && type == static_cast<int>(Layer::drums))
             {
@@ -1616,6 +1686,13 @@ private:
         const double scoreSeconds = journey.seconds + (scoreTick - parts.begin) * journey.secondsPerTick;
         if (!playback.locked && !rhythmNoteHasSpace(note, layer, parts.pulse, controls))
             return report(Cue::space);
+        if (note.motionGap)
+        {
+            auto atNote = journey;
+            atNote.seconds = scoreSeconds;
+            if (!fitsMotion(note, parts.director.parts, controls, atNote))
+                return;
+        }
         // Gate whole Motif phrases together. Other types can thin individual note attacks.
         const int anchor = layer == Layer::motif ? motifPhraseStart(note) : note.start;
         const auto key = performanceKey(layer, note, index);
@@ -1669,7 +1746,7 @@ private:
             const auto direction = parts.directed ? parts.director.at(note.start, controls, atNote) : Direction{};
             if (parts.directed && !chaseTicks)
                 performance.focus.store(direction.focus, std::memory_order_relaxed);
-            velocity = parts.director.performanceAttack(direction, layer, note, pitch, velocity, replying, controls, atNote);
+            velocity = parts.director.performanceAttack(direction, layer, note, pitch, velocity, replying, controls, atNote, track.motionStyle, slot);
             if (velocity == 0)
                 return report(Cue::directorRest);
             if (parts.directed)
@@ -1902,6 +1979,9 @@ private:
     {
         auto result = tonality(read(preset), read(rootOverride), read(scaleOverride),
                                effective(Control::tension, tension), effective(Control::gravity, gravity));
+        for (std::size_t slot = 0; slot < orbitalSlots; ++slot)
+            if (read(slot, Setting::type) == static_cast<int>(Layer::motion))
+                result.rates[slot] = static_cast<MotionRate>(read(slot, Setting::motionRate));
         result.cycle = static_cast<HarmonicCycle>(read(harmonicCycle));
         if (result.cycle != HarmonicCycle::free)
             result.cycleBand = cycleEvolutionBand(effective(Control::evolution, evolution));

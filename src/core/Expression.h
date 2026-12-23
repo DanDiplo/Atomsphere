@@ -29,6 +29,7 @@ inline Expression naturalExpression(Layer layer) noexcept
         case Layer::particles:  return { 50, 50, 38, 18, 16 };
         case Layer::pulse:      return { 32, 18, 35, 12, 12 };
         case Layer::bass:       return { 35, 22, 28, 12, 16 };
+        case Layer::motion:     return { 42, 24, 16, 20, 32 };
         case Layer::drums:      return {};
     }
     return {};
@@ -69,6 +70,7 @@ inline constexpr DrumExpression naturalDrums(DrumGroove groove) noexcept
         case DrumGroove::dubAmbient:  return { 38, 25,  38, 32, 40 };
         case DrumGroove::afterHours:  return { 42, 30,  28, 34, 48 };
         case DrumGroove::progressive: return { 32, 14,  -8, 38, 32 };
+        case DrumGroove::handPercussion: return { 40, 34, 12, 30, 48 };
     }
     return {};
 }

@@ -30,7 +30,8 @@ public:
             std::pair { Control::lock, Setting::locked }, std::pair { Control::density, Setting::density },
             std::pair { Control::velocity, Setting::velocity }, std::pair { Control::variation, Setting::variation },
             std::pair { Control::drumGroove, Setting::drumGroove }, std::pair { Control::drumStyle, Setting::drumRhythm },
-            std::pair { Control::bassStyle, Setting::bassStyle }, std::pair { Control::beatBass, Setting::beatBass }
+            std::pair { Control::bassStyle, Setting::bassStyle }, std::pair { Control::beatBass, Setting::beatBass },
+            std::pair { Control::answerBass, Setting::answerBass }, std::pair { Control::percussion, Setting::handPercussion }
         };
         for (int slot = 0; slot < static_cast<int>(orbitalSlots); ++slot)
             for (const auto& [control, setting] : slotControls)

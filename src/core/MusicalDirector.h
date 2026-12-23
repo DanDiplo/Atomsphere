@@ -4,8 +4,8 @@
 
 namespace atomsphere
 {
-enum class Focus { ensemble, motif, particles, ethereal, pulse, breath };
-inline constexpr std::array focusNames { "Ensemble", "Motif", "Particles", "Ethereal", "Pulse", "Breath" };
+enum class Focus { ensemble, motif, particles, ethereal, pulse, breath, motion };
+inline constexpr std::array focusNames { "Ensemble", "Motif", "Particles", "Ethereal", "Pulse", "Breath", "Motion" };
 
 struct Direction
 {
@@ -13,6 +13,8 @@ struct Direction
     bool returning = false;
     int contrast = 0;
     int lift = 0;
+    bool foundation = false, bass = false, busyPulse = false;
+    unsigned busyMotionSlots = 0;
 
     // Zero means rest. Only new attacks can be affected.
     int velocity(Layer, const PerformanceNote&, int original, bool replying = false, int foregroundTrim = 0) const noexcept;
@@ -24,14 +26,16 @@ struct Direction
 class MusicalDirector
 {
 public:
-    std::array<PartView, orbitalSlots> parts{};
+    // Offline exports can include every generator. The plug-in fills the first eight slots.
+    std::array<PartView, layerRoutes.size()> parts{};
     std::span<const ChordSpan> chords;
 
     Direction at(int tick, const PerformanceControls&, JourneyBlock atTick) noexcept;
     int drumAccent(int tick, const PerformanceNote&, const PerformanceControls&, const JourneyBlock&) const noexcept;
 
     int performanceAttack(const Direction&, Layer, const PerformanceNote&, int pitch, int velocity,
-                          bool replying, const PerformanceControls&, const JourneyBlock&) const noexcept;
+                          bool replying, const PerformanceControls&, const JourneyBlock&,
+                          MotionStyle style = MotionStyle::cascade, std::size_t slot = 0) const noexcept;
 
 private:
     static constexpr int sectionBars = 8;

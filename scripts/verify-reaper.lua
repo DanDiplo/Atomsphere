@@ -129,7 +129,9 @@ local function setup()
     r.TrackFX_SetParamNormalized(source, generator, energy, 0.73)
     setParameter("Orbital 4 Enabled", 0)
     setParameter("Orbital 8 Enabled", 1)
-    setParameter("Orbital 8 Generator", 1)
+    setParameter("Orbital 8 Generator", 1) -- Motion.
+    setParameter("Orbital 8 Motion style", 0.9) -- Constellation.
+    setParameter("Orbital 8 Motion rate", 0.75) -- Triplet.
     setParameter("Orbital 8 MIDI channel", 11 / 15)
     setParameter("Orbital 8 Density", 0.63)
     setParameter("Orbital 8 Lock variation", 1)
@@ -174,6 +176,7 @@ local function setup()
     assert(r.TrackFX_GetParamNormalized(source, generator, parameter("Orbital 3 Reply to Motif")) == 1,
         "Particle replies did not survive reload")
     for name, value in pairs({ ["Orbital 8 Enabled"] = 1, ["Orbital 8 Generator"] = 1,
+                               ["Orbital 8 Motion style"] = 1, ["Orbital 8 Motion rate"] = 0.75,
                                ["Orbital 8 MIDI channel"] = 11 / 15, ["Orbital 8 Density"] = 0.63,
                                ["Orbital 8 Lock variation"] = 1, ["Orbital 8 CC waveform"] = 0.75,
                                ["Orbital 8 Drum groove"] = 6 / 7, ["Orbital 8 Drum style"] = 2 / 3,
@@ -454,7 +457,7 @@ local function verifyDrumsAndTail()
     r.SetMediaTrackInfo_Value(drumTrack, "I_RECARM", 1)
     r.SetMediaTrackInfo_Value(drumTrack, "I_RECINPUT", -1)
     r.SetMediaTrackInfo_Value(drumTrack, "I_RECMODE", 4)
-    setParameter("Orbital 8 Generator", 1) -- Drums.
+    setParameter("Orbital 8 Generator", 7 / 8) -- Drums.
     setParameter("Orbital 8 MIDI channel", 7 / 15)
     setParameter("Orbital 8 Enabled", 1)
     setParameter("Orbital 8 Lock variation", 0)
@@ -624,18 +627,26 @@ local function verifyCustomTonality()
 end
 
 local function reassignOrbital()
-    setParameter("Orbital 4 Generator", 4 / 7) -- Pulse.
+    setParameter("Orbital 4 Generator", 4 / 8) -- Pulse.
     setParameter("Orbital 4 MIDI channel", 1) -- Channel 16.
     layers[4] = { name = "Orbital 4 as Pulse", channel = 16, low = 48, high = 67, minimum = 1, firstBeat = 1.75 }
     for send = 0, r.GetTrackNumSends(source, 0) - 1 do
         if r.GetTrackSendInfo_Value(source, 0, send, "I_MIDIFLAGS") == (4 | (1 << 5)) then
             assert(r.SetTrackSendInfo_Value(source, 0, send, "I_MIDIFLAGS", 16 | (1 << 5)))
-            log("Reassigned Orbital 4 from Motif/ch 4 to Pulse/ch 16")
+            log("Reassigned Orbital 4 from Motion/ch 4 to Pulse/ch 16")
             record(120, false, verifyCustomTonality)
             return
         end
     end
     error("Could not reconfigure the receive under test")
+end
+
+local function verifyMotion()
+    setParameter("Orbital 4 Generator", 1)
+    setParameter("Orbital 4 Motion rate", 0.75)
+    setParameter("Orbital 4 Motion style", 0.9)
+    layers[4] = { name = "Orbital 4 as Constellation", channel = 4, low = 48, high = 84, minimum = 2, firstBeat = 0 }
+    record(120, false, reassignOrbital)
 end
 
 guarded(function()
@@ -681,7 +692,7 @@ guarded(function()
                     log("A shared Foundation chord survived muting one Orbital and released when both were muted")
                     r.OnStopButton()
                     setParameter("Orbital 1 Enabled", 1)
-                    defer(function() record(120, false, function() record(60, true, reassignOrbital) end) end)
+                    defer(function() record(120, false, function() record(60, true, verifyMotion) end) end)
                 end
                 defer(muted)
             else

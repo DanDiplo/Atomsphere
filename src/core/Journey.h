@@ -26,7 +26,7 @@ struct JourneyDecision
     int velocityFor(const PerformanceNote& note, int velocity) const noexcept
     {
         // Cap the actual attack after Energy and Space have shaped it.
-        if (note.timekeeper && pitchOverride == drumHat)
+        if (note.timekeeper && pitchOverride == softPulse(note))
             velocity = std::min(velocity, 38);
         if (note.pitch == drumRim && pitchOverride == drumSnare)
             velocity = velocity * 4 / 5;
@@ -59,14 +59,14 @@ inline JourneyEnvelope journeyEnvelope(Layer layer, double progress, JourneyShap
     progress = std::clamp(progress, 0.0, 1.0);
     struct Point { double progress; std::array<int, layerRoutes.size()> density; int velocity; };
     constexpr std::array form {
-        Point { 0.00, { 100, 100,   0,   0,   0,   0,   0,   0 }, -12 },
-        Point { 0.12, { 100, 100,  18,   0,   0,  28,  12,   0 }, -10 },
-        Point { 0.35, { 100, 100,  80,  90,  66,  84,  85,  70 },  -2 },
-        Point { 0.54, { 100, 100, 100, 100, 100, 100, 100, 100 },   5 },
-        Point { 0.70, { 100, 100,  88,  76,  60,  86,  76,  65 },   0 },
-        Point { 0.85, { 100, 100,  30,  32,   0,  50,  31,  12 }, -12 },
-        Point { 0.96, { 100, 100,   0,   0,   0,   0,   0,   0 }, -29 },
-        Point { 1.00, { 100, 100,   0,   0,   0,   0,   0,   0 }, -36 },
+        Point { 0.00, { 100, 100,   0,   0,   0,   0,   0,   0,   0 }, -12 },
+        Point { 0.12, { 100, 100,  18,   0,   0,  28,  12,   0,  24 }, -10 },
+        Point { 0.35, { 100, 100,  80,  90,  66,  84,  85,  70,  76 },  -2 },
+        Point { 0.54, { 100, 100, 100, 100, 100, 100, 100, 100, 100 },   5 },
+        Point { 0.70, { 100, 100,  88,  76,  60,  86,  76,  65,  74 },   0 },
+        Point { 0.85, { 100, 100,  30,  32,   0,  50,  31,  12,  36 }, -12 },
+        Point { 0.96, { 100, 100,   0,   0,   0,   0,   0,   0,   0 }, -29 },
+        Point { 1.00, { 100, 100,   0,   0,   0,   0,   0,   0,   0 }, -36 },
     };
     const auto following = std::min(form.end() - 1, std::ranges::upper_bound(form, progress, {}, &Point::progress));
     const auto& after = *following;
@@ -152,7 +152,7 @@ inline JourneyDecision journeyPerformanceNote(Layer layer, const PerformanceNote
             const bool pulse = note.timekeeper && note.start % ticksPerBar < ticksPerBeat;
             const bool anchor = note.role == Role::anchor && bar % 2 == 0 && (note.importedDrumHit
                 || note.start % ticksPerBar < ticksPerBeat);
-            return { pulse || anchor, decision.velocityTrim, pulse ? drumHat : -1 };
+            return { pulse || anchor, decision.velocityTrim, pulse ? softPulse(note) : -1 };
         }
         if (activity < 0.72 && note.role > Role::anchor && !note.timekeeper)
             return { false, 0 };
@@ -160,7 +160,7 @@ inline JourneyDecision journeyPerformanceNote(Layer layer, const PerformanceNote
     // Keep the groove's half-bar pulse between the widely spaced entrance and exit kicks.
     if (note.timekeeper && ((phase == JourneyPhase::emergence && progress < 0.22)
                             || (phase == JourneyPhase::dissolution && progress < 0.90)))
-        return { true, decision.velocityTrim, drumHat };
+        return { true, decision.velocityTrim, softPulse(note) };
     switch (phase)
     {
         case JourneyPhase::opening:

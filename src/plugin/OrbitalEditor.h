@@ -75,7 +75,7 @@ private:
     juce::Label title, selected, tonalLabel, cycleLabel, harmonyLabel, harmonyValue,
                 tempoLabel, tempoValue, typeLabel, channelLabel, variationLabel, seedLabel, captureStatus, journeyStatus, templateName;
     juce::ComboBox preset, rootPicker, scalePicker, cyclePicker, type, channel, variation, bassStyle, drumGroove, captureWindow, ccShape;
-    juce::ComboBox motifStyle, pulseStyle;
+    juce::ComboBox motifStyle, pulseStyle, motionStyle, motionRate, motionTake;
     juce::ComboBox journeyShape;
     juce::Label shapeLabel;
     juce::Label partHeading, partStatus, outputHeading, outputStatus;
@@ -99,7 +99,7 @@ private:
     juce::ToggleButton director { "Musical Director" }, journey { "Journey mode" };
     juce::ToggleButton arc { "Harmonic arc" };
     juce::ToggleButton ccEnabled { "CC modulation" };
-    juce::ToggleButton steadyGroove { "Steady groove" }, spin { "Spin" };
+    juce::ToggleButton steadyGroove { "Steady groove" }, spin { "Spin" }, suspensions { "Suspensions" };
     juce::ToggleButton thematicMotif { "Thematic" };
     juce::ToggleButton particleReplies { "Reply to Motif" };
     std::array<OrbitalRow, orbitalSlots> slots;
@@ -114,11 +114,11 @@ private:
     std::array<juce::Slider, expressionSettings.size()> expressionSliders;
     std::unique_ptr<ComboAttachment> presetAttachment, typeAttachment, channelAttachment, variationAttachment, captureAttachment;
     std::unique_ptr<ComboAttachment> rootAttachment, scaleAttachment, cycleAttachment, ccShapeAttachment;
-    std::unique_ptr<ComboAttachment> motifStyleAttachment, pulseStyleAttachment;
+    std::unique_ptr<ComboAttachment> motifStyleAttachment, pulseStyleAttachment, motionStyleAttachment, motionRateAttachment, motionTakeAttachment;
     std::unique_ptr<ComboAttachment> journeyShapeAttachment;
     std::unique_ptr<ButtonAttachment> generateAttachment, ccAttachment, enabledAttachment, soloAttachment, lockAttachment,
                                       ccEnabledAttachment, motionAttachment, directorAttachment, journeyAttachment, arcAttachment;
-    std::unique_ptr<ButtonAttachment> steadyGrooveAttachment, spinAttachment, thematicMotifAttachment, particleRepliesAttachment;
+    std::unique_ptr<ButtonAttachment> steadyGrooveAttachment, spinAttachment, suspensionsAttachment, thematicMotifAttachment, particleRepliesAttachment;
     std::unique_ptr<SliderAttachment> seedAttachment, journeyMinutesAttachment;
     std::array<std::unique_ptr<SliderAttachment>, 3> macroAttachments;
     std::array<std::unique_ptr<HarmonyMacroAttachment>, 2> harmonyMacroAttachments;
@@ -129,6 +129,7 @@ private:
     juce::Rectangle<int> contextPanel, controlsPanel, capturePanel, directorPanel, journeyPanel;
     juce::Rectangle<int> partPanel, outputPanel, expressionPanel;
     std::optional<Layer> variationGenerator;
+    int displayedMotionStyle = -1;
     juce::TooltipWindow tooltips { this };
 };
 }

@@ -87,14 +87,13 @@ void testExpressionPlayback()
     for (std::size_t slot = 0; slot < atomsphere::orbitalSlots; ++slot)
         set(slot, Setting::enabled, 1);
     using Event = std::array<int, 4>;
-    const auto play = [&](int blockSize)
+    const auto play = [&](int blockSize, int first = 0, int duration = 24000 * 33)
     {
         std::vector<Event> events;
         juce::AudioBuffer<float> audio(2, blockSize);
         juce::MidiBuffer midi;
-        constexpr int duration = 24000 * 33;
         head.position.setBpm(120.0);
-        for (int start = 0; start <= duration; start += audio.getNumSamples())
+        for (int start = first; start <= duration; start += audio.getNumSamples())
         {
             head.position.setIsPlaying(start < duration);
             head.position.setPpqPosition(start / 24000.0);
@@ -123,6 +122,145 @@ void testExpressionPlayback()
                 preview = child->getDescription().startsWith("At cursor ") && child->getDescription().contains("Next ");
         check(preview, "A stopped transport with a valid position lost the chord preview.");
     }
+    // Put Motion in the bass slot. Check the developed phrase after seeking
+    // with a different block size, including polyphonic releases.
+    set(6, Setting::solo, 1);
+    set(6, Setting::type, static_cast<int>(atomsphere::Layer::motion));
+    auto& evolution = parameter(*processor, "evolution");
+    const auto initialEvolution = evolution.getValue();
+    evolution.setValueNotifyingHost(1);
+    std::vector<Event> previous;
+    for (int style = 0; style < atomsphere::motionStyleNames.size(); ++style)
+    {
+        set(6, Setting::motionStyle, style);
+        constexpr int seek = 96000; // Include the first possible ornament.
+        constexpr int end = 64 * 96000;
+        auto continuous = play(2048, 0, end);
+        // A seek chases keys which continuous playback is already holding.
+        // Allow those attacks alone. Everything after them must match.
+        std::vector<int> held;
+        for (const auto& e : continuous)
+            if (e[0] < seek)
+            {
+                std::erase(held, e[2]);
+                if ((e[1] & 0xf0) == 0x90 && e[3] > 0)
+                    held.push_back(e[2]);
+            }
+        std::erase_if(continuous, [](auto e) { return e[0] < seek; });
+        for (const auto& e : continuous)
+            if (e[0] == seek)
+                std::erase(held, e[2]);
+        auto sought = play(511, seek, end);
+        std::erase_if(sought, [&](auto e) {
+            return e[0] == seek && (e[1] & 0xf0) == 0x90 && std::ranges::find(held, e[2]) != held.end();
+        });
+        check(!continuous.empty() && continuous != previous && continuous == sought,
+              "Motion style or seek playback failed.");
+        check(std::ranges::all_of(continuous, [](auto e) { return (e[1] & 15) == 6; }), "Motion changed the slot channel.");
+        const auto later = std::ranges::lower_bound(continuous, 41 * 96000, {}, [](auto e) { return e[0]; });
+        check(std::ranges::equal(std::ranges::subrange(later, continuous.end()), play(127, 41 * 96000, end)),
+              "Motion lost the contrasting reply after a late seek.");
+        previous = std::move(continuous);
+    }
+    // A half-speed traversal crosses a bar line. Compare after chasing
+    // its ringing notes, including a concurrently routed triplet part.
+    processor->setNonRealtime(true);
+    set(7, Setting::type, static_cast<int>(atomsphere::Layer::motion));
+    set(7, Setting::solo, 1);
+    set(7, Setting::motionRate, static_cast<int>(atomsphere::MotionRate::triplet));
+    for (int rate = 1; rate < static_cast<int>(atomsphere::motionRateNames.size()); ++rate)
+    {
+        set(6, Setting::motionRate, rate);
+        auto whole = play(2048);
+        auto sought = play(511, 96000);
+        const auto attacks = [](auto& events) {
+            std::erase_if(events, [](auto e) { return e[0] <= 96000 || (e[1] & 0xf0) != 0x90; });
+        };
+        attacks(whole);
+        attacks(sought);
+        check(!whole.empty() && whole == sought, "Rate changed Motion on a seek.");
+        check(std::ranges::any_of(whole, [](auto e) { return e[1] == 0x97; }), "Missing concurrent triplet slot.");
+    }
+    set(7, Setting::solo, 0);
+    set(7, Setting::motionRate, 0);
+    set(7, Setting::type, static_cast<int>(atomsphere::Layer::drums));
+    set(6, Setting::motionRate, 0);
+    processor->setNonRealtime(false);
+    // Bring the pad and melody back in. Compare Motion alone on channel 7
+    // so the chased pad chord does not count as a new attack after a seek.
+    set(0, Setting::solo, 1);
+    set(3, Setting::solo, 1);
+    auto& directorSwitch = parameter(*processor, directorId);
+    const auto initialDirector = directorSwitch.getValue();
+    const auto motionEvents = [&](int start) {
+        auto events = play(start ? 511 : 2048, start, 48 * 96000);
+        std::erase_if(events, [](auto e) { return e[0] < 41 * 96000 || (e[1] & 15) != 6; });
+        return events;
+    };
+    // Keep the original Shimmer handoff check. Give the accompaniment styles a busy
+    // second slot so the test also covers bars with no Motif attacks.
+    for (auto style : { atomsphere::MotionStyle::shimmer, atomsphere::MotionStyle::rhapsody, atomsphere::MotionStyle::fragments,
+                        atomsphere::MotionStyle::afterimage, atomsphere::MotionStyle::constellation })
+    {
+        set(6, Setting::motionStyle, static_cast<int>(style));
+        if (style != atomsphere::MotionStyle::shimmer)
+        {
+            set(7, Setting::type, static_cast<int>(atomsphere::Layer::motion));
+            set(7, Setting::solo, 1);
+            set(7, Setting::motionRate, static_cast<int>(atomsphere::MotionRate::twice));
+            processor->setNonRealtime(true);
+        }
+        directorSwitch.setValueNotifyingHost(0);
+        const auto undirected = motionEvents(0);
+        directorSwitch.setValueNotifyingHost(1);
+        const auto directed = motionEvents(0);
+        check(!directed.empty() && directed != undirected, "Directed Motion did not respond to the ensemble.");
+        check(directed == motionEvents(41 * 96000), "Directed Motion changed on seek.");
+        set(6, Setting::locked, 1);
+        check(motionEvents(0) == undirected, "The Director altered locked Motion.");
+        set(6, Setting::locked, 0);
+    }
+    // Answer must hear Motion with the Director off too. Compare a seek at
+    // a bar line, and confirm that removing Motion changes the reply bars.
+    set(7, Setting::type, static_cast<int>(atomsphere::Layer::motion));
+    set(7, Setting::motionStyle, static_cast<int>(atomsphere::MotionStyle::phase));
+    set(7, Setting::motionRate, 0);
+    set(6, Setting::type, static_cast<int>(atomsphere::Layer::bass));
+    set(6, Setting::answerBass, 1);
+    for (float directed : { 0.0f, 1.0f })
+    {
+        directorSwitch.setValueNotifyingHost(directed);
+        set(7, Setting::solo, 1);
+        const auto answered = motionEvents(0);
+        check(!answered.empty() && answered == motionEvents(41 * 96000), "Answer bass changed on a seek.");
+        // Phase rests can fall on the usual phrase ending, so compare the
+        // whole passage instead of just the bars around the seek.
+        const auto line = [&] {
+            auto events = play(2048, 0, 48 * 96000);
+            std::erase_if(events, [](auto e) { return (e[1] & 15) != 6; });
+            return events;
+        };
+        const auto accompanied = line();
+        set(7, Setting::solo, 0);
+        check(line() != accompanied, "Answer bass ignored Motion.");
+    }
+    set(6, Setting::answerBass, 0);
+    set(7, Setting::type, static_cast<int>(atomsphere::Layer::drums));
+    set(7, Setting::handPercussion, 1);
+    set(7, Setting::solo, 1);
+    const auto hands = play(2048);
+    check(hands == play(127) && std::ranges::any_of(hands, [](auto e) { return e[1] == 0x97 && e[2] == atomsphere::drumShaker; })
+          && std::ranges::none_of(hands, [](auto e) { return e[1] == 0x97 && e[2] == atomsphere::drumKick; }),
+          "Hand Percussion failed to reach the slot.");
+    set(7, Setting::handPercussion, 0);
+    set(7, Setting::solo, 0);
+    set(7, Setting::motionRate, 0);
+    processor->setNonRealtime(false);
+    set(0, Setting::solo, 0);
+    set(3, Setting::solo, 0);
+    directorSwitch.setValueNotifyingHost(initialDirector);
+    set(6, Setting::type, static_cast<int>(atomsphere::Layer::bass));
+    evolution.setValueNotifyingHost(initialEvolution);
     // Dub's two supporting steps enter at 33 and 48. Check the first
     // figure's velocity in actual plug-in MIDI, including a tiny buffer.
     set(6, Setting::solo, 1);
@@ -550,6 +688,14 @@ void testUniverseBrowser()
     check(commands.size() == 2 && commands.back() == std::pair{ Command::load, cloud }, "Explicit load failed.");
 }
 
+juce::ComboBox& motionTakeMenu(juce::Component& editor)
+{
+    for (auto* child : editor.getChildren())
+        if (auto* box = dynamic_cast<juce::ComboBox*>(child); box && box->getTitle() == "Motion take")
+            return *box;
+    throw std::runtime_error("Missing Motion take selector.");
+}
+
 void testOrbitalSettings()
 {
     std::unique_ptr<juce::AudioProcessor> processor(createPluginFilter());
@@ -631,7 +777,11 @@ void testOrbitalSettings()
     button(*editor, "Regenerate").onClick();
     check(beatStyle.getValue() == 1, "Offbeat should advance to Rolling.");
     button(*editor, "Regenerate").onClick();
-    check(beatStyle.getValue() == 0 && originalStyle.getValue() == 0, "Rolling should wrap back to Dub.");
+    auto& answering = parameter(*processor, parameterId(6, Setting::answerBass));
+    check(answering.getValue() == 1 && beatStyle.getValue() == 1, "Rolling should advance to Answer.");
+    button(*editor, "Regenerate").onClick();
+    check(answering.getValue() == 0 && beatStyle.getValue() == 0 && originalStyle.getValue() == 0,
+          "Answer should wrap back to Dub.");
     button(*editor, "Steady groove").setToggleState(true, juce::sendNotificationSync);
     check(parameter(*processor, steadyGrooveId).getValue() == 1, "Steady groove control did not update the parameter.");
     check(button(*editor, "Rhythm presets").isVisible() && label("Octave"), "Bass tools missing.");
@@ -639,6 +789,11 @@ void testOrbitalSettings()
     check(button(*editor, "Steady groove").getToggleState(), "Bass and Drums must share Steady groove.");
     check(!label("Octave") && label("Feel") && button(*editor, "Rhythm presets").isVisible(), "Incorrect drum controls.");
     checkLayout();
+    set(0, Setting::channel, 1);
+    set(3, Setting::solo, 0);
+    set(7, Setting::enabled, 1);
+    set(7, Setting::motionStyle, static_cast<int>(atomsphere::MotionStyle::constellation));
+    set(7, Setting::motionRate, 3);
     // A generator can be reassigned in any slot. Vary it without changing the selection.
     for (const auto width : { 940, 1100, 1500 })
     {
@@ -651,18 +806,95 @@ void testOrbitalSettings()
             check(label("ORBITAL 08") && label("Octave") == (layer != atomsphere::Layer::drums)
                   && button(*editor, "Steady groove").isVisible() == (layer == atomsphere::Layer::bass || layer == atomsphere::Layer::drums)
                   && button(*editor, "Spin").isVisible() == (layer == atomsphere::Layer::pulse)
+                  && button(*editor, "Suspensions").isVisible() == (layer == atomsphere::Layer::foundation)
                   && button(*editor, "Thematic").isVisible() == (layer == atomsphere::Layer::motif)
                   && button(*editor, "Reply to Motif").isVisible() == (layer == atomsphere::Layer::particles)
                   && button(*editor, "Rhythm presets").isVisible() == (layer == atomsphere::Layer::bass || layer == atomsphere::Layer::drums),
                   "Reassigning a generator left stale controls.");
             checkLayout();
+            bool showingMotion = false;
+            for (auto* child : editor->getChildren())
+                if (child->getTitle() == "Motion rate")
+                    showingMotion = child->isVisible();
+            check(motionTakeMenu(*editor).isVisible() == showingMotion, "Stale Motion take selector.");
+            check(showingMotion == (layer == atomsphere::Layer::motion), "Wrong Motion selector visibility.");
+            if (showingMotion)
+                saveLayout(*editor, "motion-" + juce::String(width));
             button(*editor, "CC settings").setToggleState(true, juce::sendNotificationSync);
             checkLayout();
             button(*editor, "Expression").setToggleState(true, juce::sendNotificationSync);
         }
     }
+    auto& menu = motionTakeMenu(*editor);
+    auto& variation = parameter(*processor, parameterId(7, Setting::variation));
+    const auto value = [&] { return static_cast<int>(variation.convertFrom0to1(variation.getValue())); };
+    for (int style = 0; style < static_cast<int>(atomsphere::motionStyleNames.size()); ++style)
+    {
+        const int before = value();
+        set(7, Setting::motionStyle, style);
+        button(*editor, "Live").onClick();
+        check(menu.getNumItems() == 3 && menu.getSelectedItemIndex() == before && value() == before
+              && menu.getTooltip().startsWith(atomsphere::motionStyleNames[style]), "Changing Motion style lost the take.");
+        for (int i = 0; i < 3; ++i)
+        {
+            const auto name = menu.getItemText(i).fromLastOccurrenceOf(juce::String::charToString(0xb7), false, false).trim();
+            check(name.isNotEmpty() && menu.getTooltip().contains(name), "Motion take missing its description.");
+            menu.setSelectedItemIndex(i, juce::sendNotificationSync);
+            check(value() == i && menu.getText() == menu.getItemText(i), "Direct take selection failed.");
+        }
+        button(*editor, "Regenerate").onClick();
+        check(value() == 0 && menu.getSelectedId() == 1, "Regenerate lost sync with the named take.");
+    }
+    set(7, Setting::variation, 2);
+    check(menu.getText().endsWith("Quick Turn"), "Host variation failed to update the take.");
+    set(7, Setting::locked, 1);
+    button(*editor, "Live").onClick();
+    check(!menu.isEnabled(), "A locked Motion allowed take selection.");
+    set(7, Setting::locked, 0);
     button(*editor, "Orbital settings").setToggleState(false, juce::sendNotificationSync);
+    check(!menu.isVisible(), "Motion take remained visible after closing settings.");
     check(!label("OUTPUT") && !label("ORBITAL 08") && label("ENERGY"), "Closing settings left controls over the macros.");
+}
+
+void testMotionUniverse()
+{
+    using namespace atomsphere;
+    std::unique_ptr<juce::AudioProcessor> processor(createPluginFilter());
+    const auto set = [&](Setting key, int value) {
+        auto& p = parameter(*processor, parameterId(7, key));
+        p.setValueNotifyingHost(p.convertTo0to1(static_cast<float>(value)));
+    };
+    set(Setting::type, static_cast<int>(Layer::motion));
+    set(Setting::motionStyle, static_cast<int>(MotionStyle::bloom));
+    set(Setting::motionRate, static_cast<int>(MotionRate::dotted));
+    set(Setting::variation, 1);
+    juce::MemoryBlock saved;
+    processor->getStateInformation(saved);
+    auto project = juce::AudioProcessor::getXmlFromBinary(saved.getData(), static_cast<int>(saved.getSize()));
+    check(project != nullptr, "Invalid Motion session.");
+    // Load the shipped pre-Motion Universe through the comparison slot.
+    const auto example = juce::File(__FILE__).getSiblingFile("../../examples/High-Cloud-Waves.atomsphere");
+    check(example.existsAsFile(), "Missing High Cloud example.");
+    project->deleteAllChildElementsWithTagName("UniverseComparison");
+    project->createNewChildElement("UniverseComparison")->addTextElement(example.loadFileAsString());
+    juce::AudioProcessor::copyXmlToBinary(*project, saved);
+    processor->setStateInformation(saved.getData(), static_cast<int>(saved.getSize()));
+    auto editor = openEditor(*processor);
+    auto& type = parameter(*processor, parameterId(7, Setting::type));
+    auto& style = parameter(*processor, parameterId(7, Setting::motionStyle));
+    auto& rate = parameter(*processor, parameterId(7, Setting::motionRate));
+    button(*editor, "B").onClick();
+    check(type.convertFrom0to1(type.getValue()) == static_cast<int>(Layer::drums) && style.getValue() == 0 && rate.getValue() == 0,
+          "The older Universe lost Drums or inherited Motion settings.");
+    button(*editor, "A").onClick();
+    check(type.convertFrom0to1(type.getValue()) == static_cast<int>(Layer::motion) && style.convertFrom0to1(style.getValue()) == static_cast<int>(MotionStyle::bloom) && rate.getValue() == 1,
+          "Motion and Bloom did not survive the Universe round trip.");
+    doubleClick(button(*editor, "Orbital 08, Motion, Ch 8, Off"));
+    check(motionTakeMenu(*editor).getText().endsWith("Descending"), "Universe lost the named Bloom take.");
+    editor.reset();
+    auto reopened = openEditor(*processor);
+    doubleClick(button(*reopened, "Orbital 08, Motion, Ch 8, Off"));
+    check(motionTakeMenu(*reopened).getText().endsWith("Descending"), "Reopening lost the named Motion take.");
 }
 
 void testComparison()
@@ -782,15 +1014,30 @@ void testComparison()
     const auto beatId = parameterId(6, Setting::beatBass);
     legacy->removeChildElement(legacy->getChildByAttribute("id", beatId), true);
     parameter(*restored, beatId).setValueNotifyingHost(1);
+    for (const auto& id : { parameterId(6, Setting::answerBass), parameterId(7, Setting::handPercussion) })
+    {
+        legacy->removeChildElement(legacy->getChildByAttribute("id", id), true);
+        parameter(*restored, id).setValueNotifyingHost(1);
+    }
     const auto spinId = parameterId(4, Setting::spin);
     legacy->removeChildElement(legacy->getChildByAttribute("id", spinId), true);
     parameter(*restored, spinId).setValueNotifyingHost(1);
+    const auto motionStyleId = parameterId(7, Setting::motionStyle);
+    legacy->removeChildElement(legacy->getChildByAttribute("id", motionStyleId), true);
+    parameter(*restored, motionStyleId).setValueNotifyingHost(1);
+    const auto suspensionsId = parameterId(0, Setting::suspensions);
+    legacy->removeChildElement(legacy->getChildByAttribute("id", suspensionsId), true);
+    parameter(*restored, suspensionsId).setValueNotifyingHost(1);
     parameter(*restored, steadyGrooveId).setValueNotifyingHost(1);
     juce::MemoryBlock oldProject;
     juce::AudioProcessor::copyXmlToBinary(*legacy, oldProject);
     shape.setValueNotifyingHost(1);
     restored->setStateInformation(oldProject.getData(), static_cast<int>(oldProject.getSize()));
     check(parameter(*restored, beatId).getValue() == 0 && parameter(*restored, spinId).getValue() == 0
+          && parameter(*restored, suspensionsId).getValue() == 0
+          && parameter(*restored, motionStyleId).getValue() == 0
+          && parameter(*restored, parameterId(6, Setting::answerBass)).getValue() == 0
+          && parameter(*restored, parameterId(7, Setting::handPercussion)).getValue() == 0
           && parameter(*restored, steadyGrooveId).getValue() == 0,
           "Older projects inherited rhythm switches.");
     check(parameter(*restored, cycleId).getValue() == 0, "Older projects must use Free harmony.");
@@ -807,6 +1054,7 @@ int main()
         testUniverseBrowser();
         testOrbitalSettings();
         std::cout << "PASS: Orbital settings layouts, generator tools, channel sharing and CC11 priority.\n";
+        testMotionUniverse();
         testComparison();
         testExpressionPlayback();
         if (juce::SystemStats::getEnvironmentVariable("ATOMSPHERE_PROFILE", "") == "1")

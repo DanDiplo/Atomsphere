@@ -128,7 +128,7 @@ Click a slot to access **Enabled**, **Solo** and **Lock variation**. Double-clic
 
 ![Orbital 4 set to Motif with Thematic enabled and Natural expression](interface/07-orbital-motif.png)
 
-- **Left** – Choose the generator and a variation, style or groove. Motif offers **Thematic**, Particles offers **Reply to Motif** and Pulse offers **Spin**. Bass and Drums share the **Steady groove** switch. For Motif and Pulse the heading shows which take you are editing.
+- **Left** – Choose the generator and a variation, style or groove. Foundation offers **Suspensions**, Motif offers **Thematic**, Particles offers **Reply to Motif** and Pulse offers **Spin**. Bass and Drums share the **Steady groove** switch. Motif and Pulse show the take number in the heading. Motion has a named take menu beside the Orbital number.
 - **Output** – Set the channel, density, velocity trim and octave. For Drums, the panel replaces Octave with **Kit mapping** and **MIDI template**.
 - **Right** – Start with **Expression** or choose **CC settings**. Changing Orbitals keeps the same tab open.
 
@@ -159,9 +159,140 @@ Slots 7 and 8 start disabled in a fresh instance. You can assign any generator t
 | Drone, Particles, Ethereal | **Original**, **Alternate A** and **Alternate B** give different seeded versions over the same harmony. |
 | Motif | **Classic**, **Short phrases**, **Long phrases**, **Call and response**. Each has three takes. |
 | Pulse | **Classic**, **Straight**, **Triplet**, **Syncopated**. Each has three takes. |
+| Motion | **Cascade**, **Weave**, **Bloom**, **Pendulum**, **Nocturne**, **Shimmer**, **Rhapsody**, **Fragments**, **Afterimage**, **Constellation**, **Phase**. Each has three takes. |
 | Bass and Drums | See [Add bass and drums](#add-bass-and-drums). |
 
 Turn on **Thematic** for Motif to develop fragments and alternate endings across the performance. Turn on **Reply to Motif** for Particles to occasionally echo a Motif ending an octave higher and a little quieter. Unlocked Particles and Ethereal also soften around nearby Motif notes.
+
+### Play evolving chords with Motion
+
+Double-click an unused slot, choose **Motion** under **Generator**, then turn on **Enabled**. Route the MIDI channel for that slot to a piano or plucked instrument. Motion follows the same chord voicings as Foundation even if you mute Foundation. Leave Foundation on for a sustained pad underneath.
+
+![Motion set to Constellation in Orbital 8, routed to MIDI channel 8](interface/09-motion.png)
+
+| Style | What to listen for |
+| --- | --- |
+| **Cascade** | At Normal rate, overlapping eighth notes roll through the chord. Listen for the change of direction midway through the bar. |
+| **Weave** | A held note anchors the chord while shorter notes move around it. The third take holds the top voice. |
+| **Bloom** | The chord builds one note at a time, then releases in stages. Try the second take for a descending entrance. |
+| **Pendulum** | A pedal alternates with a moving voice. The third take puts the pedal on top. Listen for the pedal shifting and a delayed offbeat in bars five to seven. |
+| **Nocturne** | A low note supports a softly rolled chord. The upper voice follows nearby notes through chord changes, with a quiet step into the closing note. Try a felt piano. |
+| **Shimmer** | High, overlapping bells arrive at uneven intervals. Evolution changes which voice rings out, how long it lasts and when a soft echo appears. |
+| **Rhapsody** | A piano accompaniment returns to a familiar figure after exploring scale runs, wider chords and changes of register. |
+| **Fragments** | A short idea breaks into isolated notes, disappears and comes back over the changing chords. |
+| **Afterimage** | A figure returns as a softer pair of notes and a fading recollection, following the current chord. |
+| **Constellation** | Widely separated chord tones form recurring pairs, with occasional clusters and whole bars of silence. |
+| **Phase** | Two short figures of different lengths repeat against each other. Their accents drift apart, then land together again. |
+
+Use the **take menu** beside the Orbital number to choose an interpretation directly. Hover over the menu to compare how the three takes sound. **Regenerate** cycles through the same choices. Changing **Style** keeps the take number, so switching from Flowing in Rhapsody to Constellation selects Binary. Turn off **Lock variation** to change the take.
+
+| Motion style | Take 1 | Take 2 | Take 3 |
+| --- | --- | --- | --- |
+| Cascade | Rising | Skipping | Falling |
+| Weave | Low Thread | Late Answer | High Thread |
+| Bloom | Unfolding | Descending | Outer Pair |
+| Pendulum | Low Swing | Wide Swing | High Swing |
+| Nocturne | Cantabile | Intimate | Hesitation |
+| Shimmer | Glimmer | Ripple | Starlight |
+| Rhapsody | Reflective | Flowing | Exploratory |
+| Fragments | Remnants | Recollection | Drifting |
+| Afterimage | Trace | Halo | Undertow |
+| Constellation | Pinpoints | Binary | Nebula |
+| Phase | Interlock | Slow Drift | Quick Turn |
+
+Choose **Rate** beside **Regenerate** for each Motion slot. **Normal** uses eighth notes and preserves the timing of older projects. Try **Half** (quarter notes) for a spacious piano part, **Double** (sixteenths) for a fast pulse, **Triplet** (three steps per beat) for a rolling feel or **Dotted** (dotted eighths) to move the accents across the beat.
+
+Each style keeps its own rests, overlaps and accents. The figure starts again with each chord, except in Phase, which keeps running. Rate leaves the tempo, chord lengths and recurring reply bars alone. During playback the new pattern comes in at a bar boundary once it is ready.
+
+With **Musical Director** on, Pendulum accents the answering voice and drops some repeated pedal notes around a busy Pulse. Nocturne brings out the upper melody when it leads and softens it for Motif. Shimmer lets the answering notes stand out and leaves more space for Ethereal.
+
+Start with Dorian Drift at 80 BPM, **Weave**, Density 100 and Evolution 70. Listen for eight bars. The inner notes exchange places, a quieter answer appears in bars five to seven, then the part leaves space before the figure returns. Lower **Evolution** to zero to hear the simpler version. Lower **Density** to keep the strongest notes. **Regenerate** cycles through three takes without changing the chords or style.
+
+For a little more movement in Cascade, Weave or Bloom, leave **Density** at 72 or higher, **Energy** at 36 or higher and **Space** at 58 or lower. Try **Evolution** at 65. Listen for a note ringing over the next beat, a soft echo or a brief step into a chord tone. At 85 and above you may also hear a two-note flourish. The main rhythm stays in place. Each eight-bar phrase starts without a new embellishment.
+
+### Drift apart and meet again with Phase
+
+Try Dorian Drift at 100 BPM with a marimba, short piano or plucked synth, Normal rate, Density 100, Energy 60 and Space 25. Start solo at Evolution 0. Follow the louder first note of each hand.
+
+- **1 · Interlock** turns five steps in the lower hand against seven above. They start together again every 35 steps, a little over four bars.
+- **2 · Slow Drift** gives both hands the same opening rhythm, but the upper one waits an extra step before repeating. It slips further behind each time and meets the lower hand again after nine bars.
+- **3 · Quick Turn** sets three steps against five with more space between notes. They meet every 15 steps, just under two bars.
+
+The figures run through bar lines and chord changes. Only the pitches move to the new chord. The upper hand rests for the last two bars of every 16, and the lower hand rests in bars 41 to 44 of every 64. A resting hand keeps its place, so it returns wherever its figure would have reached.
+
+Raise **Evolution** to 62 or higher to add a quiet extra step to each hand and exchange inner notes in the second half of each eight-bar phrase. Hear the extra steps with Density at 74 or higher, Energy at 37 or higher and Space at 63 or lower. Lower **Density** to thin the figures one step at a time. Journey also adds and removes whole steps. **Rate** changes the length of a step, so Half takes twice as long to meet.
+
+With **Musical Director** on, Phase can lead for a bar. It softens for Motif, and a Breath clears the second half of the bar.
+
+### Scatter notes with Constellation
+
+Try Dorian Drift at 80 BPM, Normal rate and Density 100. Route Motion to a soft mallet or piano with a long decay. Use **Regenerate** to compare three takes.
+
+- **1 · Pinpoints** separates the high and low notes with silence and sometimes plays just one.
+- **2 · Binary** varies the time between two voices. Listen for the same spacing four bars later over a new chord.
+- **3 · Nebula** lets the notes overlap, with a quieter inner note that turns the pair into a small rolled chord.
+
+Start with Evolution at 0. At 55, listen to the opening interval again in bar 5. The high and low voices exchange places. At 75, listen for a third note between them. Keep Density at 66 or higher, Energy at 18 or higher and Space at 76 or lower to hear all the details. Rate changes the spacing and length of the notes while preserving the empty bars.
+
+In bars 25–32 only bars 25 and 29 have new gestures. The timing from bars 9–16 returns in bars 33–40, adapted to the current chords.
+
+With **Musical Director** on, Constellation stays in the background. It leaves the upper register to Particles and Ethereal when they lead. A busy Pulse or Motion, or a Motif or Motion lead, reduces the gesture to a single softer note. A Breath leaves the bar silent. **Lock variation** keeps Constellation independent of these changes.
+
+### Hear a chord remembered with Afterimage
+
+Try Dorian Drift at 80 BPM with a soft piano or mallets, Normal rate, Density 100, Energy 60 and Space 25. Start solo at Evolution 0. The echoes are new MIDI notes, so a dry instrument works well. Use **Regenerate** to cycle through the takes.
+
+- **1 · Trace** plays three notes, recalls the outer pair a bar later, then leaves one note hanging in the third bar.
+- **2 · Halo** rolls the opening notes into a small chord. Listen for the higher, quieter answer as Evolution rises.
+- **3 · Undertow** starts a second figure in bar 3. At higher Evolution the last note of the old figure rings over the new entrance.
+
+Raise **Evolution** to 60 to hear the second echo note move to an inner voice and the final reflection rise an octave. At 74 and above, listen for a faint pickup near the end of bar 4. Bar 8 leaves that space open. Rate changes the spacing of the notes inside each bar. The reflections keep their place in the phrase.
+
+Lower Density to lose the faintest returns first. With **Musical Director** on, Afterimage accompanies. When Motif or another Motion leads, or Pulse or a neighbouring Motion gets busy, the opening figures soften and echoes fall away. A Breath leaves the bar clear. **Lock variation** keeps the part independent of those decisions.
+
+### Leave gaps with Fragments
+
+Try a felt piano or soft mallets at 80 BPM. Set Density to 100, Space to 25, Energy to 60 and Rate to Normal. Listen solo first. **Regenerate** cycles through three takes.
+
+- **1 · Remnants** opens with three notes. Listen for just the middle note in bar 3 and the ending in bar 4.
+- **2 · Recollection** starts with a single note and gradually recovers the three-note shape.
+- **3 · Drifting** leaves longer gaps between entrances. Higher Evolution shifts the timing and can lift the last note an octave.
+
+Compare Evolution at 0, 50 and 90. The opening eight bars stay familiar. From bar 9, notes can disappear or arrive early or late. At high Evolution, listen for a long pause after bar 25, the rhythm from bars 9–16 returning in bars 33–40, and the complete gesture in bar 46 (Drifting) or 47 (Remnants and Recollection). The opening pattern returns in bar 57. Rate changes spacing within the gesture and keeps the empty bars.
+
+With **Musical Director** on, Fragments stays in the background. When Motif or another Motion leads, or a busy Pulse or Motion is playing, only the first note of each gesture remains, played more softly. During a Breath it leaves the whole bar open. **Lock variation** bypasses this response.
+
+### Improvise with Rhapsody
+
+Try Dorian Drift at 80 BPM with a felt piano, Normal rate, Density 100, Energy 60, Space 25 and Evolution 85. Use **Regenerate** to cycle through the three takes.
+
+- **1 · Reflective** leaves a beat before the inner voice and often lets the final note go unanswered.
+- **2 · Flowing** rolls through the chord and fills in the space around the landing.
+- **3 · Exploratory** reaches up first, answers lower down and sometimes adds an octave above the chord.
+
+Listen for an approach to the last note in bars 9–16. The gesture returns over the current chords in bars 33–40. The final eight bars settle back into the theme. At Half or Dotted, a longer figure can carry over a bar and skip a variation.
+
+Start with **Evolution** at zero. Raise it through 24 for longer holds, 42 for passing notes and 64–82 for longer runs. Lower Density or Energy, or raise Space, to keep the quieter details out. Humanise adds performance variation to the written rhythm.
+
+With **Musical Director** on, Rhapsody always accompanies. Try adding Cascade at Double rate on a second instrument. Rhapsody keeps its anchors, plays more softly and leaves out flourishes during busy bars. It also steps back for Motif or another Motion lead. During a Breath, only a downbeat anchor can enter. **Lock variation** keeps the original performance independent of the Director.
+
+### Hear a variation return over 64 bars
+
+Try **Cascade**, take 1, at 80 BPM with Evolution 80 and Density 100. Solo Motion and count the last beat of bar 10. Listen for that same ending in bar 14, adapted to the current chord. Cascade keeps rolling through the beat, Weave answers slightly later, and Bloom lets the notes ring together.
+
+| Bars | What to listen for |
+| --- | --- |
+| 1–8 | Learn the original figure. |
+| 9–24 | The ending at bars 10 and 14 returns with an extra turn at 18 and 22. |
+| 25–32 | The original figure has room to breathe again. |
+| 33–48 | A contrasting ending at 34 and 38 returns with an upper note at 42 and 46. |
+| 49–64 | One last fragment at 50 gives way to the original figure. |
+
+At **Evolution 60–71** you get the two-note endings. From **72** the returning phrases can add a third note. To hear the complete reply, use Density 72 or above, Energy 24 or above and Space 78 or below. Journey can thin the replies. The pattern starts again after 64 bars and can change direction with each pass.
+
+Keep Evolution below 60 for the earlier eight-bar behaviour with occasional embellishments. Set Evolution to 20 or below for the simplest version of each figure. This is a shared control, so changing it can also affect the other Orbitals and harmonic cycles.
+
+If an older DAW project automates **Generator** or **Motion style**, check the envelopes after upgrading. Adding choices changes their normalised positions. Saved selections keep their existing indices.
 
 ### Spin a repeating Pulse figure
 
@@ -170,6 +301,12 @@ Double-click Pulse, enable the Orbital and tick **Spin**. Start with **Classic**
 **Regenerate** cycles through five, three and seven notes. **Straight** slows the grid to quarter notes, **Triplet** plays three notes over two beats and **Syncopated** spaces attacks by 3, 3 and 2 eighth notes. Raise Evolution to 60 or more to change the second note every eighth cycle. Reduce Density for a sparser version of the same figure. Journey adds and removes repeating steps as it unfolds.
 
 [Compare Classic and Spin in REAPER](../examples/Atomsphere-Pulse-Spin-AB.rpp). Play from **5:45**, then press **T** on the selected Pulse item and replay. Try **7:45** to hear the pattern carry the quieter bar at **7:56**. Both takes share seven backing tracks, including Dub Bounce with Steady groove.
+
+### Hold a voice over a chord change
+
+Double-click Foundation and tick **Suspensions**. Now and then, one voice that would move down a step at a chord change holds its note for one to three beats, then falls into the new chord. The chord leans for a moment and settles. The resolving note enters slightly softer. The harmony, voice count and other parts stay the same.
+
+About a quarter of chord changes gain a suspension. A change is left alone when no voice can fall by a step, or when holding it would sit a semitone from another chord tone. **Regenerate** gives each take its own pattern of suspensions. Lower Density thins Foundation as usual, so a different set of notes may pass when Suspensions is on.
 
 ### Shape expression
 
@@ -204,6 +341,14 @@ Both styles keep the same positions as Density changes. At Evolution 60 or more,
 
 [Compare both lines in REAPER](../examples/Atomsphere-Beat-Bass-AB.rpp). Play from **6:52** and press **T** on the selected Bass item to switch takes. Around **7:00**, Offbeat follows the change from D to G and Rolling stays on D. Both takes share the same seven backing tracks at 64 BPM.
 
+### Let the bass answer Motion
+
+Choose **Answer** under **Style** in the Bass settings, with at least one Motion Orbital enabled. Bass holds the chord root while Motion is busy, then shortens the root and plays a two-note reply where Motion leaves room.
+
+It compares the second half of each bar in groups of four and replies in the one with the fewest Motion notes. It also replies wherever Motion drops to a third or less of the busiest bar in the group. A steady Motion pattern gets a reply at the end of each group. Phase moves the replies around as its hands drift. A quiet note can lead into a chord change.
+
+Try **Phase**, take 1, at 100 BPM. Use Density 44 or higher, Energy 15 or higher and Space 84 or lower to hear both notes of the reply. At Evolution 60, some replies end on a different note. The choice follows the Motion parts that are playing, so soloing Bass can move its replies. **Lock variation** keeps the style but doesn't stop it listening to Motion. For host automation, use **Answer bass**.
+
 For a more continuous rhythm, double-click Bass or Drums and tick **Steady groove** beside the Orbital heading. This switches all Bass and factory Drums together without changing your chosen styles. Imported drum loops keep their own phrasing. The setting defaults to off.
 
 Try lowering Density as the groove plays. At any nonzero Density, core kicks and bass anchors survive the Density control. Supporting notes enter individually at repeatable points. Each starts at roughly half strength and reaches full velocity over the next 14 Density points. For example, try Dub bass at 25%, 33%, 47% and 48% to hear the anchor, the first soft answer, its full attack and the next answer. Journey can still thin the arrangement. Bass occasionally connects two notes without MIDI overlap. Before a rare quieter bar the kit softens, then the bass holds through the bar.
@@ -221,6 +366,7 @@ Open **Rhythm presets** in the settings for Bass or Drums to apply a matched Bas
 | Ambient Flow | Ambient Flow | Progressive Ambient |
 | Offbeat | Offbeat | Four on the Floor |
 | Rolling | Rolling | Four on the Floor |
+| Open Hands | Answer | Hand Percussion |
 
 ### Factory drums and kit mapping
 
@@ -228,7 +374,11 @@ Open **Rhythm presets** in the settings for Bass or Drums to apply a matched Bas
 
 Here Orbital 8 is **Off**. You can prepare the groove and kit before switching **Enabled** on to hear it.
 
-Choose a **Groove** in the Drums settings. The available grooves are **Sparse**, **Half-time**, **Syncopated**, **Four on the Floor**, **Trip-hop**, **Broken Beat**, **Lazy Shuffle**, **Dub Ambient**, **After Hours** and **Progressive Ambient**. Increase **Evolution** for more variations and occasional fills. **Energy**, **Space** and **Density** affect which details come through. Density at zero silences the part.
+Choose a **Groove** in the Drums settings. The available grooves are **Sparse**, **Half-time**, **Syncopated**, **Four on the Floor**, **Trip-hop**, **Broken Beat**, **Lazy Shuffle**, **Dub Ambient**, **After Hours**, **Progressive Ambient** and **Hand Percussion**. Increase **Evolution** for more variations and occasional fills. **Energy**, **Space** and **Density** affect which details come through. Density at zero silences the part.
+
+**Hand Percussion** plays low tom, side stick, shaker and tambourine, with no kick, snare, hi-hats or cymbals. The tom and stick trade places over two bars. Use it alone for a lighter rhythm, or set a second Orbital to **Drums** and play it over another groove. Give that Orbital its own MIDI channel to use a different instrument. Lower **Density** below 85 to thin the shaker to eighth notes and below 52 for quarters. For host automation, use **Hand percussion**.
+
+Genesis leaves Answer and Hand Percussion selected, though it can still change their density and velocity. **Regenerate** moves on to the next style.
 
 The default kit uses General MIDI note numbers, including 36 for kick, 37 for side stick, 38 for snare, 42 for closed hi-hat and 49 for crash. To use a different kit layout, open **Kit mapping**, select a voice and enter a MIDI note from 0 to 127. Enter `-1` to mute that voice.
 
@@ -269,6 +419,12 @@ For a quick check use **High Cloud**, **Waves**, 15 minutes at 64 BPM, Energy 67
 ### Pass the lead with Musical Director
 
 Turn on **Musical Director** beside **Journey mode** to let parts take turns in the foreground. It works in Endless and Journey. The **Focus** readout shows which part leads the current bar. Around a returning Motif, you may hear Particles or Ethereal answer, Pulse take over during a melodic gap, or a **Breath** leave space just before the return. Foundation, Drone, rhythm anchors, locked Orbitals and imported drum loops retain their usual parts.
+
+**Motion** (except Rhapsody, Fragments, Afterimage and Constellation) can lead for one bar in each eight-bar section. Watch for **Focus   Motion** when Motif leaves a gap. The Director favours recurring endings, lifts the answering notes and softens the surrounding melodic parts. A planned Breath before Motif returns takes priority.
+
+When Motif leads, Motion plays its upper notes more softly and leaves out small decorations. A busy Pulse also thins the figure. Bass softens the low end of Motion, and without Foundation the main chord notes stand out more. During a Breath, earlier notes can ring while Motion leaves the second half of the bar open. Use **Lock variation** to keep Motion independent of these changes.
+
+Try Dorian Drift with the six default parts and Cascade in slot 7, take 1. Set Evolution to 85 and Density to 100. Leave Journey off and listen to bars 18–22. Motion leaves room for Motif, then takes the lead on its returning ending in bar 22. Keep the ensemble enabled for this comparison. Soloing Motion removes the handoff.
 
 To hear the change, open the [Afterglow Director comparison](../examples/Atomsphere-Musical-Director-AB.rpp) and play from **8:00**. Take A has the Director off. With the six upper items selected, press **T** to switch to take B, then replay from **8:00**. Listen around **8:06** for Pulse and Particles to give way before the Motif returns.
 

@@ -6,6 +6,7 @@ add_library(atomsphere_core STATIC
     src/core/Conductor.cpp
     src/core/DrumTemplate.cpp
     src/core/Ensemble.cpp
+    src/core/Motion.cpp
     src/core/GrooveEngine.cpp
     src/core/Harmony.cpp
     src/core/MusicalDirector.cpp

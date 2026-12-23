@@ -8,7 +8,7 @@ namespace atomsphere
 {
 enum class Control : std::uint8_t {
     energy, space, evolution, generate, journey, seed,
-    enabled, solo, lock, density, velocity, variation, drumGroove, drumStyle, tension, gravity, bassStyle, beatBass,
+    enabled, solo, lock, density, velocity, variation, drumGroove, drumStyle, tension, gravity, bassStyle, beatBass, answerBass, percussion,
     panic, genesis, rollSeed, regenerateSelected, regenerateAll, restartJourney, build, breakdown, bloom, dissolve, markCapture,
     count
 };
@@ -28,11 +28,13 @@ inline constexpr std::array controlInfo {
     ControlInfo { "velocity", "Velocity trim", -24, 24, true, false },
     ControlInfo { "variation", "Variation", 0, orbitalVariations - 1, true, false },
     ControlInfo { "drum-groove", "Drum groove", 0, legacyDrumGrooveCount, true, false },
-    ControlInfo { "drum-style", "Drum style", 0, drumGrooveCount - legacyDrumGrooveCount, true, false },
+    ControlInfo { "drum-style", "Drum style", 0, kitGrooveEnd - legacyDrumGrooveCount, true, false },
     ControlInfo { "tension", "Tension", 0, 100, false, false },
     ControlInfo { "gravity", "Gravity", 0, 100, false, false },
     ControlInfo { "bass-style", "Bass style", 0, legacyBassStyleCount - orbitalVariations, true, false },
-    ControlInfo { "beat-bass", "Beat bass", 0, bassStyleCount - legacyBassStyleCount, true, false },
+    ControlInfo { "beat-bass", "Beat bass", 0, beatBassStyleEnd - legacyBassStyleCount, true, false },
+    ControlInfo { "answer-bass", "Answer bass", 0, 1, true, false },
+    ControlInfo { "hand-percussion", "Hand percussion", 0, 1, true, false },
     ControlInfo { "panic", "Panic", 0, 1, false, true },
     ControlInfo { "genesis", "Generate Universe", 0, 1, false, true },
     ControlInfo { "roll-seed", "Roll seed", 0, 1, false, true },

@@ -138,6 +138,44 @@ inline int projectedPitch(const PartView& part, std::size_t slot, std::size_t in
     return pitch >= 0 && pitch <= 127 ? pitch : -1;
 }
 
+// Choose between the two prepared versions of an answering bass bar. Reply in
+// the bar of each four whose second half has the least Motion, and wherever
+// Motion clearly drops back. This reads the score alone, so a seek agrees.
+inline bool fitsMotion(const PerformanceNote& note, std::span<const PartView> parts,
+                       const PerformanceControls& controls, const JourneyBlock& atNote) noexcept
+{
+    if (!note.motionGap)
+        return true;
+    constexpr int group = 4;
+    const int bar = note.start / ticksPerBar;
+    const int first = bar - bar % group;
+    std::array<int, group> attacks{};
+    for (std::size_t slot = 0; slot < parts.size(); ++slot)
+    {
+        const auto& part = parts[slot];
+        if (part.layer != Layer::motion || !part.score || !part.density)
+            continue;
+        const auto& notes = part.score->notes;
+        for (int i = 0; i < group; ++i)
+        {
+            const int end = (first + i + 1) * ticksPerBar;
+            auto it = std::ranges::lower_bound(notes, end - ticksPerBar / 2, {}, &PerformanceNote::start);
+            for (; it != notes.end() && it->start < end; ++it)
+                attacks[i] += projectedPitch(part, slot, static_cast<std::size_t>(it - notes.begin()), controls, atNote, note.start) >= 0;
+        }
+    }
+    int quietest = 0, busiest = 0;
+    for (int i = 0; i < group; ++i)
+    {
+        busiest = std::max(busiest, attacks[i]);
+        if (attacks[i] <= attacks[quietest])
+            quietest = i;
+    }
+    const int here = bar - first;
+    const bool open = here == quietest || (busiest && attacks[here] * 3 <= busiest);
+    return open == (note.motionGap > 0);
+}
+
 // Evaluate the selected takes at the supporting attack, including on a seek. Keep the
 // strongest overlap only: two Motif slots shouldn't duck the same attack twice.
 inline int foregroundTrim(std::span<const PartView> parts, Layer layer, int tick, int pitch, int velocity,

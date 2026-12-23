@@ -19,6 +19,7 @@ struct EnsembleExport
     JourneyShape shape = JourneyShape::classic;
     bool natural = false;
     DrumExpression drums{};
+    bool includeMotion = false;
 };
 
 std::vector<MidiEvent> renderEnsembleLayer(const EnsembleScore&, Layer, const PerformanceControls&, int bpm,

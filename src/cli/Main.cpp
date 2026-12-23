@@ -34,9 +34,10 @@ void printUsage()
         << "  atomsphere_cli generate --output example.mid [--report chords.csv] [options]\n"
         << "  atomsphere_cli ensemble --output ensemble.mid [--preset <id>]\n"
         << "      [--bars 128] [--bpm 64] [--energy 55] [--space 25] [--evolution 50]\n"
-        << "      [--steady-groove] [--rhythm submerged|after-hours|emergence|dub-bounce|ambient-flow|offbeat|rolling] [--drums \"Four on the Floor\"]\n"
+        << "      [--steady-groove] [--rhythm submerged|after-hours|emergence|dub-bounce|ambient-flow|offbeat|rolling|open-hands] [--drums \"Four on the Floor\"]\n"
         << "      [--drum-template loop.mid]\n"
-        << "      [--motif-style \"Short phrases\"] [--pulse-style Triplet] [--spin]\n"
+        << "      [--motif-style \"Short phrases\"] [--pulse-style Triplet] [--spin] [--suspensions]\n"
+        << "      [--motion-style Cascade|Weave|Bloom|Pendulum|Nocturne|Shimmer|Rhapsody|Fragments|Afterimage|Constellation|Phase] [--motion-take 1..3] [--motion-rate Normal|Half|Double|Triplet|Dotted]\n"
         << "      [--motif-take 1] [--pulse-take 1] [--thematic-motif] [--particle-replies]\n"
         << "      [--journey [--harmonic-arc]] [--director] [--report rhythm.csv] [--seed N]\n"
         << "      [--journey-shape classic|waves|slow-bloom|ebb-and-flow|stillness]\n"
@@ -358,8 +359,11 @@ void generateEnsemble(int argc, char** argv)
     std::optional<std::uint32_t> seed;
     MotifStyle motifStyle = MotifStyle::classic;
     PulseStyle pulseStyle = PulseStyle::classic;
-    int motifTake = 1, pulseTake = 1;
+    MotionRate motionRate = MotionRate::normal;
+    MotionStyle motionStyle = MotionStyle::cascade;
+    int motifTake = 1, pulseTake = 1, motionTake = 1;
     bool spin = false;
+    bool suspensions = false;
     bool steady = false;
     bool thematicMotif = false;
     bool harmonicArc = false;
@@ -379,6 +383,7 @@ void generateEnsemble(int argc, char** argv)
         if (option == "--director") { options.director = true; continue; }
         if (option == "--natural") { options.natural = true; continue; }
         if (option == "--spin") { spin = true; continue; }
+        if (option == "--suspensions") { suspensions = true; continue; }
         if (option == "--steady-groove") { steady = true; continue; }
         if (option == "--thematic-motif") { thematicMotif = true; continue; }
         if (option == "--particle-replies") { options.particleReplies = true; continue; }
@@ -406,6 +411,21 @@ void generateEnsemble(int argc, char** argv)
         }
         else if (option == "--pulse-style") pulseStyle = static_cast<PulseStyle>(styleIndex(value, pulseStyleNames));
         else if (option == "--motif-take") motifTake = number<int>(value, option);
+        else if (option == "--motion-rate")
+        {
+            motionRate = static_cast<MotionRate>(styleIndex(value, motionRateNames));
+            options.includeMotion = true;
+        }
+        else if (option == "--motion-style")
+        {
+            motionStyle = static_cast<MotionStyle>(styleIndex(value, motionStyleNames));
+            options.includeMotion = true;
+        }
+        else if (option == "--motion-take")
+        {
+            motionTake = number<int>(value, option);
+            options.includeMotion = true;
+        }
         else if (option == "--pulse-take") pulseTake = number<int>(value, option);
         else if (option == "--rhythm")
         {
@@ -443,8 +463,9 @@ void generateEnsemble(int argc, char** argv)
         throw std::invalid_argument("The drum template and output must use different paths.");
     if (bpm < 20 || bpm > 240)
         throw std::invalid_argument("Use 20 to 240 BPM.");
-    if (motifTake < 1 || motifTake > orbitalVariations || pulseTake < 1 || pulseTake > orbitalVariations)
-        throw std::invalid_argument("Motif and Pulse takes must be 1 to 3.");
+    if (motifTake < 1 || motifTake > orbitalVariations || pulseTake < 1 || pulseTake > orbitalVariations
+        || motionTake < 1 || motionTake > orbitalVariations)
+        throw std::invalid_argument("Motif, Pulse and Motion takes must be 1 to 3.");
     for (const int value : { controls.energy, controls.space, controls.evolution })
         if (value < 0 || value > 100)
             throw std::invalid_argument("Energy, Space and Evolution must be in the range 0 to 100.");
@@ -466,8 +487,12 @@ void generateEnsemble(int argc, char** argv)
     palette.harmony.bars = bars;
     const auto harmony = compose(palette.harmony);
     auto score = composeEnsemble(palette, harmony, 0);
+    if (options.includeMotion)
+        score.layers[static_cast<std::size_t>(Layer::motion)] = composeMotion(palette, harmony, motionStyle, motionTake - 1, motionRate);
     auto& motif = score.layers[static_cast<std::size_t>(Layer::motif)];
     auto& pulse = score.layers[static_cast<std::size_t>(Layer::pulse)];
+    if (suspensions)
+        score.layers[static_cast<std::size_t>(Layer::foundation)] = composeSuspendedFoundation(palette, harmony, 0);
     if (thematicMotif)
         motif = composeThematicMotif(palette, harmony, motifStyle, motifTake - 1);
     else if (motifStyle != MotifStyle::classic)

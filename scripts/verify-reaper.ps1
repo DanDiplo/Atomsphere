@@ -95,7 +95,8 @@ try {
     $process = Start-Process -FilePath $reaper -PassThru -WindowStyle Hidden -ArgumentList @(
         '-newinst', '-new', '-noactivate', '-cfgfile', ('"{0}"' -f $profile),
         '-splashlog', ('"{0}"' -f $splashLog), ('"{0}"' -f $testScript))
-    $deadline = [DateTime]::UtcNow.AddSeconds(75)
+    # The routing suite records an additional real-time pass for Motion.
+    $deadline = [DateTime]::UtcNow.AddSeconds(100)
     while ([DateTime]::UtcNow -lt $deadline) {
         if (Test-Path -LiteralPath $report) {
             $lines = @(Get-Content -LiteralPath $report)
