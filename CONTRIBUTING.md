@@ -109,7 +109,7 @@ try {
 }
 ```
 
-Review the images before copying them to [docs/interface](docs/interface/). The README uses `live.png` and `chords-940.png`. The manual also uses `motif.png`, `cc.png`, `drums.png`, `universes.png`, `conductor.png` and `motion-slot.png`. Keep the existing documentation filenames when updating a view.
+Review the images before copying them to [docs/interface](docs/interface/). The README uses `live.png` and `chords-940.png`. The manual also uses `motif.png`, `cc.png`, `drums.png`, `universes.png`, `conductor.png`, `motion-slot.png`, `drone-tide.png` and `answer-bass.png`. Keep the existing documentation filenames when updating a view.
 
 ### Check playback in REAPER
 

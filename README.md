@@ -4,6 +4,8 @@
 
 Atomsphere is a generative MIDI plug-in for ambient music. Pick a key and a scale, then press play in your DAW. Atomsphere follows the tempo. Nine parts called **Orbitals** can play chords, drones, melodies, repeating figures, bass and drums together. Route each part to an instrument in your DAW to give it a sound.
 
+**Newer than v0.1.0.** The download has eight Orbitals. The ninth Orbital, Motion, Hand Percussion, the Answer bass, and the Drone and Ethereal styles are in the current source. [Build from source](#build-the-vst3-on-windows) to try them.
+
 [User manual](docs/user-manual.md) · [Listening examples](docs/performance-guide.md) · [Linux and macOS](#build-on-linux-and-macos) · [Windows build](#build-the-vst3-on-windows) · [Contributing](CONTRIBUTING.md)
 
 ![Atomsphere playing High Cloud at 64 BPM. The Live view shows nine Orbitals, the Nucleus, the MIDI Field and a Journey timeline.](docs/interface/08-live.png)
@@ -35,6 +37,9 @@ In this example, try holding **F** through all three chords. Then try holding **
 ## Shape a performance
 
 - **Develop a theme.** Enable **Thematic** on Motif and **Reply to Motif** on Particles. [Musical Director](docs/performance-guide.md#musical-director) gives the lead room to return.
+- **Set two hands drifting.** Turn on Orbital 9 and choose the **Phase** style in Motion. Two short figures slip apart and meet again. [Try the 11 Motion styles](docs/user-manual.md#play-evolving-chords-with-motion).
+- **Let the bass reply.** With Motion on, choose **Rhythm presets → Open Hands**. Bass answers in the gaps over tom, side stick and shaker. [Hear how Answer works](docs/user-manual.md#let-the-bass-answer-motion).
+- **Slow the background down.** Pair the **Tide** style on Drone with **Descent** on Ethereal. [Drone and Ethereal styles](docs/user-manual.md#choose-a-style-for-drone-and-ethereal).
 - **Add a rhythm section.** Open Bass or Drums and try **Rhythm presets → After Hours**. [Route both parts](docs/user-manual.md#add-bass-and-drums) to instruments on their own tracks.
 - **Give it an ending.** Load [High Cloud · Waves](examples/High-Cloud-Waves.atomsphere) from **Universes → Open file…**, route its eight parts and start at 64 BPM. Listen for the returning theme around 9:49. [Explore Journey shapes](docs/user-manual.md#choose-a-journey-shape).
 - **Keep a take.** Save the setup as a Universe or use **Save MIDI capture** to export the notes and controllers you just heard, even if your DAW wasn’t recording. [Saving and capture](docs/user-manual.md#save-settings-and-export-midi).

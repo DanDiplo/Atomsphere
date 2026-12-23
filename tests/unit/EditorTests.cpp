@@ -983,6 +983,28 @@ void testMotionSlot()
         check(motionTakeMenu(*editor).isVisible(), "Slot 9 lost its Motion controls.");
         saveLayout(*editor, "motion-slot");
     }
+    {
+        // The manual shows the newer parts in the slots where players will find them.
+        std::unique_ptr<juce::AudioProcessor> example(createPluginFilter());
+        const auto set = [&](std::size_t index, Setting key, int choice) {
+            auto& p = parameter(*example, parameterId(index, key));
+            p.setValueNotifyingHost(p.convertTo0to1(static_cast<float>(choice)));
+        };
+        set(1, Setting::droneStyle, static_cast<int>(DroneStyle::tide));
+        for (const std::size_t index : { 6, 7, 8 })
+            set(index, Setting::enabled, 1);
+        set(6, Setting::answerBass, 1);
+        set(7, Setting::handPercussion, 1);
+        set(8, Setting::motionStyle, static_cast<int>(MotionStyle::phase));
+        auto editor = openEditor(*example);
+        editor->setSize(940, 650);
+        doubleClick(button(*editor, "Orbital 02, Drone, Ch 2"));
+        button(*editor, "Live").onClick();
+        saveLayout(*editor, "drone-tide");
+        button(*editor, "Orbital 07, Bass, Ch 7").onClick();
+        button(*editor, "Live").onClick();
+        saveLayout(*editor, "answer-bass");
+    }
 
     juce::MemoryBlock current;
     processor->getStateInformation(current);

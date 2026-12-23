@@ -12,6 +12,8 @@ Use the included REAPER projects to hear how individual musical choices affect a
 | Space before a returning phrase | [Musical Director](#musical-director) |
 | The opening chords coming home | [Harmonic arc](#harmonic-arc) |
 | A melody answered by another part | [Orbitals in REAPER](#orbitals-in-reaper) |
+| Two hands drifting apart, with a bass that replies | [Motion, Answer bass and Hand Percussion](#motion-answer-bass-and-hand-percussion) |
+| A slower background | [Drone and Ethereal styles](#drone-and-ethereal-styles) |
 | A complete performance generated offline | [Standalone MIDI examples](#standalone-midi-examples) |
 
 ## Play along
@@ -40,7 +42,7 @@ All five amounts default to zero and are saved with the project, Universes and A
 
 ### Drum expression
 
-Double-click **Drums** (Orbital 8 by default), enable it, choose **Dub Ambient**, then open **Expression** and press **Natural**. Listen for the rim and hats sitting just behind the kick. Switch to **Progressive Ambient** and press **Natural** again for a tighter feel. Each of the ten grooves has its own starting values. Imported loops get a lighter touch with Feel centred. Changing grooves keeps your edits until you choose Natural or Reset.
+Double-click **Drums** (Orbital 8 by default), enable it, choose **Dub Ambient**, then open **Expression** and press **Natural**. Listen for the rim and hats sitting just behind the kick. Switch to **Progressive Ambient** and press **Natural** again for a tighter feel. Each of the eleven grooves has its own starting values. Imported loops get a lighter touch with Feel centred. Changing grooves keeps your edits until you choose Natural or Reset.
 
 - **Dynamics** brings out strong beats and softens ghost notes and subdivisions.
 - **Humanise** varies touch and timing repeatably. **Feel** moves strokes ahead of the beat (negative) or behind it (positive). The kick keeps its original timing. Timing changes take effect at the next bar and stay within 12 ticks at 480 ticks per beat.
@@ -94,6 +96,23 @@ Open a **Drums** Orbital and choose **MIDI template**. Import a Type 0 or Type 1
 In a Journey, the loop starts with its anchors, brings in the main pattern and softer hits, then sheds those details on the way out. High **Evolution** can leave out one quiet hit at the end of every fourth repeat. Choose **MIDI template → Use factory groove** to return to the factory pattern for that Orbital.
 
 The template travels with a saved REAPER project or Universe file. A Universe containing a MIDI template uses version 2, and Atomsphere still reads version 1 files.
+
+## Motion, Answer bass and Hand Percussion
+
+1. Set Dorian Drift to **100 BPM**. Double-click **Orbital 9**, turn on **Enabled** and choose **Phase**, take 1. Send channel **9 → 1** to a marimba, short piano or pluck.
+2. Set Density to 100, Energy to 60, Space to 25 and Evolution to 0. Solo Motion and follow the louder first note of each hand. The hands start together again a little over every four bars.
+3. Turn Solo off. In the settings for Bass or Drums, choose **Rhythm presets → Open Hands**. Bass holds under the busier bars and plays two notes where Motion leaves room.
+4. Listen to bars 15 and 16. The upper hand rests there, so there is more space for the bass.
+
+Compare **Half** and **Double** under **Rate**, or change to **Cascade** to hear a steadier part with a reply at the end of each four bars. The manual covers [every Motion style](user-manual.md#play-evolving-chords-with-motion) and [how Answer chooses its bars](user-manual.md#let-the-bass-answer-motion).
+
+To hear the same parts without a DAW, use the [Open Hands command](#standalone-midi-examples).
+
+## Drone and Ethereal styles
+
+Try Dorian Drift at 64 BPM with a soft pad on **Drone** and a choir or glass sound on **Ethereal**. Set **Tide** on Drone and **Descent** on Ethereal, then listen for at least 32 bars. Tide swaps between the root and fifth with a long overlap. Descent falls slowly to a held chord tone and rests.
+
+Switch to **Shifting Pedal** and **Veil** to compare. The low note now moves only at chord changes, and the high notes arrive in pairs that belong to every chord they cross. [Style details](user-manual.md#choose-a-style-for-drone-and-ethereal)
 
 ## Conductor MIDI controls
 
@@ -181,7 +200,7 @@ Build the VST3 with `.\scripts\build-windows.ps1`. Add `build/windows-x64/Atomsp
 
 Select an Orbital in the editor to set its generator, MIDI channel, enable, solo, density, octave and velocity trim. Slots 7, 8 and 9 (Bass, Drums and Motion) start disabled. A generator may be used in more than one slot. **Regenerate** cycles the selected slot through its choices, and **Lock variation** holds the selected choice. Foundation offers **Original**, **Looser**, and **Loosest**, with progressively more note staggering and velocity variation. Particles offers **Original**, **Alternate A**, and **Alternate B**, three seeded versions of the part that share the same harmony. Drone and Ethereal have named styles with three takes each. Bass and Drums have named styles and grooves. When you change a slot's output, update the source-channel filter for its REAPER send. The template remaps each source channel to channel 1 on its receiver.
 
-**Motif** offers **Short phrases**, **Long phrases**, and **Call and response**. **Pulse** offers **Straight**, **Triplet**, and **Syncopated**. Each style has three takes. **Regenerate** plays the next take in the selected style, and **Classic** gives you the three original versions. The **Variation** automation parameter and Conductor target select the take for these two Orbitals.
+**Motif** offers **Short phrases**, **Long phrases**, and **Call and response**. **Pulse** offers **Straight**, **Triplet**, and **Syncopated**. **Motion** has eleven styles. Each style has three takes. **Regenerate** plays the next take in the selected style, and **Classic** in Motif and Pulse gives you the three original versions. The **Variation** automation parameter and Conductor target select the take for these Orbitals, and for Drone, Ethereal and Motion.
 
 Enable **Thematic** in a Motif Orbital for short echoes, alternate endings and occasional longer final notes. Endings favour nearby chord tones. Call and response can spread the two three-note gestures across separate bars. From Journey Resolution onwards, some phrases return to the opening interval and leave a pause before the last note. Lock variation keeps the full written part. The [earlier REAPER comparison](../examples/Atomsphere-Motif-AB.rpp) covers Classic and the first two Thematic versions.
 
@@ -197,7 +216,7 @@ Open the [Dorian Drift comparison](../examples/Atomsphere-Foreground-AB.rpp) at 
 
 In Endless mode the factory score repeats after 512 four-beat bars. **Energy** changes decorative activity, **Space** leaves longer gaps, and **Evolution** changes selected motif and particle pitches.
 
-The [six-Orbital Dorian Drift MIDI example](../examples/Atomsphere-Dorian-Drift-Six-Orbitals.mid) contains eight minutes at 64 BPM. Import it as separate tracks with the file tempo, or set the project to 64 BPM first. The CLI's `ensemble` command exports the default six-slot layout.
+The [six-Orbital Dorian Drift MIDI example](../examples/Atomsphere-Dorian-Drift-Six-Orbitals.mid) contains eight minutes at 64 BPM. Import it as separate tracks with the file tempo, or set the project to 64 BPM first. The CLI's `ensemble` command exports the default six-slot layout. Add `--rhythm` for Bass and Drums or `--motion-style` for Motion.
 
 ## Standalone MIDI examples
 
@@ -214,6 +233,8 @@ $atomsphere = '.\build\windows-x64-core\Release\atomsphere_cli.exe'
 & $atomsphere ensemble --rhythm after-hours --bars 32 --bpm 64 --output after-hours.mid --report after-hours.csv
 & $atomsphere ensemble --rhythm emergence --journey --bars 240 --bpm 64 --output emergence-journey.mid
 & $atomsphere ensemble --preset high-cloud --bars 240 --bpm 64 --energy 67 --space 30 --evolution 70 --rhythm dub-bounce --journey-shape waves --harmonic-arc --director --thematic-motif --particle-replies --natural --output high-cloud-waves.mid
+& $atomsphere ensemble --bars 64 --bpm 100 --energy 60 --space 25 --evolution 0 --rhythm open-hands --motion-style Phase --output open-hands.mid
+& $atomsphere ensemble --bars 64 --bpm 64 --drone-style Tide --ethereal-style Descent --output slow-parts.mid
 & $atomsphere ensemble --drum-template loop.mid --journey --bars 300 --bpm 80 --output imported-groove-journey.mid
 ```
 

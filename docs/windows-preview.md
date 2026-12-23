@@ -1,4 +1,6 @@
-Generate evolving ambient arrangements with eight MIDI parts. Try repeating a chord progression with Cycle, adding movement with Pulse Spin or pairing Steady Groove with Offbeat or Rolling bass.
+Generate evolving ambient arrangements with nine MIDI parts. New in this version, Motion plays repeating figures in Orbital 9, with eleven styles including Phase. The Answer bass replies in the gaps Motion leaves, Hand Percussion adds a groove without a kick or snare, and Drone and Ethereal gain slower named styles.
+
+Older projects open with Orbital 9 switched off. Turn it on and add a MIDI send from channel 9 to hear it.
 
 **Windows x64 · VST3 · Tested setup is REAPER**
 

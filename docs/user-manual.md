@@ -4,6 +4,8 @@
 
 Atomsphere generates ambient MIDI as your DAW plays. Its nine **Orbitals** can play sustained harmony, drones, melodies, repeating figures, rhythmic accents, bass and drums. They share the same harmonic palette, and you can route each one to a different instrument. The instruments supply the sound, envelopes and effects. Atomsphere follows the host tempo and phrases in 4/4.
 
+This manual describes the current source. The v0.1.0 download has eight Orbitals and doesn't include Motion, Hand Percussion, the Answer bass, or the Drone and Ethereal styles.
+
 ## Contents
 
 - [Get started in REAPER](#get-started-in-reaper)
@@ -12,9 +14,12 @@ Atomsphere generates ambient MIDI as your DAW plays. Its nine **Orbitals** can p
 - [Use Atomsphere in another DAW](#use-atomsphere-in-another-daw)
 - [Shape the harmony and activity](#shape-the-harmony-and-activity)
 - [Set up your Orbitals](#set-up-your-orbitals)
+  - [Play evolving chords with Motion](#play-evolving-chords-with-motion)
+  - [Choose a style for Drone and Ethereal](#choose-a-style-for-drone-and-ethereal)
   - [Shape expression](#shape-expression)
   - [Send MIDI CC modulation](#send-midi-cc-modulation)
 - [Add bass and drums](#add-bass-and-drums)
+  - [Let the bass answer Motion](#let-the-bass-answer-motion)
 - [Play a Journey](#play-a-journey)
 - [Perform with Conductor](#perform-with-conductor)
 - [Save settings and export MIDI](#save-settings-and-export-midi)
@@ -48,7 +53,7 @@ Use **Live**, **Chords** and **Conductor** above the performance area to switch 
 
 ![Live view with nine Orbital rows at left, the Nucleus in the middle and the MIDI Field at right](interface/08-live.png)
 
-This example uses [High Cloud · Waves](../examples/High-Cloud-Waves.atomsphere). Follow the coral Bass row across to lane 7 to see where its notes line up with the shorter drum hits in lane 8. The timeline below shows how far the piece has progressed through the Journey.
+This example uses [High Cloud · Waves](../examples/High-Cloud-Waves.atomsphere) with Motion switched on in Orbital 9. Follow the coral Bass row across to lane 7 to see where its notes line up with the shorter drum hits in lane 8. The timeline below shows how far the piece has progressed through the Journey.
 
 Click **Compact** above the Orbital list to hide the harmony controls and macros. Click it again to restore the full view. Opening Orbital settings temporarily expands a compact window. Closing settings returns it to Compact.
 
@@ -302,6 +307,8 @@ If an older DAW project automates **Generator** or **Motion style**, check the e
 
 Open **Orbital settings** and use the **Style** menu. **Classic** is the default and plays the same notes as earlier versions.
 
+![Drone in Orbital 2 with the Tide style selected and take 1 of 3 shown](interface/10-drone-tide.png)
+
 | Generator | Style | What you should hear |
 | --- | --- | --- |
 | Drone | Tide | Two low voices take turns on the root and fifth. Each enters four to six bars before the other leaves. |
@@ -363,6 +370,8 @@ Both styles keep the same positions as Density changes. At Evolution 60 or more,
 [Compare both lines in REAPER](../examples/Atomsphere-Beat-Bass-AB.rpp). Play from **6:52** and press **T** on the selected Bass item to switch takes. Around **7:00**, Offbeat follows the change from D to G and Rolling stays on D. Both takes share the same seven backing tracks at 64 BPM.
 
 ### Let the bass answer Motion
+
+![Bass set to Answer in Orbital 7, with Drums and Motion switched on in Orbitals 8 and 9](interface/10-answer-bass.png)
 
 Choose **Answer** under **Style** in the Bass settings, with at least one Motion Orbital enabled. Bass holds the chord root while Motion is busy, then shortens the root and plays a two-note reply where Motion leaves room.
 
@@ -514,10 +523,14 @@ $atomsphere = './build/windows-x64-core/Release/atomsphere_cli.exe'
 & $atomsphere generate --key D --scale dorian --bpm 64 --minutes 5 --seed 71 --output foundation.mid
 & $atomsphere ensemble --preset afterglow --bars 240 --bpm 64 --journey --director --rhythm after-hours --output afterglow.mid
 & $atomsphere ensemble --preset high-cloud --bars 240 --bpm 64 --energy 67 --space 30 --evolution 70 --rhythm dub-bounce --journey-shape waves --harmonic-arc --director --thematic-motif --particle-replies --natural --output waves.mid
+& $atomsphere ensemble --bars 64 --bpm 100 --rhythm open-hands --motion-style Phase --output open-hands.mid
+& $atomsphere ensemble --bars 64 --bpm 64 --drone-style Tide --ethereal-style Descent --output slow-parts.mid
 & $atomsphere --help
 ```
 
 `generate` writes the Foundation harmony. `ensemble` writes multiple Orbitals and accepts options such as `--rhythm`, `--drum-template`, `--journey` and `--director`. The second command makes a 15-minute Journey at 64 BPM. Import the output into your DAW and assign instruments as you would for a MIDI capture.
+
+`--motion-style` adds a Motion part, with `--motion-take` from 1 to 3 and `--motion-rate` to set its speed. `--drone-style` and `--ethereal-style` have matching take options. Put quotes around names with spaces, such as `"Shifting Pedal"`.
 
 `--journey-shape` enables Journey and accepts `classic`, `waves`, `slow-bloom`, `ebb-and-flow` or `stillness`. `--natural` applies each active part's Natural expression, including drum timing for a selected groove and CC11 and channel pressure on pitched tracks. Omit it for note-only export. Use MIDI capture for individual slider settings, live modulation and custom routing.
 
@@ -529,7 +542,7 @@ $atomsphere = './build/windows-x64-core/Release/atomsphere_cli.exe'
 | The plug-in is open and I hear silence | Press **Play**, check that **Generate** is on and verify that an Orbital is enabled. If the MIDI Field shows activity, check the MIDI send, instrument input channel and track mute state. |
 | Only one part plays | Clear unwanted Orbital **Solo** selections. Check that each receiving track has a send from the intended Orbital's output channel. |
 | The drums sound like pitched notes | Replace the template's ReaSynth with a drum instrument. If the wrong voices play, adjust **Kit mapping**. |
-| The root or scale stays the same after changing presets | Choose the entry marked **(preset)** in either selector in the relevant selector. Double-click Tension or Gravity to restore those preset values as well. |
+| The root or scale stays the same after changing presets | Choose the entry marked **(preset)** in the relevant selector. Double-click Tension or Gravity to restore those preset values as well. |
 | Journey is quiet after I seek | Check the phase and progress. Return to the start for the whole Journey, or turn Journey mode off to keep generating indefinitely. |
 | A drum loop import fails | Export the pattern as a short 4/4 Standard MIDI File with a drum track named **Drums** or **Percussion**, channel 10 notes, or a single MIDI channel. |
 | A Conductor mapping does nothing | Check **Conductor enabled**, track monitoring and the displayed MIDI input channel. For CC pickup, sweep through the current value. For a queued mapping, let playback reach its assigned boundary. |
