@@ -4,7 +4,7 @@
 
 Atomsphere generates ambient MIDI as your DAW plays. Its nine **Orbitals** can play sustained harmony, drones, melodies, repeating figures, rhythmic accents, bass and drums. They share the same harmonic palette, and you can route each one to a different instrument. The instruments supply the sound, envelopes and effects. Atomsphere follows the host tempo and phrases in 4/4.
 
-This manual describes the current source. The v0.1.0 download has eight Orbitals and doesn't include Motion, Hand Percussion, the Answer bass, or the Drone and Ethereal styles.
+This manual describes v0.2.0. The earlier v0.1.0 has eight Orbitals and doesn't include Motion, Hand Percussion, the Answer bass, or the Drone and Ethereal styles.
 
 ## Contents
 

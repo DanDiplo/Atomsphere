@@ -1,6 +1,6 @@
 # Atomsphere current engine specification
 
-Implementation snapshot for technical and musical review, 23 December 2026. This describes the Windows VST3 and the C++ engine in the current workspace, including Musical Director, Journey shapes, thematic returns, ensemble expression and the ninth Orbital. The v0.1.0 download predates Motion, Hand Percussion, Answer bass, and the Drone and Ethereal styles. The [original product design](spec.md), [rhythm design](drum-bass.md), and [Conductor design](midi-control.md) include proposals beyond this snapshot.
+Implementation snapshot for technical and musical review, 23 December 2026. This describes the Windows VST3 and the C++ engine in the current workspace, including Musical Director, Journey shapes, thematic returns, ensemble expression and the ninth Orbital. These are included in v0.2.0. The earlier v0.1.0 predates Motion, Hand Percussion, Answer bass, and the Drone and Ethereal styles. The [original product design](spec.md), [rhythm design](drum-bass.md), and [Conductor design](midi-control.md) include proposals beyond this snapshot.
 
 ## 1. Engine model
 

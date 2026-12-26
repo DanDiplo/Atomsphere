@@ -1,10 +1,10 @@
 # Atomsphere
 
-**[Download for Windows](https://github.com/DanDiplo/Atomsphere/releases/download/v0.1.0/Atomsphere-0.1.0-Windows-x64.zip)** · VST3 x64 · [v0.1.0 pre-release](https://github.com/DanDiplo/Atomsphere/releases/tag/v0.1.0)
+**[Download for Windows](https://github.com/DanDiplo/Atomsphere/releases/download/v0.2.0/Atomsphere-0.2.0-Windows-x64.zip)** · VST3 x64 · [v0.2.0 pre-release](https://github.com/DanDiplo/Atomsphere/releases/tag/v0.2.0)
 
 Atomsphere is a generative MIDI plug-in for ambient music. Pick a key and a scale, then press play in your DAW. Atomsphere follows the tempo. Nine parts called **Orbitals** can play chords, drones, melodies, repeating figures, bass and drums together. Route each part to an instrument in your DAW to give it a sound.
 
-**Newer than v0.1.0.** The download has eight Orbitals. The ninth Orbital, Motion, Hand Percussion, the Answer bass, and the Drone and Ethereal styles are in the current source. [Build from source](#build-the-vst3-on-windows) to try them.
+**New in v0.2.0.** A ninth Orbital for Motion, Hand Percussion, the Answer bass, and named styles for Drone and Ethereal. Projects saved with v0.1.0 open with Orbital 9 switched off.
 
 [User manual](docs/user-manual.md) · [Listening examples](docs/performance-guide.md) · [Linux and macOS](#build-on-linux-and-macos) · [Windows build](#build-the-vst3-on-windows) · [Contributing](CONTRIBUTING.md)
 
